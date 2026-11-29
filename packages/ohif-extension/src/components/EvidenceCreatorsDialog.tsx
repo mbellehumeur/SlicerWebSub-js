@@ -156,7 +156,7 @@ const EC_STYLES = `
   overflow: auto;
   color: hsl(var(--muted-foreground));
   white-space: pre;
-  word-break: normal;
+  overflow-wrap: normal;
 }
 .hub-ec-run-row {
   display: flex;
@@ -275,6 +275,52 @@ function stampLogLine(line: string): string {
   return `[${new Date().toLocaleTimeString()}] ${text}`;
 }
 
+/** Expand TorchXRayVision / orchid ``RESULT: {…}`` status lines into readable log rows. */
+function expandStatusUpdateLogLines(message: string): string[] {
+  // trimEnd only — leading spaces matter for ASCII-art status banners.
+  const text = String(message || '').trimEnd();
+  if (!text) {
+    return [];
+  }
+  const match = /^RESULT:\s*(\{[\s\S]*\})\s*$/.exec(text);
+  if (!match) {
+    return [text];
+  }
+  let payload: unknown;
+  try {
+    payload = JSON.parse(match[1]);
+  } catch {
+    return [text];
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return [text];
+  }
+  const preds = (payload as { preds?: unknown }).preds;
+  if (!preds || typeof preds !== 'object' || Array.isArray(preds)) {
+    return [text];
+  }
+  const model = String((payload as { model?: unknown }).model ?? '').trim();
+  const entries = Object.entries(preds as Record<string, unknown>)
+    .map(([name, score]) => {
+      const n = Number(score);
+      if (!Number.isFinite(n)) {
+        return null;
+      }
+      return { name, score: n };
+    })
+    .filter((row): row is { name: string; score: number } => Boolean(row))
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  if (!entries.length) {
+    return [text];
+  }
+  const lines = [
+    text.length > 240 ? `RESULT: ${text.slice(7, 220)}…` : text,
+    model ? `Findings (${model}):` : 'Findings:',
+    ...entries.map(row => `  ${row.name}: ${row.score.toFixed(3)}`),
+  ];
+  return lines;
+}
+
 function EvidenceCreatorsDialog({
   open,
   onOpenChange,
@@ -287,8 +333,12 @@ function EvidenceCreatorsDialog({
   const taskItems = useMemo(() => taskSelectItems(), []);
   const logRef = useRef<HTMLPreElement>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** Keep dialog open after ``Job finished`` when the run errored / empty SEG. */
+  /** Keep dialog open after success terminals when the run errored / empty SEG. */
   const keepOpenAfterJobRef = useRef(false);
+  /** Tracks prior ``open`` so we clear the log only on closed → open. */
+  const wasOpenRef = useRef(false);
+  const appendLogRef = useRef<(line: string) => void>(() => {});
+  const scheduleCloseRef = useRef<() => void>(() => {});
   const [rows, setRows] = useState<ProbeRow[]>(() =>
     HUB_INFERENCE_SERVERS.map(server => ({
       server,
@@ -355,6 +405,11 @@ function EvidenceCreatorsDialog({
   };
 
   useEffect(() => {
+    appendLogRef.current = appendLog;
+    scheduleCloseRef.current = scheduleCloseAfterSegmentation;
+  });
+
+  useEffect(() => {
     if (supportedQualityModes.includes(totalSegForm.quality)) {
       return;
     }
@@ -390,7 +445,6 @@ function EvidenceCreatorsDialog({
           : { ...row, probing: true }
       )
     );
-    appendLog('Probing inference servers…');
     try {
       const probed = await hubService.probeInferenceServers();
       setRows(
@@ -401,15 +455,6 @@ function EvidenceCreatorsDialog({
             : probe,
           probing: false,
         }))
-      );
-      const online = probed.filter(
-        p =>
-          isLocalCapableInferenceServer(p.server) || p.probe.online
-      ).length;
-      appendLog(
-        online
-          ? `${online}/${probed.length} Evidence Creator(s) available.`
-          : 'No inference servers responded online.'
       );
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
@@ -451,19 +496,25 @@ function EvidenceCreatorsDialog({
 
   useEffect(() => {
     if (!open) {
+      wasOpenRef.current = false;
       return;
     }
+    const justOpened = !wasOpenRef.current;
+    wasOpenRef.current = true;
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
-    keepOpenAfterJobRef.current = false;
-    setSending(false);
-    setSendError('');
-    setLog('');
-    setTotalSegForm({ ...DEFAULT_TOTAL_SEGMENTATOR_OPTIONS });
+    // Clear log / reset form only on closed → open (not on wsConnected churn).
+    if (justOpened) {
+      keepOpenAfterJobRef.current = false;
+      setSending(false);
+      setSendError('');
+      setLog('');
+      setTotalSegForm({ ...DEFAULT_TOTAL_SEGMENTATOR_OPTIONS });
+    }
     void refreshStatus();
-    // Refresh only when the dialog opens / connection changes.
+    // Refresh when the dialog opens or connection changes; log clear is gated above.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional open/ws gate
   }, [open, wsConnected, hubService]);
 
@@ -475,12 +526,14 @@ function EvidenceCreatorsDialog({
     const { unsubscribe } = hubService.subscribe(
       HubService.EVENTS.INFERENCE_STATUS_UPDATE,
       (payload?: { message?: string; level?: string }) => {
-        const message = String(payload?.message || '').trim();
+        const message = String(payload?.message || '').trimEnd();
         if (!message) {
           return;
         }
         const level = String(payload?.level || 'info').trim().toLowerCase();
-        appendLog(message);
+        for (const line of expandStatusUpdateLogLines(message)) {
+          appendLogRef.current(line);
+        }
         if (
           level === 'error' ||
           /No segmentation to save/i.test(message) ||
@@ -490,9 +543,20 @@ function EvidenceCreatorsDialog({
         ) {
           keepOpenAfterJobRef.current = true;
         }
-        if (/\bJob finished\b/i.test(message)) {
+        // TXRV: keep dialog open so RESULT scores stay visible.
+        if (/\bClassification complete\b/i.test(message)) {
+          setSending(false);
+          return;
+        }
+        // Success terminals: TotalSeg / Vox2SegLAM+Dental / orchid+EUCAIM+MHUB.
+        if (
+          /\bJob finished\b/i.test(message) ||
+          /\bSegmentation complete\b/i.test(message) ||
+          /\bJob complete\b/i.test(message)
+        ) {
+          setSending(false);
           if (!keepOpenAfterJobRef.current) {
-            scheduleCloseAfterSegmentation();
+            scheduleCloseRef.current();
           }
           keepOpenAfterJobRef.current = false;
         }

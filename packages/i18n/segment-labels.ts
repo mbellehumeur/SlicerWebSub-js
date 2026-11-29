@@ -147,19 +147,29 @@ export function segmentDisplayNameSync(
 export type TranslateHubOptions = {
   /** Hub HTTP origin, e.g. http://127.0.0.1:2018 */
   hubOrigin: string;
+  /** Hub session Bearer token (`POST /api/hub/translate` requires auth). */
+  accessToken?: string;
 };
 
 async function translateViaHub(
   texts: string[],
   target: string,
-  hubOrigin: string
+  hubOrigin: string,
+  accessToken?: string
 ): Promise<(string | null)[]> {
   const origin = String(hubOrigin || '').replace(/\/$/, '');
   if (!origin || !texts.length) return texts.map(() => null);
   const url = `${origin}/api/hub/translate`;
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  const token = String(accessToken || '').trim();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ texts, target, source: 'en' }),
   });
   if (!res.ok) return texts.map(() => null);
@@ -219,7 +229,8 @@ export async function ensureSegmentLabelsTranslated(
       const translated = await translateViaHub(
         need.map((n) => n.en),
         target,
-        opts.hubOrigin
+        opts.hubOrigin,
+        opts.accessToken
       );
       need.forEach((n, i) => {
         const t = translated[i];

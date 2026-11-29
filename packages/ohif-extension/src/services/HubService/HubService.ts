@@ -9,6 +9,7 @@ import HubClient, {
   cloneContextArray,
   DEFAULT_CAST_PUBLISH_ENVELOPE_FIELDS,
   generateSubscriberName,
+  HUB_ENVELOPE_ANY,
   getHubEventLower,
   isRequestEvent,
   isStatusRequestDataType,
@@ -336,6 +337,8 @@ export default class HubService extends PubSubService {
       getSegmentationService: () =>
         this._servicesManager.services.segmentationService,
       getHubEndpoint: () => this._client.getHubConfig().hub_endpoint ?? '',
+      getAccessToken: () =>
+        String(this._client.getConnectionState()?.token || '').trim(),
     });
 
     this._client.onConnectionStateChange((wsState: string) => {
@@ -430,7 +433,7 @@ export default class HubService extends PubSubService {
   }
 
   public appendTotalSegmentatorJobStatusLine(line: string): void {
-    const text = String(line ?? '').trim();
+    const text = String(line ?? '').trimEnd();
     if (!text) {
       return;
     }
@@ -448,7 +451,7 @@ export default class HubService extends PubSubService {
   }
 
   public appendLungScreeningJobStatusLine(line: string): void {
-    const text = String(line ?? '').trim();
+    const text = String(line ?? '').trimEnd();
     if (!text) {
       return;
     }
@@ -466,7 +469,7 @@ export default class HubService extends PubSubService {
   }
 
   public appendNeuroSegJobStatusLine(line: string): void {
-    const text = String(line ?? '').trim();
+    const text = String(line ?? '').trimEnd();
     if (!text) {
       return;
     }
@@ -637,11 +640,28 @@ export default class HubService extends PubSubService {
     envelopeOverride?: Partial<CastPublishEnvelopeFields>
   ): Promise<Response | null> {
     const message = { ...hubMessage } as CastMessage;
+    const sessionSubscriber =
+      this._client.getSessionConfig().subscriberName?.trim() || '';
+    const resolvedSubscriber =
+      this._subscriberName.trim() || sessionSubscriber;
     const fields = resolveHubPublishEnvelopeFields(
       { ...this._publishEnvelopeFields, ...envelopeOverride },
-      { subscriberName: this._subscriberName }
+      { subscriberName: resolvedSubscriber }
     );
-    applyCastPublishEnvelopeFields(message, fields);
+    // Workers reply via target.subscriber.name; never publish requester as "*".
+    let subscriberName = fields.subscriberName.trim();
+    if (!subscriberName || subscriberName === HUB_ENVELOPE_ANY) {
+      subscriberName = resolvedSubscriber;
+    }
+    if (!subscriberName || subscriberName === HUB_ENVELOPE_ANY) {
+      throw new Error(
+        'HubService.hubPublish: subscriber.name is required (refused "*")'
+      );
+    }
+    applyCastPublishEnvelopeFields(message, {
+      ...fields,
+      subscriberName,
+    });
     return this._client.publish(message);
   }
 
@@ -950,12 +970,17 @@ export default class HubService extends PubSubService {
       }
       if (hubEvent === 'status-update') {
         const parsed = parseStatusUpdateMessage(message);
-        const raw = parsed?.message?.trim() || '';
+        const raw = parsed?.message?.trimEnd() || '';
         if (raw) {
           const level = String(parsed?.level || 'info').trim() || 'info';
           const sourceProduct = String(
             message['subscriber.product.name'] ?? ''
           ).trim();
+          console.debug(
+            `${LOG_PREFIX} status-update`,
+            sourceProduct || '(unknown product)',
+            raw.length > 160 ? `${raw.slice(0, 160)}…` : raw
+          );
           if (isLungScreeningProduct(sourceProduct)) {
             this.appendLungScreeningJobStatusLine(raw);
           } else if (isNeuroSegProduct(sourceProduct)) {
@@ -1093,6 +1118,7 @@ export default class HubService extends PubSubService {
       if (kind === 'dicom-send') {
         await handleDicomSendMessage(resolved, {
           scheduleHubDicomSendLayer: meta => this._scheduleHubDicomSendLayer(meta),
+          notifyIngestFailure: detail => this._notifyHubDicomIngestFailure(detail),
         });
       } else {
         await handleNiftiSendMessage(resolved);
@@ -1498,26 +1524,150 @@ export default class HubService extends PubSubService {
     );
   }
 
+  private _notifyHubDicomIngestFailure(detail: string): void {
+    console.error(`${LOG_PREFIX} ${detail}`);
+    this._servicesManager.services.uiNotificationService?.show?.({
+      title: 'Hub DICOM',
+      message: detail,
+      type: 'error',
+    });
+  }
+
+  /**
+   * After dicom-send ingest: auto-hydrate SEG onto a viewport showing the
+   * referenced series. SR / other modalities are not scheduled (browse-only).
+   */
   private _scheduleHubDicomSendLayer(meta: {
     SeriesInstanceUID?: string;
     SOPInstanceUID?: string;
+    Modality?: string;
   }): void {
     if (typeof window === 'undefined') {
       return;
     }
-    let done = false;
-    let attempt = 0;
-    const maxAttempts = 24;
-    const tryAdd = () => {
-      if (done || attempt++ > maxAttempts) {
-        return;
+
+    const ingestModality = String(meta.Modality || '').toUpperCase();
+    // Skip non-SEG at schedule time (Vox2SegLAM also sends landmarks SR).
+    if (ingestModality && ingestModality !== 'SEG') {
+      console.info(
+        `${LOG_PREFIX} skip auto-hydrate for modality=${ingestModality || '(empty)'}`,
+        meta.SeriesInstanceUID || '',
+        meta.SOPInstanceUID || ''
+      );
+      return;
+    }
+
+    console.info(
+      `${LOG_PREFIX} schedule SEG auto-hydrate`,
+      `modality=${ingestModality || '(unknown)'}`,
+      meta.SeriesInstanceUID || '',
+      meta.SOPInstanceUID || ''
+    );
+
+    const { displaySetService, uiNotificationService } =
+      this._servicesManager.services;
+    const timeoutMs = 15000;
+    const pollMs = 300;
+    let settled = false;
+    let unsubscribe: (() => void) | undefined;
+    let timeoutId: ReturnType<typeof window.setTimeout> | undefined;
+    let pollId: ReturnType<typeof window.setTimeout> | undefined;
+    let inFlight = false;
+    let lastPendingReason = 'waiting';
+
+    const cleanup = () => {
+      settled = true;
+      unsubscribe?.();
+      unsubscribe = undefined;
+      if (timeoutId != null) {
+        window.clearTimeout(timeoutId);
+        timeoutId = undefined;
       }
-      done = this._addHubDicomSendAsLayer(meta);
-      if (!done) {
-        window.setTimeout(tryAdd, 300);
+      if (pollId != null) {
+        window.clearTimeout(pollId);
+        pollId = undefined;
       }
     };
-    queueMicrotask(tryAdd);
+
+    const notifySegFailure = (detail: string) => {
+      console.warn(`${LOG_PREFIX} ${detail}`);
+      uiNotificationService?.show?.({
+        title: 'Segmentation',
+        message: detail,
+        type: 'warning',
+      });
+    };
+
+    const schedulePoll = () => {
+      if (settled || pollId != null) {
+        return;
+      }
+      pollId = window.setTimeout(() => {
+        pollId = undefined;
+        void tick();
+      }, pollMs);
+    };
+
+    const tick = async () => {
+      if (settled || inFlight) {
+        return;
+      }
+      inFlight = true;
+      try {
+        const result = await this._tryHubDicomSendAttach(meta);
+        if (settled) {
+          return;
+        }
+        if (result.status === 'done') {
+          cleanup();
+          return;
+        }
+        if (result.reason) {
+          lastPendingReason = result.reason;
+        }
+        schedulePoll();
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    if (displaySetService?.subscribe && displaySetService.EVENTS?.DISPLAY_SETS_ADDED) {
+      const sub = displaySetService.subscribe(
+        displaySetService.EVENTS.DISPLAY_SETS_ADDED,
+        () => {
+          void tick();
+        }
+      );
+      unsubscribe = () => sub.unsubscribe?.();
+    }
+
+    timeoutId = window.setTimeout(() => {
+      if (settled) {
+        return;
+      }
+      void (async () => {
+        const result = await this._tryHubDicomSendAttach(meta);
+        if (settled) {
+          return;
+        }
+        if (result.status === 'done') {
+          cleanup();
+          return;
+        }
+        cleanup();
+        const reason = result.reason || lastPendingReason;
+        // Ingest said SEG (or modality unknown): always surface failure.
+        if (!ingestModality || ingestModality === 'SEG') {
+          notifySegFailure(
+            `Could not auto-load the segmentation onto the viewport (${reason})`
+          );
+        }
+      })();
+    }, timeoutMs);
+
+    queueMicrotask(() => {
+      void tick();
+    });
   }
 
   private _resolveHubLayerViewportId(): string | undefined {
@@ -1539,87 +1689,219 @@ export default class HubService extends PubSubService {
     return firstKey.done ? undefined : firstKey.value;
   }
 
-  private _addHubDicomSendAsLayer(meta: {
+  /** Prefer a viewport that already shows the SEG's referenced series. */
+  private _resolveHubSegViewportId(
+    referencedDisplaySetUID?: string
+  ): string | undefined {
+    const { viewportGridService, displaySetService, cornerstoneViewportService } =
+      this._servicesManager.services;
+    const viewports = viewportGridService.getState()?.viewports;
+    const usable = (viewportId: string | undefined) =>
+      Boolean(viewportId && cornerstoneViewportService?.getViewportInfo(viewportId));
+
+    if (referencedDisplaySetUID && viewports?.size) {
+      for (const [mapKey, vp] of viewports) {
+        const uids = vp?.displaySetInstanceUIDs ?? [];
+        if (!uids.includes(referencedDisplaySetUID)) {
+          continue;
+        }
+        const id = String(vp?.viewportId ?? mapKey);
+        if (usable(id)) {
+          return id;
+        }
+      }
+
+      const refDs = displaySetService.getDisplaySetByUID(referencedDisplaySetUID);
+      const refSeries = String(refDs?.SeriesInstanceUID || '').trim();
+      if (refSeries) {
+        for (const [mapKey, vp] of viewports) {
+          const uids = vp?.displaySetInstanceUIDs ?? [];
+          for (const uid of uids) {
+            const ds = displaySetService.getDisplaySetByUID(uid);
+            if (
+              ds &&
+              !ds.isOverlayDisplaySet &&
+              String(ds.SeriesInstanceUID || '') === refSeries
+            ) {
+              const id = String(vp?.viewportId ?? mapKey);
+              if (usable(id)) {
+                return id;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    const fallback = this._resolveHubLayerViewportId();
+    return usable(fallback) ? fallback : undefined;
+  }
+
+  /**
+   * Resolve the ingested SEG display set and hydrate onto the referenced series viewport.
+   */
+  private async _tryHubDicomSendAttach(meta: {
     SeriesInstanceUID?: string;
     SOPInstanceUID?: string;
-  }): boolean {
+    Modality?: string;
+  }): Promise<{ status: 'pending' | 'done'; modality?: string; reason?: string }> {
     const { SeriesInstanceUID, SOPInstanceUID } = meta;
+    const ingestModality = String(meta.Modality || '').toUpperCase();
     if (!SeriesInstanceUID) {
-      return false;
+      return { status: 'pending', reason: 'no SeriesInstanceUID', modality: ingestModality };
     }
 
-    const { displaySetService, viewportGridService, cornerstoneViewportService } =
+    const { displaySetService, viewportGridService } =
       this._servicesManager.services;
-    const viewportId = this._resolveHubLayerViewportId();
-    if (!viewportId) {
-      return false;
-    }
-
-    if (!cornerstoneViewportService?.getViewportInfo(viewportId)) {
-      return false;
-    }
 
     const candidates = displaySetService.getDisplaySetsForSeries(SeriesInstanceUID);
     if (!candidates?.length) {
-      return false;
+      return {
+        status: 'pending',
+        modality: ingestModality || undefined,
+        reason: 'SEG display set not created yet',
+      };
     }
 
     const displaySet =
       (SOPInstanceUID &&
         candidates.find(ds => ds.SOPInstanceUID === SOPInstanceUID)) ??
+      candidates.find(ds => String(ds.Modality || '').toUpperCase() === 'SEG') ??
       candidates[candidates.length - 1];
 
     if (!displaySet?.displaySetInstanceUID) {
-      return false;
+      return {
+        status: 'pending',
+        modality: ingestModality || undefined,
+        reason: 'SEG display set missing UID',
+      };
+    }
+
+    const modality = String(displaySet.Modality || ingestModality || '').toUpperCase();
+
+    // Policy: auto-hydrate SEG only.
+    if (modality !== 'SEG') {
+      return { status: 'done', modality };
+    }
+
+    let refUid = String(displaySet.referencedDisplaySetInstanceUID || '').trim();
+    if (!refUid || !displaySetService.getDisplaySetByUID(refUid)) {
+      const refSeries = String(displaySet.referencedSeriesInstanceUID || '').trim();
+      if (refSeries) {
+        const refCandidates =
+          displaySetService.getDisplaySetsForSeries(refSeries) || [];
+        const refDs =
+          refCandidates.find(ds => !ds.isOverlayDisplaySet) || refCandidates[0];
+        if (refDs?.displaySetInstanceUID) {
+          refUid = refDs.displaySetInstanceUID;
+          displaySet.referencedDisplaySetInstanceUID = refUid;
+          // Mirror SOP handler: FoR / reconstructable drive overlay eligibility.
+          if (refDs.FrameOfReferenceUID) {
+            displaySet.FrameOfReferenceUID = refDs.FrameOfReferenceUID;
+          }
+          if (typeof refDs.isReconstructable === 'boolean') {
+            displaySet.isReconstructable = refDs.isReconstructable;
+          }
+        }
+      }
+    }
+    if (!refUid || !displaySetService.getDisplaySetByUID(refUid)) {
+      return {
+        status: 'pending',
+        modality,
+        reason: 'referenced series not ready',
+      };
+    }
+
+    const viewportId = this._resolveHubSegViewportId(refUid);
+    if (!viewportId) {
+      return { status: 'pending', modality, reason: 'no ready viewport' };
     }
 
     const uid = displaySet.displaySetInstanceUID;
-    const currentUids = viewportGridService.getDisplaySetsUIDsForViewport(viewportId) ?? [];
-    if (currentUids.includes(uid)) {
-      return true;
+    const { segmentationService } = this._servicesManager.services;
+    const hasSegRepOnViewport = () => {
+      const reps =
+        segmentationService?.getSegmentationRepresentations?.(viewportId) ?? [];
+      return Array.isArray(reps)
+        ? reps.some(
+            (rep: { segmentationId?: string }) =>
+              String(rep?.segmentationId || '') === uid
+          )
+        : false;
+    };
+    const hasSegmentationState = () =>
+      Boolean(segmentationService?.getSegmentation?.(uid));
+
+    const currentUids =
+      viewportGridService.getDisplaySetsUIDsForViewport(viewportId) ?? [];
+    // Already attached: prefer representation / segmentation state over UIDs
+    // (SEG is often not listed in displaySetInstanceUIDs after in-place Surface).
+    if (hasSegRepOnViewport() || (hasSegmentationState() && currentUids.includes(uid))) {
+      return { status: 'done', modality };
     }
 
-    // Wait until the viewport has a base image/volume before attaching overlays.
+    // Wait until the viewport has a base image/volume before attaching SEG.
     if (!currentUids.length) {
-      return false;
-    }
-
-    const modality = String(displaySet.Modality || '').toUpperCase();
-    const isOverlay =
-      modality === 'SEG' || modality === 'RTSTRUCT' || modality === 'SR';
-
-    if (modality === 'SEG' || modality === 'RTSTRUCT') {
-      const refUid = displaySet.referencedDisplaySetInstanceUID;
-      if (!refUid || !displaySetService.getDisplaySetByUID(refUid)) {
-        return false;
-      }
+      return { status: 'pending', modality, reason: 'viewport has no base display set' };
     }
 
     try {
-      if (isOverlay) {
-        // Prefer hydration so SEG/SR do not rebuild volume inputs via bare layer add.
-        const result = this._commandsManager.runCommand('hydrateSecondaryDisplaySet', {
-          displaySet,
-          viewportId,
-        });
-        if (result && typeof (result as Promise<unknown>).then === 'function') {
-          void (result as Promise<unknown>).catch(err => {
-            console.warn(`${LOG_PREFIX} hydrateSecondaryDisplaySet failed`, err);
-          });
-        }
-      } else {
-        this._commandsManager.runCommand('addDisplaySetAsLayer', {
-          viewportId,
-          displaySetInstanceUID: uid,
-        });
+      const result = this._commandsManager.runCommand('hydrateSecondaryDisplaySet', {
+        displaySet,
+        viewportId,
+      });
+      if (result && typeof (result as Promise<unknown>).then === 'function') {
+        await result;
       }
-    } catch (err) {
-      console.warn(
-        `${LOG_PREFIX} ${isOverlay ? 'hydrateSecondaryDisplaySet' : 'addDisplaySetAsLayer'} failed`,
-        err
+
+      // Remounting an already-hung stack/volume pane is often a React memo no-op,
+      // so presentations never apply. FleXray-style: add the representation directly.
+      if (hasSegmentationState() && !hasSegRepOnViewport()) {
+        const vpType = String(
+          viewportGridService.getState()?.viewports?.get(viewportId)
+            ?.viewportOptions?.viewportType || ''
+        ).toLowerCase();
+        const type =
+          vpType === 'volume3d' || vpType === 'volume3dnext'
+            ? 'Surface'
+            : 'Labelmap';
+        try {
+          const addResult = segmentationService?.addSegmentationRepresentation?.(
+            viewportId,
+            { segmentationId: uid, type }
+          );
+          if (addResult && typeof (addResult as Promise<unknown>).then === 'function') {
+            await addResult;
+          }
+        } catch (addErr) {
+          console.warn(
+            `${LOG_PREFIX} addSegmentationRepresentation fallback failed`,
+            addErr
+          );
+        }
+      }
+
+      if (!hasSegmentationState() || !hasSegRepOnViewport()) {
+        return {
+          status: 'pending',
+          modality,
+          reason: 'hydrate did not attach',
+        };
+      }
+
+      console.info(
+        `${LOG_PREFIX} hydrated SEG onto viewport ${viewportId}`,
+        displaySet.SeriesInstanceUID || SeriesInstanceUID
       );
-      return false;
+      return { status: 'done', modality };
+    } catch (err) {
+      console.warn(`${LOG_PREFIX} hydrateSecondaryDisplaySet failed`, err);
+      return {
+        status: 'pending',
+        modality,
+        reason: 'hydrateSecondaryDisplaySet threw',
+      };
     }
-    return true;
   }
 }

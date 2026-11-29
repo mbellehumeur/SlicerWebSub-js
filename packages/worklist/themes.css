@@ -1286,21 +1286,6 @@ button {
   display: none !important;
 }
 
-/* Match SlicerLive gallery badge: https://pieper.github.io/live/ */
-.wl-webgpu-badge {
-  display: inline-block;
-  flex-shrink: 0;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: 0.02em;
-  color: #04121c;
-  background: linear-gradient(180deg, #9fe9ff, #54c6f0);
-  border-radius: 4px;
-  padding: 0 5px;
-  vertical-align: middle;
-}
-
 a.wl-viewer-btn {
   display: inline-flex;
   align-items: center;

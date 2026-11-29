@@ -49,6 +49,8 @@ type SegmentationServiceLike = {
 export type WireSegmentLabelI18nOpts = {
   getSegmentationService: () => SegmentationServiceLike | undefined | null;
   getHubEndpoint: () => string;
+  /** Hub Bearer token for `POST /api/hub/translate`. */
+  getAccessToken?: () => string;
 };
 
 function hubOriginFromEndpoint(hubEndpoint: string): string {
@@ -165,7 +167,11 @@ export function wireSegmentLabelI18n(
       try {
         map = await ensureSegmentLabelsTranslated(
           items.map(i => ({ label: i.label })),
-          { hubOrigin, locale }
+          {
+            hubOrigin,
+            locale,
+            accessToken: String(opts.getAccessToken?.() || '').trim(),
+          }
         );
       } catch (err) {
         console.warn(`${LOG_PREFIX} segment label translate failed`, err);

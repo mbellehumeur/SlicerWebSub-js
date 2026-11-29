@@ -81,7 +81,11 @@ export type ServicesManagerLike = {
       getState: () => {
         viewports?: Map<
           string,
-          { viewportId?: string; displaySetInstanceUIDs?: string[] }
+          {
+            viewportId?: string;
+            displaySetInstanceUIDs?: string[];
+            viewportOptions?: { viewportType?: string };
+          }
         >;
       };
       getDisplaySetsUIDsForViewport: (viewportId: string) => string[];
@@ -124,6 +128,14 @@ export type ServicesManagerLike = {
           { segmentIndex?: number; label?: string }
         > | Array<{ segmentIndex?: number; label?: string }>;
       }>;
+      getSegmentation?: (segmentationId: string) => unknown;
+      getSegmentationRepresentations?: (
+        viewportId: string
+      ) => Array<{ segmentationId?: string }> | undefined;
+      addSegmentationRepresentation?: (
+        viewportId: string,
+        opts: { segmentationId: string; type?: string }
+      ) => Promise<unknown> | unknown;
       setSegmentLabel?: (
         segmentationId: string,
         segmentIndex: number,

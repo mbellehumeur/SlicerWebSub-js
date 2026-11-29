@@ -15,7 +15,10 @@ type DicomIngestCallbacks = {
   scheduleHubDicomSendLayer: (meta: {
     SeriesInstanceUID?: string;
     SOPInstanceUID?: string;
+    Modality?: string;
   }) => void;
+  /** Surface ingest failures (toast); optional for imaging-study / study-file callers. */
+  notifyIngestFailure?: (detail: string) => void;
 };
 
 export async function ingestDicomArrayBuffer(
@@ -26,6 +29,9 @@ export async function ingestDicomArrayBuffer(
   try {
     const ingested = addHubDicomToMetadataStore(arrayBuffer);
     if (!ingested) {
+      const detail = `Failed to ingest Hub DICOM (${arrayBuffer.byteLength} bytes)`;
+      console.error(`${LOG_PREFIX} ${detail}`);
+      callbacks.notifyIngestFailure?.(detail);
       return;
     }
     // Late SEG/SR on an already-open study (any hub data source): do not
@@ -45,9 +51,13 @@ export async function ingestDicomArrayBuffer(
     callbacks.scheduleHubDicomSendLayer({
       SeriesInstanceUID: ingested.seriesInstanceUID,
       SOPInstanceUID: ingested.sopInstanceUID,
+      Modality: ingested.modality,
     });
   } catch (err) {
     console.error(`${LOG_PREFIX} dicom-send ingest failed`, err);
+    callbacks.notifyIngestFailure?.(
+      `Failed to ingest Hub DICOM (${err instanceof Error ? err.message : String(err ?? '')})`
+    );
   }
 }
 
@@ -62,9 +72,20 @@ export async function handleDicomSendMessage(
   const payloads = extractFilePayloadsForEvent(message, 'dicom-send');
   for (const payload of payloads) {
     const arrayBuffer = filePayloadToArrayBuffer(payload);
-    if (arrayBuffer) {
-      await ingestDicomArrayBuffer(arrayBuffer, callbacks, hangingProtocolId);
+    if (!arrayBuffer) {
+      const fileName =
+        payload && typeof payload === 'object' && 'fileName' in payload
+          ? String((payload as { fileName?: unknown }).fileName || '')
+          : '';
+      console.error(`${LOG_PREFIX} dicom-send payload missing arrayBuffer`, {
+        fileName: fileName || undefined,
+      });
+      callbacks.notifyIngestFailure?.(
+        'Failed to ingest Hub DICOM (empty payload)'
+      );
+      continue;
     }
+    await ingestDicomArrayBuffer(arrayBuffer, callbacks, hangingProtocolId);
   }
 }
 
@@ -81,6 +102,9 @@ export async function handleNiftiSendMessage(message: CastMessage): Promise<void
   for (const [idx, payload] of payloads.entries()) {
     const arrayBuffer = filePayloadToArrayBuffer(payload);
     if (!arrayBuffer) {
+      console.error(`${LOG_PREFIX} nifti-send payload missing arrayBuffer`, {
+        index: idx,
+      });
       continue;
     }
     const fileName =

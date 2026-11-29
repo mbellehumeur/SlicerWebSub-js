@@ -37,6 +37,7 @@ type DicomIngestCallbacks = {
   scheduleHubDicomSendLayer: (meta: {
     SeriesInstanceUID?: string;
     SOPInstanceUID?: string;
+    Modality?: string;
   }) => void;
 };
 

@@ -18,6 +18,7 @@ type DicomIngestCallbacks = {
   scheduleHubDicomSendLayer: (meta: {
     SeriesInstanceUID?: string;
     SOPInstanceUID?: string;
+    Modality?: string;
   }) => void;
 };
 
@@ -102,6 +103,7 @@ async function ingestDicomFile(
   callbacks.scheduleHubDicomSendLayer({
     SeriesInstanceUID: ingested.seriesInstanceUID,
     SOPInstanceUID: ingested.sopInstanceUID,
+    Modality: ingested.modality,
   });
   return {
     studyUID: ingested.studyUID,

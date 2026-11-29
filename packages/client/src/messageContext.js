@@ -94,7 +94,8 @@ export function parseStatusUpdateMessage(message) {
     !Array.isArray(event.context)
       ? event.context
       : {};
-  const text = String(ctx.message ?? '').trim();
+  // trimEnd only — leading spaces are significant for ASCII-art status banners.
+  const text = String(ctx.message ?? '').trimEnd();
   return { message: text, level: String(ctx.level ?? 'info') };
 }
 

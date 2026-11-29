@@ -1,6 +1,7 @@
 import dcmjs from 'dcmjs';
 import { DicomMetadataStore } from '@ohif/core';
 import dicomImageLoader from '@cornerstonejs/dicom-image-loader';
+import { LOG_PREFIX } from './constants';
 
 function hubDicomFileName(
   sopInstanceUID: string | undefined,
@@ -25,12 +26,15 @@ export type HubDicomIngestResult = {
   studyUID: string;
   seriesInstanceUID?: string;
   sopInstanceUID?: string;
+  /** DICOM Modality (e.g. SEG, SR, CT) from the ingested instance. */
+  modality?: string;
 };
 
 export function addHubDicomToMetadataStore(
   arrayBuffer: ArrayBuffer,
   options?: { fileName?: string; index?: number; sourceUrl?: string }
 ): HubDicomIngestResult | null {
+  const byteLength = arrayBuffer?.byteLength ?? 0;
   try {
     const dicomData = dcmjs.data.DicomMessage.readFile(arrayBuffer);
     const dicomJSONDataset = dicomData.dict;
@@ -40,6 +44,10 @@ export function addHubDicomToMetadataStore(
         : dicomJSONDataset;
     const studyUID = naturalizedDataset.StudyInstanceUID;
     if (!studyUID) {
+      console.error(
+        `${LOG_PREFIX} hub DICOM ingest skipped: missing StudyInstanceUID`,
+        { byteLength, fileName: options?.fileName }
+      );
       return null;
     }
 
@@ -51,19 +59,31 @@ export function addHubDicomToMetadataStore(
     const file = new File([arrayBuffer], name, { type: 'application/dicom' });
     const imageId = dicomImageLoader.wadouri.fileManager.add(file);
 
-    naturalizedDataset._hubDicomArrayBuffer = arrayBuffer.slice(0);
+    // Keep a single buffer reference — slice(0) doubles memory and can OOM large SEGs.
+    naturalizedDataset._hubDicomArrayBuffer = arrayBuffer;
     naturalizedDataset.url = imageId;
     const sourceUrl = options?.sourceUrl?.trim();
     if (sourceUrl && (sourceUrl.startsWith('http://') || sourceUrl.startsWith('https://'))) {
       naturalizedDataset._hubSourceUrl = sourceUrl;
     }
     DicomMetadataStore.addInstances([naturalizedDataset], true);
+    const modalityRaw = naturalizedDataset.Modality;
+    const modality = Array.isArray(modalityRaw)
+      ? String(modalityRaw[0] || '').trim()
+      : String(modalityRaw || '').trim();
     return {
       studyUID,
       seriesInstanceUID: naturalizedDataset.SeriesInstanceUID as string | undefined,
       sopInstanceUID: naturalizedDataset.SOPInstanceUID as string | undefined,
+      modality: modality || undefined,
     };
-  } catch {
+  } catch (err) {
+    console.error(`${LOG_PREFIX} hub DICOM ingest failed`, {
+      byteLength,
+      fileName: options?.fileName,
+      error: err instanceof Error ? err.message : String(err ?? ''),
+      err,
+    });
     return null;
   }
 }
