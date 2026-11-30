@@ -612,7 +612,10 @@ export function orderInferenceServerProbeRows<
 >(rows: T[], catalog?: readonly HubInferenceServerDef[]): T[];
 export function buildInferenceRunContextExtras(
   server: HubInferenceServerDef | null | undefined,
-  options?: { totalSegmentator?: Record<string, unknown> } | null
+  options?: {
+    totalSegmentator?: Record<string, unknown>;
+    models?: string[];
+  } | null
 ): Record<string, unknown>;
 
 export type CastProductMatcherKind =

@@ -25,6 +25,16 @@ import {
 } from '@slicer-hub/client';
 import {
   evidenceCreatorModalityGate,
+  findEucaimModelsForAnatomy,
+  findMhubModelsForAnatomy,
+  inferEucaimBodyPartFromText,
+  inferMhubBodyPartFromText,
+  listEucaimBodyPartsForModels,
+  listEucaimModelsForBodyPart,
+  listEucaimModelsForModality,
+  listMhubBodyPartsForModels,
+  listMhubModelsForBodyPart,
+  listMhubModelsForModality,
   normalizeStudyModality,
   preferredEvidenceCreatorId,
 } from '@slicer-hub/websub-worker-clients';
@@ -50,6 +60,9 @@ import {
   taskSelectItems,
   type TotalSegmentatorQuality,
 } from '../hub/total-segmentator-tasks';
+import HubModelPickerPanel, {
+  type HubModelPickerState,
+} from './HubModelPickerPanel';
 
 type ProbeRow = {
   server: HubInferenceServerDef;
@@ -65,6 +78,8 @@ type EvidenceCreatorsDialogProps = {
   hasOpenStudy: boolean;
   /** Active display-set DICOM modality (e.g. CR, DX, CT) for product gates. */
   studyModality?: string;
+  /** SeriesDescription / BodyPartExamined hint for EUCAIM body-part auto-seed. */
+  studyDescription?: string;
 };
 
 /** Scoped styles mirroring IRA Evidence Creators layout. */
@@ -233,6 +248,122 @@ const EC_STYLES = `
   flex-direction: column;
   gap: 8px;
 }
+.hub-ec-model-picker {
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hub-ec-model-picker-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+.hub-ec-model-picker-filters strong {
+  color: hsl(var(--foreground));
+  font-weight: 700;
+}
+.hub-ec-model-picker-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hub-ec-model-picker-filter label {
+  font-weight: 600;
+  color: hsl(var(--foreground));
+  margin: 0;
+}
+.hub-ec-model-picker-context-note {
+  margin: 0;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+  line-height: 1.4;
+}
+.hub-ec-model-picker-find-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hub-ec-model-picker-find-row label {
+  font-size: 12px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+  margin: 0;
+}
+.hub-ec-model-picker-find-row input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 5px;
+  border: 1px solid hsl(var(--input));
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  font-size: 12px;
+}
+.hub-ec-model-picker-model-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 14rem;
+  overflow: auto;
+  border: 1px solid hsl(var(--input));
+  border-radius: 5px;
+  background: hsl(var(--muted) / 0.35);
+}
+.hub-ec-model-picker-model {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-bottom: 1px solid hsl(var(--input));
+  font: 12px/1.35 -apple-system, system-ui, sans-serif;
+  color: hsl(var(--foreground));
+  cursor: pointer;
+}
+.hub-ec-model-picker-model:last-child { border-bottom: 0; }
+.hub-ec-model-picker-model input[type='checkbox'] {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.hub-ec-model-picker-model-body { min-width: 0; flex: 1; }
+.hub-ec-model-picker-model-label {
+  display: block;
+  font-weight: 600;
+}
+.hub-ec-model-picker-model-desc {
+  display: block;
+  margin-top: 2px;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+}
+.hub-ec-model-picker-model-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+.hub-ec-model-picker-model-link,
+.hub-ec-model-picker-model-cite {
+  font-size: 11px;
+  font-weight: 600;
+  color: hsl(var(--primary));
+  text-decoration: none;
+}
+.hub-ec-model-picker-model-link:hover { text-decoration: underline; }
+.hub-ec-model-picker-model-cite {
+  cursor: help;
+  border-bottom: 1px dotted hsl(var(--primary) / 0.55);
+}
+.hub-ec-model-picker-empty {
+  margin: 0;
+  padding: 10px;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
 .hub-inference-info-card { display: flex; flex-direction: column; gap: 8px; }
 .hub-inference-info-heading { display: flex; align-items: center; gap: 10px; }
 .hub-inference-info-icon {
@@ -328,6 +459,7 @@ function EvidenceCreatorsDialog({
   wsConnected,
   hasOpenStudy,
   studyModality = '',
+  studyDescription = '',
 }: EvidenceCreatorsDialogProps) {
   const { servicesManager } = useSystem();
   const taskItems = useMemo(() => taskSelectItems(), []);
@@ -359,6 +491,21 @@ function EvidenceCreatorsDialog({
   );
   const [flexrayModelId, setFlexrayModelId] = useState('low');
   const [flexrayManifestError, setFlexrayManifestError] = useState('');
+  const [eucaimSelectedModels, setEucaimSelectedModels] = useState<string[]>(
+    []
+  );
+  const [mhubSelectedModels, setMhubSelectedModels] = useState<string[]>([]);
+  const [eucaimPickerState, setEucaimPickerState] =
+    useState<HubModelPickerState>({
+      modalityModelsCount: 0,
+      filteredCount: 0,
+      selectedAllowed: [],
+    });
+  const [mhubPickerState, setMhubPickerState] = useState<HubModelPickerState>({
+    modalityModelsCount: 0,
+    filteredCount: 0,
+    selectedAllowed: [],
+  });
 
   const orderedRows = useMemo(
     () => orderInferenceServerProbeRows(rows),
@@ -368,6 +515,8 @@ function EvidenceCreatorsDialog({
     orderedRows.find(row => row.server.id === selectedId) ?? null;
   const selectedServer = selectedRow?.server ?? null;
   const isTotalSeg = selectedServer?.id === 'totalseg';
+  const isEucaim = selectedServer?.id === 'eucaim';
+  const isMhub = selectedServer?.id === 'mhub';
   const selectedLocalCapable = isLocalCapableInferenceServer(selectedServer);
 
   const rowAvailability = (row: ProbeRow) => {
@@ -512,6 +661,18 @@ function EvidenceCreatorsDialog({
       setSendError('');
       setLog('');
       setTotalSegForm({ ...DEFAULT_TOTAL_SEGMENTATOR_OPTIONS });
+      setEucaimSelectedModels([]);
+      setMhubSelectedModels([]);
+      setEucaimPickerState({
+        modalityModelsCount: 0,
+        filteredCount: 0,
+        selectedAllowed: [],
+      });
+      setMhubPickerState({
+        modalityModelsCount: 0,
+        filteredCount: 0,
+        selectedAllowed: [],
+      });
     }
     void refreshStatus();
     // Refresh when the dialog opens or connection changes; log clear is gated above.
@@ -613,11 +774,22 @@ function EvidenceCreatorsDialog({
     };
   }, [open, isFlexray]);
 
+  const activeModelPicker = isEucaim
+    ? { brand: 'EUCAIM', state: eucaimPickerState }
+    : isMhub
+      ? { brand: 'MHub', state: mhubPickerState }
+      : null;
+  const modelPickerReady =
+    !activeModelPicker ||
+    (activeModelPicker.state.filteredCount > 0 &&
+      activeModelPicker.state.selectedAllowed.length > 0);
+
   const canRun =
     hasOpenStudy &&
     !sending &&
     Boolean(selectedServer) &&
     modalityGate.ok &&
+    modelPickerReady &&
     (isFlexray
       ? true
       : wsConnected && selectedOnline && !probing);
@@ -635,6 +807,22 @@ function EvidenceCreatorsDialog({
     if (!wsConnected) return 'Connect to the Slicer WebSub to run inference.';
     if (probing) return 'Checking server status…';
     if (!selectedOnline) return 'Selected server is offline.';
+    if (activeModelPicker) {
+      const { brand, state } = activeModelPicker;
+      if (!state.modalityModelsCount) {
+        return modalityNorm
+          ? `No applicable ${brand} models for this study (${modalityNorm}).`
+          : `No applicable ${brand} models for this study.`;
+      }
+      if (!state.filteredCount) {
+        return `No applicable ${brand} models for this study.`;
+      }
+      if (!state.selectedAllowed.length) {
+        return `Select at least one ${brand} model.`;
+      }
+      const n = state.selectedAllowed.length;
+      return `Ready to run ${n} model${n === 1 ? '' : 's'} on the open study.`;
+    }
     if (selectedLocalCapable) {
       return 'Local-capable Evidence Creator — Available (local or remote).';
     }
@@ -650,6 +838,15 @@ function EvidenceCreatorsDialog({
     if (probing) return 'Checking server status…';
     if (!selectedServer) return 'Select an Evidence Creator';
     if (!selectedOnline) return 'Selected server is offline';
+    if (activeModelPicker) {
+      const { brand, state } = activeModelPicker;
+      if (!state.filteredCount) {
+        return `No applicable ${brand} models for this study`;
+      }
+      if (!state.selectedAllowed.length) {
+        return `Select at least one ${brand} model`;
+      }
+    }
     return `Run ${selectedServer.title}`;
   })();
 
@@ -708,9 +905,17 @@ function EvidenceCreatorsDialog({
 
       keepOpenAfterJobRef.current = false;
       appendLog(`Running ${selectedServer.title} (${selectedServer.product})…`);
+      const modelIds = activeModelPicker?.state.selectedAllowed ?? [];
+      if (activeModelPicker && modelIds.length) {
+        appendLog(`${activeModelPicker.brand} models: ${modelIds.join(', ')}`);
+      }
       const response = await hubService.publishInferenceServerSend(
         selectedServer,
-        isTotalSeg ? { totalSegmentator: totalSegForm } : {}
+        isTotalSeg
+          ? { totalSegmentator: totalSegForm }
+          : isEucaim || isMhub
+            ? { models: modelIds }
+            : {}
       );
       if (!response) {
         setSendError('Failed to publish job');
@@ -939,6 +1144,42 @@ function EvidenceCreatorsDialog({
                   </ToggleGroup>
                 </div>
               </div>
+            ) : null}
+
+            {isEucaim ? (
+              <HubModelPickerPanel
+                key={`eucaim-${open ? 'open' : 'closed'}`}
+                brandLabel="EUCAIM"
+                idPrefix="ec-eucaim"
+                modality={modalityNorm}
+                studyDescription={studyDescription}
+                listForModality={listEucaimModelsForModality}
+                listBodyParts={listEucaimBodyPartsForModels}
+                listForBodyPart={listEucaimModelsForBodyPart}
+                findByAnatomy={findEucaimModelsForAnatomy}
+                inferBodyPart={inferEucaimBodyPartFromText}
+                selected={eucaimSelectedModels}
+                onSelectedChange={setEucaimSelectedModels}
+                onStateChange={setEucaimPickerState}
+              />
+            ) : null}
+
+            {isMhub ? (
+              <HubModelPickerPanel
+                key={`mhub-${open ? 'open' : 'closed'}`}
+                brandLabel="MHub"
+                idPrefix="ec-mhub"
+                modality={modalityNorm}
+                studyDescription={studyDescription}
+                listForModality={listMhubModelsForModality}
+                listBodyParts={listMhubBodyPartsForModels}
+                listForBodyPart={listMhubModelsForBodyPart}
+                findByAnatomy={findMhubModelsForAnatomy}
+                inferBodyPart={inferMhubBodyPartFromText}
+                selected={mhubSelectedModels}
+                onSelectedChange={setMhubSelectedModels}
+                onStateChange={setMhubPickerState}
+              />
             ) : null}
 
             <div className="hub-ec-run-row">

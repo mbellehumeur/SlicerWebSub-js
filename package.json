@@ -17,7 +17,7 @@
     "serve:reporting": "npm run build -w @slicer-hub/reporting && npm run serve -w @slicer-hub/reporting",
     "serve:classroom": "npm run build -w @slicer-hub/classroom && npm run serve -w @slicer-hub/classroom",
     "serve:worklist:watch": "npm run serve:watch -w @slicer-hub/worklist",
-    "test": "node --test Testing/client/test_event_names.js Testing/client/test_imaging_study_identity.js Testing/client/test_hub_client_ctor.js",
+    "test": "node --test Testing/client/test_event_names.js Testing/client/test_imaging_study_identity.js Testing/client/test_hub_client_ctor.js Testing/client/test_hub_client_401_reauth.js",
     "test:live": "node Testing/run_live_smokes.js"
   },
   "engines": {

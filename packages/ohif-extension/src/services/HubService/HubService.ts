@@ -754,6 +754,7 @@ export default class HubService extends PubSubService {
     server: HubInferenceServerDef,
     options: {
       totalSegmentator?: Partial<TotalSegmentatorOptions>;
+      models?: string[];
     } = {}
   ): Promise<Response | null> {
     const topic = this._client.getSessionConfig().topic?.trim() ?? '';
@@ -773,7 +774,15 @@ export default class HubService extends PubSubService {
               options.totalSegmentator
             ),
           }
-        : options;
+        : server.id === 'eucaim' || server.id === 'mhub'
+          ? {
+              models: Array.isArray(options.models)
+                ? options.models
+                    .map(m => String(m || '').trim())
+                    .filter(Boolean)
+                : [],
+            }
+          : options;
     const contextExtras = buildInferenceRunContextExtras(server, runOptions);
 
     return this.hubPublish(

@@ -170,30 +170,37 @@ export function idcApplyModalitySplit(
 /** Leaf IDC category filter ids (org select / catalog idcCategory). */
 export const IDC_CATEGORIES = [
   'ABDOMEN:CT',
-  'ABDOMEN:PT',
   'ABDOMEN:MR',
   'ADRENAL',
   'BRAIN',
   'BREAST:MR',
-  'BREAST:PT',
   'CHEST:NODULES_LIDC',
   'CHEST:MEDIASTINAL_LN',
   'CHEST:NLST_TOTALSEG',
   'CHEST:AIMI_LUNG_FDG:CT',
-  'CHEST:AIMI_LUNG_FDG:PT',
   'CHEST:OTHER:CT',
-  'CHEST:OTHER:PT',
   'KIDNEY',
   IDC_KITS_CATEGORY.id,
   'LIVER:CT',
   'LIVER:MR',
   'LUNG:CT',
-  'LUNG:PT',
   'PANCREAS',
   'PELVIS',
   'PROSTATE',
   'WHOLEBODY',
 ];
+
+/**
+ * Modality-split PT categories dropped when a CT/MR sibling exists
+ * (org dropdown + catalog). Keep in sync with build_segroulette_worklist.py.
+ */
+export const IDC_DROPPED_PT_CATEGORIES = [
+  'ABDOMEN:PT',
+  'BREAST:PT',
+  'CHEST:AIMI_LUNG_FDG:PT',
+  'CHEST:OTHER:PT',
+  'LUNG:PT',
+] as const;
 
 /** Body regions that feed IDC category worklists (CHEST covers all CHEST:* ids). */
 export function idcBodyRegionsForCategories(

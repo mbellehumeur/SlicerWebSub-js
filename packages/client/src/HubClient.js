@@ -183,6 +183,40 @@ export class HubClient {
     }
   }
 
+  /** Clear access token so authenticate() will mint a new session JWT. */
+  _invalidateSessionTokens() {
+    this._hub.token = '';
+    this._hub.oidcSession = false;
+  }
+
+  /**
+   * After HTTP 401: drop the stale Bearer JWT, then re-authenticate.
+   * Mock mode silently mints a new token; OIDC redirects to login.
+   * @returns {Promise<boolean>} true when a fresh token is stored
+   */
+  async _reauthenticateAfter401() {
+    this._invalidateSessionTokens();
+    try {
+      const authResult = await this.authenticate();
+      if (authResult?.redirecting) {
+        return false;
+      }
+      if (authResult?.tokensReady) {
+        return true;
+      }
+      if (authResult?.code) {
+        return !!(await this.getToken(authResult.code));
+      }
+      return false;
+    } catch (err) {
+      console.error(
+        'HubClient: Token refresh after 401 failed:',
+        err instanceof Error ? err.message : String(err)
+      );
+      return false;
+    }
+  }
+
   /** @deprecated Use _applySessionTokens */
   _applyOidcSessionTokens(tokens) {
     this._applySessionTokens(tokens);
@@ -620,19 +654,9 @@ export class HubClient {
         if (fromAuthRetry) {
           return response.status;
         }
-        try {
-          const authResult = await this.authenticate();
-          const tokensOk = authResult?.tokensReady
-            ? true
-            : !!(authResult?.code && (await this.getToken(authResult.code)));
-          if (tokensOk) {
-            return await this.subscribe(true);
-          }
-        } catch (err) {
-          console.error(
-            'HubClient: Token refresh after 401 failed:',
-            err instanceof Error ? err.message : String(err)
-          );
+        const tokensOk = await this._reauthenticateAfter401();
+        if (tokensOk) {
+          return await this.subscribe(true);
         }
       } else {
         console.error(
@@ -728,6 +752,7 @@ export class HubClient {
     }
     await this.unsubscribe();
     this._hub.lastIdToken = '';
+    this._invalidateSessionTokens();
     this.setUserName(next);
     this.setTopic('');
     const result = await this.authenticate();
@@ -831,29 +856,45 @@ export class HubClient {
     return this.publishBinaryBatch(msg, files, hub);
   }
 
-  async publishBinaryBatch(message, fileBytesList, hub = this._hub) {
+  async publishBinaryBatch(
+    message,
+    fileBytesList,
+    hub = this._hub,
+    fromAuthRetry = false
+  ) {
     const msg = coerceBinaryPublishToFiles(
       this._preparePublishMessage(message, hub)
     );
-    return postBinaryBatchPublish({
+    const response = await postBinaryBatchPublish({
       msg,
       fileBytesList,
       hub,
       messageIdPrefix: () => this._messageIdPrefix(),
     });
+    if (response && response.status === 401 && !fromAuthRetry) {
+      console.warn('HubClient: Binary publish response 401 - Token refresh needed.');
+      const tokensOk = await this._reauthenticateAfter401();
+      if (tokensOk) {
+        if (hub !== this._hub) {
+          hub.token = this._hub.token;
+        }
+        return this.publishBinaryBatch(message, fileBytesList, hub, true);
+      }
+    }
+    return response;
   }
 
-  async publish(message, hub = this._hub) {
+  async publish(message, hub = this._hub, fromAuthRetry = false) {
     let msg = this._preparePublishMessage(message, hub);
     msg = coerceBinaryPublishToFiles(msg);
     if (messageNeedsBinaryBatchPublish(msg)) {
       const files = await extractBinaryBatchFileBytes(msg);
       if (files.length) {
-        return this.publishBinaryBatch(msg, files, hub);
+        return this.publishBinaryBatch(msg, files, hub, fromAuthRetry);
       }
     }
     try {
-      return await fetch(hub.hub_endpoint, {
+      const response = await fetch(hub.hub_endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -861,6 +902,17 @@ export class HubClient {
         },
         body: JSON.stringify(msg),
       });
+      if (response.status === 401 && !fromAuthRetry) {
+        console.warn('HubClient: Publish response 401 - Token refresh needed.');
+        const tokensOk = await this._reauthenticateAfter401();
+        if (tokensOk) {
+          if (hub !== this._hub) {
+            hub.token = this._hub.token;
+          }
+          return this.publish(message, hub, true);
+        }
+      }
+      return response;
     } catch (err) {
       console.debug('HubClient:', err instanceof Error ? err.message : String(err));
       return null;
@@ -871,7 +923,7 @@ export class HubClient {
     return this.publishBinaryBatch(message, [fileBytes], hub);
   }
 
-  async request(args = {}) {
+  async request(args = {}, fromAuthRetry = false) {
     const subscriber = String(args['subscriber.name'] || '').trim();
     if (!subscriber) {
       throw new Error('HubClient.request: "subscriber.name" is required.');
@@ -940,6 +992,13 @@ export class HubClient {
         body: JSON.stringify(body),
       }
     );
+    if (response.status === 401 && !fromAuthRetry) {
+      console.warn('HubClient: Request response 401 - Token refresh needed.');
+      const tokensOk = await this._reauthenticateAfter401();
+      if (tokensOk) {
+        return this.request(args, true);
+      }
+    }
     let data;
     if ((response.headers.get('content-type') || '').includes('application/json')) {
       try {

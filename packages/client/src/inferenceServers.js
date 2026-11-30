@@ -341,5 +341,13 @@ export function buildInferenceRunContextExtras(server, options) {
   if (id === 'totalseg' && options?.totalSegmentator) {
     return { totalSegmentator: options.totalSegmentator };
   }
+  if (id === 'eucaim' || id === 'mhub') {
+    const models = Array.isArray(options?.models)
+      ? options.models.map((m) => String(m || '').trim()).filter(Boolean)
+      : [];
+    if (models.length) {
+      return { models };
+    }
+  }
   return {};
 }

@@ -5,6 +5,10 @@ import type {
 
 export function codingModality(value: unknown): string;
 export function normalizeStudyModality(raw: unknown): string;
+export function isEvidenceCreatorImagingModality(modality: unknown): boolean;
+export function imagingModalityFromDisplaySets(
+  displaySets: Iterable<{ Modality?: unknown } | null | undefined> | null | undefined
+): string;
 export function isFlexrayEligibleModality(modality: unknown): boolean;
 export function isDentalEligibleModality(modality: unknown): boolean;
 export function isVox2seglamEligibleModality(modality: unknown): boolean;

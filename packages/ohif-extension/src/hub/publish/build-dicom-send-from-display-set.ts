@@ -1,4 +1,5 @@
 import { DicomMetadataStore } from '@ohif/core';
+import { pickImagingDisplaySetForPublish } from './pick-imaging-display-set';
 
 export type DicomSendFileEntry = {
   fileName: string;
@@ -133,9 +134,17 @@ export async function buildDicomSendFromActiveSeries(
     services: {
       displaySetService: {
         activeDisplaySets?: Array<{
+          displaySetInstanceUID?: string;
           StudyInstanceUID?: string;
           SeriesInstanceUID?: string;
+          Modality?: string;
         }>;
+        getDisplaySetByUID?: (uid: string) => {
+          displaySetInstanceUID?: string;
+          StudyInstanceUID?: string;
+          SeriesInstanceUID?: string;
+          Modality?: string;
+        };
       };
       viewportGridService: {
         getActiveViewportId: () => string | undefined;
@@ -146,29 +155,19 @@ export async function buildDicomSendFromActiveSeries(
     };
   }
 ): Promise<DicomSendFileEntry[]> {
-  const activeDisplaySets =
-    servicesManager.services.displaySetService.activeDisplaySets ?? [];
-  const active = activeDisplaySets[0];
-  if (!active?.StudyInstanceUID || !active?.SeriesInstanceUID) {
-    throw new Error('No active display set with study/series UIDs');
-  }
+  const active = pickImagingDisplaySetForPublish(servicesManager);
   return buildDicomSendFromStudy(
-    active.StudyInstanceUID,
+    active.StudyInstanceUID!,
     'series',
-    active.SeriesInstanceUID
+    active.SeriesInstanceUID!
   );
 }
 
 export async function buildDicomSendFromActiveStudy(
   servicesManager: Parameters<typeof buildDicomSendFromActiveSeries>[0]
 ): Promise<DicomSendFileEntry[]> {
-  const activeDisplaySets =
-    servicesManager.services.displaySetService.activeDisplaySets ?? [];
-  const active = activeDisplaySets[0];
-  if (!active?.StudyInstanceUID) {
-    throw new Error('No active display set with study UID');
-  }
-  return buildDicomSendFromStudy(active.StudyInstanceUID, 'study');
+  const active = pickImagingDisplaySetForPublish(servicesManager);
+  return buildDicomSendFromStudy(active.StudyInstanceUID!, 'study');
 }
 
 export async function buildDicomSendFromSlice(

@@ -1,6 +1,8 @@
 export {
   codingModality,
   normalizeStudyModality,
+  isEvidenceCreatorImagingModality,
+  imagingModalityFromDisplaySets,
   isFlexrayEligibleModality,
   isDentalEligibleModality,
   isVox2seglamEligibleModality,

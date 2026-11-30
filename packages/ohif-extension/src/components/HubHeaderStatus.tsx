@@ -11,6 +11,10 @@ import EvidenceCreatorsDialog from './EvidenceCreatorsDialog';
 import ConferenceDialog from './ConferenceDialog';
 import ConferenceActions from './ConferenceActions';
 import {
+  imagingModalityFromDisplaySets,
+  isEvidenceCreatorImagingModality,
+} from '@slicer-hub/websub-worker-clients';
+import {
   hubHeaderStatusEqual,
   type HubHeaderStatusState,
 } from '../hub/hub-header-status';
@@ -193,12 +197,29 @@ function HubHeaderStatus() {
   const hasOpenStudy = activeDisplaySets.some(
     (displaySet: { StudyInstanceUID?: string }) => !!displaySet.StudyInstanceUID?.trim()
   );
-  const studyModality = String(
-    (
-      activeDisplaySets.find(
-        (displaySet: { Modality?: string }) => !!String(displaySet.Modality || '').trim()
-      ) as { Modality?: string } | undefined
-    )?.Modality || ''
+  // Prefer CT/MR/… over SEG/SR for Evidence Creator filters (IRA parity).
+  const studyModality = imagingModalityFromDisplaySets(activeDisplaySets);
+  type StudyDisplaySetRow = {
+    Modality?: string;
+    SeriesDescription?: string;
+    BodyPartExamined?: string;
+    StudyInstanceUID?: string;
+    instance?: { BodyPartExamined?: string; SeriesDescription?: string };
+  };
+  const studyDisplaySet = (
+    activeDisplaySets.find((displaySet: StudyDisplaySetRow) =>
+      isEvidenceCreatorImagingModality(displaySet.Modality)
+    ) ??
+    activeDisplaySets.find(
+      (displaySet: StudyDisplaySetRow) => !!displaySet.StudyInstanceUID?.trim()
+    )
+  ) as StudyDisplaySetRow | undefined;
+  const studyDescription = String(
+    studyDisplaySet?.BodyPartExamined ||
+      studyDisplaySet?.instance?.BodyPartExamined ||
+      studyDisplaySet?.SeriesDescription ||
+      studyDisplaySet?.instance?.SeriesDescription ||
+      ''
   ).trim();
 
   useEffect(() => {
@@ -259,6 +280,7 @@ function HubHeaderStatus() {
         wsConnected={wsConnected}
         hasOpenStudy={hasOpenStudy}
         studyModality={studyModality}
+        studyDescription={studyDescription}
       />
       <ConferenceDialog
         open={conferenceOpen}

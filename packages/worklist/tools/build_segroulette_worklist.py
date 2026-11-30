@@ -84,6 +84,16 @@ MODALITY_SPLIT_BASES = {
     "CHEST:OTHER",
 }
 
+# PT modality-split categories dropped when a CT/MR sibling exists.
+# Keep in sync with worklist/config.ts IDC_DROPPED_PT_CATEGORIES.
+DROPPED_PT_CATEGORIES = {
+    "ABDOMEN:PT",
+    "BREAST:PT",
+    "CHEST:AIMI_LUNG_FDG:PT",
+    "CHEST:OTHER:PT",
+    "LUNG:PT",
+}
+
 ROW_KEYS = (
     "c",
     "s",
@@ -195,6 +205,8 @@ def main() -> None:
         idc_category, name_prefix = with_modality_split(
             idc_category, name_prefix, row
         )
+        if idc_category in DROPPED_PT_CATEGORIES:
+            continue
         out_rows.append(slim_row(row, idc_category, name_prefix))
 
     out_rows.sort(key=size_key)

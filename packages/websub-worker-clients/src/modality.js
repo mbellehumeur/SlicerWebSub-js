@@ -45,6 +45,44 @@ export function normalizeStudyModality(raw) {
   return m;
 }
 
+/** Imaging modalities used for Evidence Creator filters / gates (IRA parity). */
+const EVIDENCE_CREATOR_IMAGING_MODALITIES = new Set([
+  'CT',
+  'MR',
+  'PT',
+  'CR',
+  'DX',
+  'CBCT',
+]);
+
+/**
+ * True when modality is a volume/image type used for evidence-creator filters.
+ * SEG, SR, DOC, PR, KO, RTSTRUCT, etc. are excluded.
+ * @param {unknown} modality
+ * @returns {boolean}
+ */
+export function isEvidenceCreatorImagingModality(modality) {
+  const m = normalizeStudyModality(modality);
+  return EVIDENCE_CREATOR_IMAGING_MODALITIES.has(m);
+}
+
+/**
+ * Pick the first imaging modality from OHIF-style display-set rows.
+ * Skips SEG / SR and other non-volume modalities.
+ * @param {Iterable<{ Modality?: unknown } | null | undefined> | null | undefined} displaySets
+ * @returns {string} Normalized imaging modality or ''
+ */
+export function imagingModalityFromDisplaySets(displaySets) {
+  if (!displaySets) return '';
+  for (const displaySet of displaySets) {
+    if (!displaySet || typeof displaySet !== 'object') continue;
+    const raw = /** @type {{ Modality?: unknown }} */ (displaySet).Modality;
+    const m = normalizeStudyModality(raw);
+    if (isEvidenceCreatorImagingModality(m)) return m;
+  }
+  return '';
+}
+
 /**
  * @param {unknown} modality
  * @returns {boolean}
@@ -90,15 +128,17 @@ export function modalityFromImagingStudyContext(context) {
     const res = /** @type {{ modality?: unknown, series?: unknown, files?: unknown }} */ (
       resource
     );
-    const fromStudy = codingModality(res.modality);
-    if (fromStudy) return normalizeStudyModality(fromStudy);
+    const fromStudy = normalizeStudyModality(codingModality(res.modality));
+    if (isEvidenceCreatorImagingModality(fromStudy)) return fromStudy;
     if (Array.isArray(res.series)) {
       for (const series of res.series) {
         if (!series || typeof series !== 'object') continue;
-        const fromSeries = codingModality(
-          /** @type {{ modality?: unknown }} */ (series).modality
+        const fromSeries = normalizeStudyModality(
+          codingModality(
+            /** @type {{ modality?: unknown }} */ (series).modality
+          )
         );
-        if (fromSeries) return normalizeStudyModality(fromSeries);
+        if (isEvidenceCreatorImagingModality(fromSeries)) return fromSeries;
       }
     }
     // IDC / worklist often put modality on volume file labels.

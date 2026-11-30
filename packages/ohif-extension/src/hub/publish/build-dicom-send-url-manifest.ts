@@ -1,5 +1,6 @@
 import { DicomMetadataStore } from '@ohif/core';
 import { resolveInstancePublishUrl } from './build-dicom-send-from-display-set';
+import { pickImagingDisplaySetForPublish } from './pick-imaging-display-set';
 
 export type UrlSendFileEntry = {
   fileName: string;
@@ -171,18 +172,29 @@ export function buildHubUrlSendManifestFromActiveSeries(servicesManager: {
   services: {
     displaySetService: {
       activeDisplaySets?: Array<{
+        displaySetInstanceUID?: string;
         StudyInstanceUID?: string;
         SeriesInstanceUID?: string;
+        Modality?: string;
       }>;
+      getDisplaySetByUID?: (uid: string) => {
+        displaySetInstanceUID?: string;
+        StudyInstanceUID?: string;
+        SeriesInstanceUID?: string;
+        Modality?: string;
+      };
+    };
+    viewportGridService?: {
+      getActiveViewportId?: () => string | undefined;
+      getState?: () => {
+        viewports?: Map<string, { displaySetInstanceUIDs?: string[] }>;
+      };
     };
   };
 }): HubUrlSendManifest {
-  const active = servicesManager.services.displaySetService.activeDisplaySets?.[0];
-  const studyInstanceUID = active?.StudyInstanceUID?.trim();
-  const seriesInstanceUID = active?.SeriesInstanceUID?.trim();
-  if (!studyInstanceUID || !seriesInstanceUID) {
-    throw new Error('No active display set with study and series UIDs');
-  }
+  const active = pickImagingDisplaySetForPublish(servicesManager);
+  const studyInstanceUID = active.StudyInstanceUID?.trim() || '';
+  const seriesInstanceUID = active.SeriesInstanceUID?.trim() || '';
   return buildHubUrlSendManifest(studyInstanceUID, seriesInstanceUID);
 }
 
