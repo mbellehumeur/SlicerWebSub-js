@@ -53,6 +53,7 @@ Serve an app from the repo root (builds, then serves):
 ```bash
 npm run serve:worklist    # http://127.0.0.1:8140
 npm run serve:reporting   # http://127.0.0.1:8150
+npm run serve:ihe-aira    # http://127.0.0.1:8170
 npm run serve:classroom   # http://127.0.0.1:8160
 
 # worklist with esbuild watch

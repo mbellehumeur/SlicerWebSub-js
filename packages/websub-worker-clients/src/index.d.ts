@@ -34,6 +34,17 @@ export type EvidenceCreatorsState = {
 };
 
 export function createEvidenceCreatorsState(): EvidenceCreatorsState;
+export function orderEvidenceCreatorProbeRows<
+  T extends {
+    server: HubInferenceServerDef;
+    probe?: { online?: boolean } | null;
+    probing?: boolean;
+  },
+>(
+  rows: T[],
+  studyModality?: string,
+  catalog?: readonly HubInferenceServerDef[]
+): T[];
 export function orderedEvidenceCreatorRows(
   state: EvidenceCreatorsState
 ): EvidenceCreatorRow[];
@@ -70,6 +81,88 @@ export function applyEvidenceCreatorProbes(
   state: EvidenceCreatorsState,
   probed: Array<{ server: HubInferenceServerDef; probe: CastProductStatusProbe }>
 ): EvidenceCreatorsState;
+
+export type EvidenceCreatorsSession = {
+  connected: boolean;
+  client: object | null;
+  /** Used by the default `probeServers` (falls back to the client's session). */
+  subscriberName?: string;
+  subscriberProductName?: string;
+  subscriberActor?: string;
+  topic?: string;
+};
+
+export type EvidenceCreatorsVolumeFile = { url: string; fileName: string };
+
+export type EvidenceCreatorsPublishJobArgs = {
+  product: string;
+  hubEvent: string;
+  files: EvidenceCreatorsVolumeFile[];
+  contextExtras: Record<string, unknown>;
+};
+
+export type EvidenceCreatorsFlexrayChoice = {
+  value?: string;
+  id?: string;
+  label?: string;
+  optionLabel?: string;
+};
+
+export type EvidenceCreatorsDialogOptions = {
+  /** Host node; the dialog is appended inside it. */
+  root: HTMLElement;
+  getSession: () => EvidenceCreatorsSession;
+  getImagingStudyContext?: () => unknown[] | null;
+  /** Falls back to `modalityFromImagingStudyContext(context)`. */
+  getStudyModality?: () => string;
+  /** Default: `probeCastInferenceServers` from `@slicer-hub/client`. */
+  probeServers?: (
+    client: object,
+    session?: EvidenceCreatorsSession
+  ) => Promise<
+    Array<{ server: HubInferenceServerDef; probe: CastProductStatusProbe }>
+  >;
+  /** Default: volume files from `extractImagingStudyFiles(context)`. */
+  resolveVolumeFiles?: (
+    context: unknown[] | null
+  ) => Promise<EvidenceCreatorsVolumeFile[]> | EvidenceCreatorsVolumeFile[];
+  /** Required for Run to be enabled. */
+  publishJob?: (
+    args: EvidenceCreatorsPublishJobArgs
+  ) => Promise<{ ok: boolean; detail?: string }>;
+  getFlexrayChoices?: () =>
+    | Promise<EvidenceCreatorsFlexrayChoice[]>
+    | EvidenceCreatorsFlexrayChoice[];
+  onOpen?: () => void;
+  onClose?: () => void;
+  /** Default `hub-ec` (bundled styles target the default prefix). */
+  classPrefix?: string;
+};
+
+export type EvidenceCreatorsDialogAnchor =
+  | HTMLElement
+  | { left: number; top: number };
+
+export type EvidenceCreatorsDialog = {
+  open: (anchor?: EvidenceCreatorsDialogAnchor | null) => void;
+  close: () => void;
+  /** Append a (timestamped) status line to the dialog log. */
+  appendLog: (line: string) => void;
+  isOpen: () => boolean;
+  /** Re-read session / study context / modality and re-render (no probe). */
+  refresh: () => void;
+  destroy: () => void;
+  el: HTMLElement;
+};
+
+export function createEvidenceCreatorsDialog(
+  options: EvidenceCreatorsDialogOptions
+): EvidenceCreatorsDialog;
+
+/** Inject `<style id="hub-ec-dialog-styles">` once (idempotent). */
+export function ensureEvidenceCreatorsDialogStyles(
+  doc?: Document
+): HTMLStyleElement | null;
 
 export type MhubModelDef = {
   name: string;
@@ -185,7 +278,7 @@ export function searchClasses(
 export function taskOptionLabel(task: TotalSegTask): string;
 export function taskSupportsFast(taskId: string): boolean;
 export function tasksInGroup(
-  modality: TotalSegModality,
-  group: string
+  group: string,
+  modality: TotalSegModality
 ): TotalSegTask[];
 export function defaultTaskId(modality: TotalSegModality): string;

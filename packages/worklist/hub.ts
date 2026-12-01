@@ -9,6 +9,7 @@ import HubClient, {
   HUB_OPEN_MODE_IDC,
   HUB_OPEN_MODE_LOCAL_DICOM,
   HUB_REPORTING_WINDOW_NAME,
+  HUB_AIRA_WINDOW_NAME,
   HUB_CLASSROOM_WINDOW_NAME,
   hubReportingPopupFeatures,
   castReportingPopupPlacement,
@@ -66,6 +67,7 @@ import {
   VIEWER_OPEN_TITLE_IRA,
   VIEWER_OPEN_TITLE_DISABLED,
   VIEWER_OPEN_TITLE_REPORTING,
+  VIEWER_OPEN_TITLE_AIRA,
   VIEWER_OPEN_TITLE_OHIF,
   VIEWER_OPEN_TITLE_SCENEVIEWS,
   VIEWER_OPEN_TITLE_SEGROULETTE,
@@ -432,6 +434,11 @@ const CONNECTED_PRODUCT_BUTTONS: Array<{
     // UI label is "DICOM SR"
     id: 'openReportingBtn',
     match: (p) => matchesHubProduct(p, 'reporting'),
+  },
+  {
+    // UI label is "IHE AIRA"
+    id: 'openAiraBtn',
+    match: (p) => matchesHubProduct(p, 'aira'),
   },
   {
     // UI label is "Classroom" (i18n chrome:anatomicalPlanes)
@@ -832,6 +839,12 @@ function hasConnectedSlicerMirror(state: AppState): boolean {
 function hasConnectedReporting(state: AppState): boolean {
   return [...state.connectedApps.values()].some((info) =>
     matchesHubProduct(info.productName, 'reporting')
+  );
+}
+
+function hasConnectedAira(state: AppState): boolean {
+  return [...state.connectedApps.values()].some((info) =>
+    matchesHubProduct(info.productName, 'aira')
   );
 }
 
@@ -1280,12 +1293,14 @@ function placeSlicerLiveWindow(win: Window): void {
 }
 
 const REPORTING_WINDOW_NAME = HUB_REPORTING_WINDOW_NAME;
+const AIRA_WINDOW_NAME = HUB_AIRA_WINDOW_NAME;
 const CLASSROOM_WINDOW_NAME = HUB_CLASSROOM_WINDOW_NAME;
 
 let slicerLiveWindow: Window | null = null;
 let slicerMirrorWindow: Window | null = null;
 let ohifWindow: Window | null = null;
 let reportingWindow: Window | null = null;
+let airaWindow: Window | null = null;
 let classroomWindow: Window | null = null;
 
 function iraWindowName(state: AppState): string {
@@ -1383,7 +1398,7 @@ function popupFeaturesFromPlacement(place: PopupPlacement): string {
 
 function viewerPopupFeatures(kind: ViewerKind): string {
   const place =
-    kind === 'reporting'
+    kind === 'reporting' || kind === 'aira'
       ? reportingPopupPlacement()
       : kind === 'ira'
         ? iraPopupPlacement()
@@ -1394,8 +1409,8 @@ function viewerPopupFeatures(kind: ViewerKind): string {
             top: Math.max(0, Math.floor((window.screen.height - 600) / 2)),
           };
   const parts = [popupFeaturesFromPlacement(place)];
-  // Keep a Window handle for reporting / IRA (needed for focus + resize).
-  if (kind !== 'reporting' && kind !== 'ira') {
+  // Keep a Window handle for reporting / AIRA / IRA (needed for focus + resize).
+  if (kind !== 'reporting' && kind !== 'aira' && kind !== 'ira') {
     parts.push('noopener', 'noreferrer');
   }
   return parts.join(',');
@@ -1480,6 +1495,80 @@ function openReportingViewer(state: AppState): void {
   );
   if (!win) return;
   reportingWindow = win;
+  placePopupWindow(win, place);
+}
+
+function focusExistingAiraWindow(): boolean {
+  if (!airaWindow || airaWindow.closed) {
+    airaWindow = null;
+    return false;
+  }
+  try {
+    airaWindow.focus();
+  } catch {
+    /* ignore */
+  }
+  return true;
+}
+
+/** Reclaim hubViewer-aira by name (no navigation / no popup features). */
+function reclaimAiraWindowByName(): boolean {
+  let existing: Window | null = null;
+  try {
+    existing = window.open('', AIRA_WINDOW_NAME);
+  } catch {
+    return false;
+  }
+  if (!existing || existing.closed) return false;
+  let blank = false;
+  try {
+    const href = String(existing.location?.href || '');
+    blank = !href || href === 'about:blank';
+  } catch {
+    // Cross-origin AIRA — still focus if we got a handle.
+  }
+  if (blank) {
+    try {
+      existing.close();
+    } catch {
+      /* ignore */
+    }
+    return false;
+  }
+  try {
+    existing.focus();
+  } catch {
+    /* ignore */
+  }
+  airaWindow = existing;
+  return true;
+}
+
+function openAiraViewer(state: AppState): void {
+  if (focusExistingAiraWindow()) return;
+
+  if (hasConnectedAira(state)) {
+    reclaimAiraWindowByName();
+    return;
+  }
+
+  const url = new URL(resolveViewerUrls(undefined, spaResolveOpts(state)).aira);
+  if (state.topic) {
+    url.searchParams.set('topic', state.topic);
+  }
+  const token = state.client?.getConnectionState?.()?.token?.trim();
+  if (token) {
+    url.searchParams.set('id-token', token);
+  }
+  applySpaParam(url);
+  const place = reportingPopupPlacement();
+  const win = window.open(
+    url.toString(),
+    AIRA_WINDOW_NAME,
+    viewerPopupFeatures('aira')
+  );
+  if (!win) return;
+  airaWindow = win;
   placePopupWindow(win, place);
 }
 
@@ -1652,6 +1741,10 @@ export function handleClassroomOpenClick(
 export function openHubViewer(state: AppState, kind: ViewerKind): boolean {
   if (kind === 'reporting') {
     openReportingViewer(state);
+    return true;
+  }
+  if (kind === 'aira') {
+    openAiraViewer(state);
     return true;
   }
   if (kind === 'classroom') {
@@ -1904,7 +1997,9 @@ export function setViewerButtonsEnabled(
     infoServers.map((server) => server.worklistButtonId)
   );
   const buttons: Array<{ id: string; title: string }> = [
+    { id: 'openEvidenceCreatorsBtn', title: 'Evidence Creators' },
     { id: 'openReportingBtn', title: VIEWER_OPEN_TITLE_REPORTING },
+    { id: 'openAiraBtn', title: VIEWER_OPEN_TITLE_AIRA },
     { id: 'openSt444Btn', title: t('chrome:anatomicalPlanes') },
     { id: 'openSlicerBtn', title: VIEWER_OPEN_TITLE_SLICER },
     { id: 'openSlicerMirrorBtn', title: VIEWER_OPEN_TITLE_SLICER_MIRROR },
@@ -1923,7 +2018,6 @@ export function setViewerButtonsEnabled(
   const unavailable: Array<{ id: string; title: string }> = [
     { id: 'openFhirDrBtn', title: 'Not available yet' },
     { id: 'openHl7OruBtn', title: 'Not available yet' },
-    { id: 'openHl7CdaBtn', title: 'Not available yet' },
     { id: 'openOsirixBtn', title: 'Not available yet' },
   ];
   for (const { id, title } of unavailable) {
@@ -1943,11 +2037,14 @@ export function setViewerButtonsEnabled(
     }
     const btn = document.getElementById(id) as HTMLButtonElement | null;
     if (!btn) continue;
-    if (inferenceButtonIds.has(id)) {
+    if (id === 'openEvidenceCreatorsBtn' || inferenceButtonIds.has(id)) {
       // Info dialog only — always clickable (status lives in tooltip / modal chrome).
       btn.disabled = false;
       btn.removeAttribute('disabled');
       btn.title = title;
+      if (id === 'openEvidenceCreatorsBtn') {
+        btn.classList.add('wl-viewer-btn-connected');
+      }
       continue;
     }
     if (id === 'openOhifBtn') {

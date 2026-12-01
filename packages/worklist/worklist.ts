@@ -79,10 +79,7 @@ import {
 import { openSegrouletteDialog } from './segroulette-dialog';
 import { openIdcNlDialog } from './idc-nl-dialog';
 import { openIdcSearchDialog } from './idc-search-dialog';
-import {
-  closeInferenceInfoDialog,
-  wireInferenceInfoButtons,
-} from './inference-info-dialog';
+import { wireInferenceInfoButtons } from './inference-info-dialog';
 import {
   loadIdcCustomWorklistsFromSession,
   refreshOrgSelectWithCustomWorklists,
@@ -116,10 +113,22 @@ function wireMenus(state: AppState): void {
     'castHelpBtn'
   ) as HTMLButtonElement | null;
   const helpMenu = document.getElementById('castHelpMenu') as HTMLElement | null;
+  const spaSubmenuBtn = document.getElementById(
+    'castSpaSubmenuBtn'
+  ) as HTMLButtonElement | null;
+  const spaSubmenu = document.getElementById(
+    'castSpaSubmenu'
+  ) as HTMLElement | null;
   const helpModal = document.getElementById('helpModal') as HTMLElement;
   const helpDialog = helpModal.querySelector('.wl-modal') as HTMLElement | null;
 
+  const closeSpaSubmenu = () => {
+    if (spaSubmenu) closeMenus(spaSubmenu);
+    spaSubmenuBtn?.setAttribute('aria-expanded', 'false');
+  };
+
   const closeHelpMenu = () => {
+    closeSpaSubmenu();
     if (helpMenu) closeMenus(helpMenu);
     helpBtn?.setAttribute('aria-expanded', 'false');
   };
@@ -130,7 +139,6 @@ function wireMenus(state: AppState): void {
   };
 
   const openHelpModal = () => {
-    closeHelpMenu();
     showHelp(helpModal);
     placeHubDialogNearAnchor({
       overlay: helpModal,
@@ -141,16 +149,25 @@ function wireMenus(state: AppState): void {
     });
   };
 
+  const openHelpMenu = () => {
+    if (!helpMenu) return;
+    helpMenu.hidden = false;
+    helpBtn?.setAttribute('aria-expanded', 'true');
+  };
+
   helpBtn?.addEventListener('click', (ev) => {
     ev.stopPropagation();
     if (!helpMenu) {
       openHelpModal();
       return;
     }
-    const open = helpMenu.hidden;
+    const opening = helpMenu.hidden;
+    if (opening) {
+      openHelpModal();
+      openHelpMenu();
+      return;
+    }
     closeHelpMenu();
-    helpMenu.hidden = !open;
-    helpBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
 
   document.addEventListener('click', () => {
@@ -159,33 +176,37 @@ function wireMenus(state: AppState): void {
 
   helpMenu?.addEventListener('click', (ev) => ev.stopPropagation());
 
-  document.getElementById('castHelpOpenBtn')?.addEventListener('click', () => {
-    openHelpModal();
+  spaSubmenuBtn?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (!spaSubmenu) return;
+    const opening = spaSubmenu.hidden;
+    closeSpaSubmenu();
+    if (opening) {
+      spaSubmenu.hidden = false;
+      spaSubmenuBtn.setAttribute('aria-expanded', 'true');
+    }
   });
 
   document.querySelectorAll('[data-close-modal]').forEach((el) => {
     el.addEventListener('click', () => {
       closeHelpModal();
+      closeHelpMenu();
     });
   });
 
   helpModal.addEventListener('click', (ev) => {
-    if (ev.target === helpModal) closeHelpModal();
+    if (ev.target === helpModal) {
+      closeHelpModal();
+      closeHelpMenu();
+    }
   });
 
-  document.querySelectorAll('[data-close-inference-info]').forEach((el) => {
-    el.addEventListener('click', () => closeInferenceInfoDialog());
-  });
-  document
-    .getElementById('inferenceInfoModal')
-    ?.addEventListener('click', (ev) => {
-      if (ev.target === ev.currentTarget) closeInferenceInfoDialog();
-    });
 }
 
 function wireViewerButtons(state: AppState, onWorklistChanged: () => void): void {
   const map: Array<{ id: string; kind: ViewerKind }> = [
     { id: 'openReportingBtn', kind: 'reporting' },
+    { id: 'openAiraBtn', kind: 'aira' },
     { id: 'openIraBtn', kind: 'ira' },
     { id: 'openOhifBtn', kind: 'ohif' },
     { id: 'openSlimBtn', kind: 'slim' },

@@ -11,14 +11,11 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  ToggleGroup,
-  ToggleGroupItem,
 } from '@ohif/ui-next';
 import {
   HUB_INFERENCE_SERVERS,
   inferenceProbeAvailabilityLabel,
   isLocalCapableInferenceServer,
-  orderInferenceServerProbeRows,
   renderInferenceServerInfoCardHtml,
   type CastProductStatusProbe,
   type HubInferenceServerDef,
@@ -36,7 +33,9 @@ import {
   listMhubModelsForBodyPart,
   listMhubModelsForModality,
   normalizeStudyModality,
+  orderEvidenceCreatorProbeRows,
   preferredEvidenceCreatorId,
+  taskSupportsFast,
 } from '@slicer-hub/websub-worker-clients';
 import { useSystem } from '@ohif/core';
 import HubService from '../services/HubService';
@@ -55,14 +54,10 @@ import {
   normalizeTotalSegmentatorOptions,
   type TotalSegmentatorOptions,
 } from '../hub/total-segmentator-options';
-import {
-  getSupportedQualityModesForTask,
-  taskSelectItems,
-  type TotalSegmentatorQuality,
-} from '../hub/total-segmentator-tasks';
 import HubModelPickerPanel, {
   type HubModelPickerState,
 } from './HubModelPickerPanel';
+import HubTotalSegPanel from './HubTotalSegPanel';
 
 type ProbeRow = {
   server: HubInferenceServerDef;
@@ -145,6 +140,7 @@ const EC_STYLES = `
 .hub-ec-avail { color: hsl(var(--muted-foreground)); }
 .hub-ec-avail.is-online { color: #4ade80; }
 .hub-ec-avail.is-offline { color: #f87171; }
+.hub-ec-avail.is-inapplicable { color: #60a5fa; }
 .hub-ec-location { color: hsl(var(--muted-foreground)); }
 .hub-ec-detail, .hub-ec-log {
   margin: 0;
@@ -242,12 +238,6 @@ const EC_STYLES = `
   margin-top: 1px;
 }
 .hub-ec-error { margin: 6px 0 0; font-size: 12px; color: #f87171; }
-.hub-ec-totalseg {
-  margin: 8px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 .hub-ec-model-picker {
   margin: 8px 0;
   display: flex;
@@ -272,6 +262,8 @@ const EC_STYLES = `
   gap: 6px;
 }
 .hub-ec-model-picker-filter label {
+  font-size: 12px;
+  line-height: 1.3;
   font-weight: 600;
   color: hsl(var(--foreground));
   margin: 0;
@@ -462,7 +454,6 @@ function EvidenceCreatorsDialog({
   studyDescription = '',
 }: EvidenceCreatorsDialogProps) {
   const { servicesManager } = useSystem();
-  const taskItems = useMemo(() => taskSelectItems(), []);
   const logRef = useRef<HTMLPreElement>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Keep dialog open after success terminals when the run errored / empty SEG. */
@@ -507,9 +498,10 @@ function EvidenceCreatorsDialog({
     selectedAllowed: [],
   });
 
+  const modalityNorm = normalizeStudyModality(studyModality);
   const orderedRows = useMemo(
-    () => orderInferenceServerProbeRows(rows),
-    [rows]
+    () => orderEvidenceCreatorProbeRows(rows, modalityNorm),
+    [rows, modalityNorm]
   );
   const selectedRow =
     orderedRows.find(row => row.server.id === selectedId) ?? null;
@@ -532,11 +524,6 @@ function EvidenceCreatorsDialog({
     return { label, online, offlineKnown };
   };
 
-  const supportedQualityModes = useMemo(
-    () => getSupportedQualityModesForTask(totalSegForm.task),
-    [totalSegForm.task]
-  );
-
   const appendLog = (line: string) => {
     const stamped = stampLogLine(line);
     if (!stamped) return;
@@ -557,13 +544,6 @@ function EvidenceCreatorsDialog({
     appendLogRef.current = appendLog;
     scheduleCloseRef.current = scheduleCloseAfterSegmentation;
   });
-
-  useEffect(() => {
-    if (supportedQualityModes.includes(totalSegForm.quality)) {
-      return;
-    }
-    setTotalSegForm(prev => ({ ...prev, quality: supportedQualityModes[0] }));
-  }, [totalSegForm.quality, supportedQualityModes]);
 
   useEffect(() => {
     const el = logRef.current;
@@ -626,7 +606,6 @@ function EvidenceCreatorsDialog({
   const selectedOnline =
     selectedLocalCapable || Boolean(selectedRow?.probe?.online);
   const isFlexray = selectedServer?.id === 'flexray';
-  const modalityNorm = normalizeStudyModality(studyModality);
   const modalityGate = selectedServer
     ? evidenceCreatorModalityGate(selectedServer.id, modalityNorm)
     : { ok: true, reason: '' };
@@ -946,12 +925,13 @@ function EvidenceCreatorsDialog({
     }
   }
 
-  const updateTotalSeg = <K extends keyof TotalSegmentatorOptions>(
-    key: K,
-    value: TotalSegmentatorOptions[K]
-  ) => {
+  const onTotalSegTaskChange = (taskId: string) => {
     setTotalSegForm(prev =>
-      normalizeTotalSegmentatorOptions({ ...prev, [key]: value })
+      normalizeTotalSegmentatorOptions({
+        ...prev,
+        task: taskId,
+        quality: taskSupportsFast(taskId) ? 'fast' : 'normal',
+      })
     );
   };
 
@@ -1028,11 +1008,24 @@ function EvidenceCreatorsDialog({
                 );
                 const availLabel = rowModality.ok
                   ? label
-                  : row.server.id === 'flexray'
+                  : row.server.id === 'flexray' || row.server.id === 'txrv'
                     ? 'Needs CR/DX'
                     : row.server.id === 'dental'
                       ? 'Needs CT/CBCT'
-                      : label;
+                      : row.server.id === 'vox2seglam'
+                        ? 'Needs MR'
+                        : label;
+                const availClass = !rowModality.ok
+                  ? online
+                    ? ' is-inapplicable'
+                    : offlineKnown
+                      ? ' is-offline'
+                      : ''
+                  : online
+                    ? ' is-online'
+                    : offlineKnown
+                      ? ' is-offline'
+                      : '';
                 return (
                   <button
                     key={row.server.id}
@@ -1052,15 +1045,7 @@ function EvidenceCreatorsDialog({
                       </div>
                     ) : null}
                     <div className="hub-ec-row-meta">
-                      <span
-                        className={`hub-ec-avail${
-                          rowModality.ok && online
-                            ? ' is-online'
-                            : !rowModality.ok || offlineKnown
-                              ? ' is-offline'
-                              : ''
-                        }`}
-                      >
+                      <span className={`hub-ec-avail${availClass}`}>
                         {availLabel}
                       </span>
                       {row.server.location ? (
@@ -1091,59 +1076,12 @@ function EvidenceCreatorsDialog({
             <p className="hub-ec-note">{noteText}</p>
 
             {isTotalSeg ? (
-              <div className="hub-ec-totalseg">
-                <div className="flex flex-col gap-1">
-                  <Label htmlFor="ec-ts-task">Segmentation task</Label>
-                  <Select
-                    value={totalSegForm.task}
-                    onValueChange={value => updateTotalSeg('task', value)}
-                  >
-                    <SelectTrigger id="ec-ts-task">
-                      <SelectValue placeholder="Select task" />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72">
-                      {taskItems.map(item => (
-                        <SelectItem key={item.value} value={item.value}>
-                          <span>{item.title}</span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <Label>Speed</Label>
-                  <ToggleGroup
-                    type="single"
-                    value={totalSegForm.quality}
-                    onValueChange={value => {
-                      if (value) {
-                        updateTotalSeg(
-                          'quality',
-                          value as TotalSegmentatorQuality
-                        );
-                      }
-                    }}
-                    className="justify-start"
-                  >
-                    <ToggleGroupItem value="normal" aria-label="Normal quality">
-                      Normal
-                    </ToggleGroupItem>
-                    {supportedQualityModes.includes('fast') ? (
-                      <ToggleGroupItem value="fast" aria-label="Fast quality">
-                        Fast
-                      </ToggleGroupItem>
-                    ) : null}
-                    {supportedQualityModes.includes('faster') ? (
-                      <ToggleGroupItem
-                        value="faster"
-                        aria-label="Faster quality"
-                      >
-                        Faster
-                      </ToggleGroupItem>
-                    ) : null}
-                  </ToggleGroup>
-                </div>
-              </div>
+              <HubTotalSegPanel
+                modality={modalityNorm}
+                task={totalSegForm.task}
+                onTaskChange={onTotalSegTaskChange}
+                disabled={sending}
+              />
             ) : null}
 
             {isEucaim ? (

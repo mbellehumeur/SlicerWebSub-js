@@ -5,7 +5,6 @@
 import {
   HUB_INFERENCE_SERVERS,
   isLocalCapableInferenceServer,
-  orderInferenceServerProbeRows,
 } from '@slicer-hub/client';
 import { modalityEligibilityForServer, normalizeStudyModality } from './modality.js';
 
@@ -52,11 +51,53 @@ export function createEvidenceCreatorsState() {
 }
 
 /**
+ * Sort probe rows: modality-eligible first, then online / local-capable,
+ * then probing/unknown, then offline. Stable catalog order within each group.
+ *
+ * @template {{ server: HubInferenceServerDef, probe?: { online?: boolean } | null, probing?: boolean }} T
+ * @param {T[]} rows
+ * @param {string} [studyModality]
+ * @param {readonly HubInferenceServerDef[]} [catalog=HUB_INFERENCE_SERVERS]
+ * @returns {T[]}
+ */
+export function orderEvidenceCreatorProbeRows(
+  rows,
+  studyModality = '',
+  catalog = HUB_INFERENCE_SERVERS
+) {
+  const list = Array.isArray(rows) ? [...rows] : [];
+  const modality = studyModality || '';
+  const catalogIndex = (server) => {
+    const id = String(server?.id || '').trim();
+    const idx = catalog.findIndex((s) => s.id === id);
+    return idx < 0 ? Number.MAX_SAFE_INTEGER : idx;
+  };
+  const relevanceKey = (row) => {
+    const id = String(row?.server?.id || '').trim();
+    return modalityEligibilityForServer(id, modality).ok ? 0 : 1;
+  };
+  const availabilityKey = (row) => {
+    if (isLocalCapableInferenceServer(row?.server) || row?.probe?.online) {
+      return 0;
+    }
+    if (row?.probing || !row?.probe) return 1;
+    return 2;
+  };
+  return list.sort((a, b) => {
+    const rel = relevanceKey(a) - relevanceKey(b);
+    if (rel !== 0) return rel;
+    const avail = availabilityKey(a) - availabilityKey(b);
+    if (avail !== 0) return avail;
+    return catalogIndex(a.server) - catalogIndex(b.server);
+  });
+}
+
+/**
  * @param {EvidenceCreatorsState} state
  * @returns {EvidenceCreatorRow[]}
  */
 export function orderedEvidenceCreatorRows(state) {
-  return orderInferenceServerProbeRows(state.rows);
+  return orderEvidenceCreatorProbeRows(state.rows, state.studyModality);
 }
 
 /**

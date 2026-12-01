@@ -186,6 +186,15 @@ export function modalityEligibilityForServer(serverId, modality) {
         : 'FleXray requires a CR or DX study.',
     };
   }
+  if (id === 'txrv') {
+    if (isFlexrayEligibleModality(m)) return { ok: true, reason: '' };
+    return {
+      ok: false,
+      reason: m
+        ? `TorchXRayVision requires CR or DX (open study modality: ${m}).`
+        : 'TorchXRayVision requires a CR or DX study.',
+    };
+  }
   if (id === 'dental') {
     if (isDentalEligibleModality(m)) return { ok: true, reason: '' };
     return {

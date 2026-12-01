@@ -28,6 +28,9 @@ export function resolveHubAdminUrl(hubEndpoint) {
 /** Named window reused by worklist and IRA DICOM SR buttons. */
 export const HUB_REPORTING_WINDOW_NAME = 'hubViewer-reporting';
 
+/** Named window for the IHE AIRA SPA (worklist Report Creators button). */
+export const HUB_AIRA_WINDOW_NAME = 'hubViewer-aira';
+
 /** Named window for the Classroom SPA (worklist ST-444 button). */
 export const HUB_CLASSROOM_WINDOW_NAME = 'hubViewer-classroom';
 

@@ -70,6 +70,18 @@
   --wl-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
 }
 
+/* Shared Evidence Creators dialog inherits active worklist theme */
+:root,
+[data-theme] {
+  --hub-ec-surface: var(--wl-surface);
+  --hub-ec-surface-2: var(--wl-surface-2);
+  --hub-ec-surface-3: var(--wl-surface-3);
+  --hub-ec-border: var(--wl-border);
+  --hub-ec-fg: var(--wl-fg);
+  --hub-ec-muted: var(--wl-fg-muted);
+  --hub-ec-accent: var(--wl-accent);
+}
+
 *,
 *::before,
 *::after {
@@ -1013,7 +1025,8 @@ button {
   border: 1px solid var(--wl-border);
   border-radius: var(--wl-radius);
   box-shadow: var(--wl-shadow);
-  z-index: 40;
+  /* Above help modal backdrop (z-index 50) so SPA remains usable with Help open. */
+  z-index: 60;
 }
 
 .wl-menu[hidden] {
@@ -1029,10 +1042,17 @@ button {
   border-radius: calc(var(--wl-radius) - 2px);
   background: transparent;
   color: var(--wl-fg);
+  font: inherit;
+  cursor: pointer;
 }
 
-.wl-menu-item:hover {
+.wl-menu-item:hover:not(:disabled) {
   background: var(--wl-surface-3);
+}
+
+.wl-menu-item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .wl-menu-item[aria-checked='true'] {
@@ -1044,6 +1064,35 @@ button {
   height: 1px;
   margin: 4px 6px;
   background: var(--wl-border);
+}
+
+.wl-menu-submenu {
+  position: relative;
+}
+
+.wl-menu-submenu-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wl-menu-submenu-caret {
+  color: var(--wl-fg-muted);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.wl-menu-submenu-panel {
+  top: 0;
+  right: calc(100% + 4px);
+  left: auto;
+  min-width: 220px;
+  z-index: 61;
+}
+
+.wl-menu-submenu-panel .wl-menu-item {
+  width: 100%;
 }
 
 /* ---- main / worklist ---- */
@@ -1251,10 +1300,60 @@ button {
   align-items: center;
   gap: 6px;
   width: 100%;
+  flex-wrap: wrap;
 }
 
 .wl-viewer-btn-end {
   margin-left: auto;
+}
+
+.wl-table th.wl-th-default-viewer {
+  text-align: right;
+  vertical-align: middle;
+  white-space: nowrap;
+  width: 1%;
+}
+
+.wl-th-default-viewer-label {
+  display: inline-flex;
+  margin: 0;
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.wl-th-default-viewer .wl-org-select {
+  min-width: 7.5rem;
+  text-align: right;
+}
+
+.wl-inference-launcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 14px;
+}
+
+.wl-inference-launcher[hidden],
+.wl-inference-info-body[hidden],
+.wl-inference-back-btn[hidden] {
+  display: none !important;
+}
+
+.wl-inference-back-btn {
+  border: 1px solid var(--wl-border);
+  border-radius: var(--wl-radius);
+  background: var(--wl-surface-2);
+  color: var(--wl-fg);
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-right: 6px;
+}
+
+.wl-inference-back-btn:hover {
+  background: var(--wl-surface-3);
 }
 
 .wl-viewer-label {
@@ -1558,6 +1657,7 @@ a.wl-viewer-btn[aria-disabled='true'] {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 12px 14px;
   border-bottom: 1px solid var(--wl-border);
 }
@@ -1565,6 +1665,8 @@ a.wl-viewer-btn[aria-disabled='true'] {
 .wl-modal-header h2 {
   margin: 0;
   font-size: 14px;
+  flex: 1;
+  min-width: 0;
 }
 
 .wl-modal-body {

@@ -3,6 +3,7 @@ import {
   TOTAL_SEGMENTATOR_TASKS,
   type TotalSegmentatorQuality,
 } from './total-segmentator-tasks';
+import { getTotalSegTask, taskSupportsFast } from './totalseg-tasks';
 
 export interface TotalSegmentatorOptions {
   task: string;
@@ -27,11 +28,23 @@ export const DEFAULT_TOTAL_SEGMENTATOR_OPTIONS: TotalSegmentatorOptions = {
   higherOrderResampling: false,
 };
 
+function supportedQualityModesForTask(
+  task: string
+): TotalSegmentatorQuality[] {
+  if (task in TOTAL_SEGMENTATOR_TASKS) {
+    return getSupportedQualityModesForTask(task);
+  }
+  if (getTotalSegTask(task)) {
+    return taskSupportsFast(task) ? ['normal', 'fast'] : ['normal'];
+  }
+  return ['normal'];
+}
+
 function clampQualityForTask(
   task: string,
   quality: TotalSegmentatorQuality
 ): TotalSegmentatorQuality {
-  const supported = getSupportedQualityModesForTask(task);
+  const supported = supportedQualityModesForTask(task);
   if (supported.includes(quality)) {
     return quality;
   }
@@ -42,8 +55,10 @@ export function normalizeTotalSegmentatorOptions(
   partial: Partial<TotalSegmentatorOptions> = {}
 ): TotalSegmentatorOptions {
   const requestedTask = partial.task ?? DEFAULT_TOTAL_SEGMENTATOR_OPTIONS.task;
-  const resolvedTask =
-    requestedTask in TOTAL_SEGMENTATOR_TASKS
+  const iraTask = getTotalSegTask(requestedTask);
+  const resolvedTask = iraTask
+    ? iraTask.id
+    : requestedTask in TOTAL_SEGMENTATOR_TASKS
       ? requestedTask
       : DEFAULT_TOTAL_SEGMENTATOR_OPTIONS.task;
 

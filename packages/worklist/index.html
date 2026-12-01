@@ -123,30 +123,52 @@
             ?
           </button>
           <div id="castHelpMenu" class="wl-menu" role="menu" hidden>
-            <button
-              type="button"
-              id="castHelpOpenBtn"
-              class="wl-menu-item"
-              role="menuitem"
-            >
-              Help…
-            </button>
-            <div class="wl-menu-sep" role="separator"></div>
-            <label
-              class="wl-spa-source wl-spa-source-menu"
-              title="Open viewers via Auto, local Dev ports, or Hub mounts"
-            >
-              <span class="wl-viewer-label">SPA:</span>
-              <select
-                id="spaSourceSelect"
-                class="wl-org-select"
-                aria-label="SPA URL source"
+            <div class="wl-menu-submenu" data-submenu="spa">
+              <button
+                type="button"
+                id="castSpaSubmenuBtn"
+                class="wl-menu-item wl-menu-submenu-trigger"
+                role="menuitem"
+                aria-haspopup="menu"
+                aria-expanded="false"
               >
-                <option value="auto">Auto</option>
-                <option value="dev">Dev ports</option>
-                <option value="hub">Hub mounts</option>
-              </select>
-            </label>
+                SPA
+                <span class="wl-menu-submenu-caret" aria-hidden="true">▸</span>
+              </button>
+              <div
+                id="castSpaSubmenu"
+                class="wl-menu wl-menu-submenu-panel"
+                role="menu"
+                hidden
+              >
+                <label
+                  class="wl-spa-source wl-spa-source-menu"
+                  title="Open viewers via Auto, local Dev ports, or Hub mounts"
+                >
+                  <span class="wl-viewer-label">SPA:</span>
+                  <select
+                    id="spaSourceSelect"
+                    class="wl-org-select"
+                    aria-label="SPA URL source"
+                  >
+                    <option value="auto">Auto</option>
+                    <option value="dev">Dev ports</option>
+                    <option value="hub">Hub mounts</option>
+                  </select>
+                </label>
+                <div class="wl-menu-sep" role="separator"></div>
+                <button
+                  type="button"
+                  id="openSceneviewsBtn"
+                  class="wl-menu-item"
+                  role="menuitem"
+                  title="Subscribe to the hub first"
+                  disabled
+                >
+                  Scene Views
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -154,18 +176,8 @@
 
     <main class="wl-main">
       <section class="wl-apps" aria-label="Clients and viewers">
-        <div class="wl-viewer-btns">
-          <label class="wl-spa-source" title="Default viewer for CT / MR / PT studies">
-            <span class="wl-viewer-label wl-viewer-label-first" data-i18n="chrome:viewers">Image Displays:</span>
-            <select
-              id="defaultViewerSelect"
-              class="wl-org-select"
-              aria-label="Default viewer"
-            >
-              <option value="slicerlive">SlicerLive</option>
-              <option value="ohif">OHIF</option>
-            </select>
-          </label>
+        <div class="wl-viewer-btns wl-viewer-btns-main">
+          <span class="wl-viewer-label wl-viewer-label-first" data-i18n="chrome:viewers">Image Displays:</span>
           <button
             type="button"
             id="openOhifBtn"
@@ -232,88 +244,20 @@
           </button>
           <button
             type="button"
-            id="openHl7CdaBtn"
+            id="openAiraBtn"
             class="wl-viewer-btn"
-            title="Not available yet"
-            disabled
-          >
-            HL7 CDA
-          </button>
-          <button
-            type="button"
-            id="openSceneviewsBtn"
-            class="wl-viewer-btn wl-viewer-btn-end"
             title="Subscribe to the hub first"
             disabled
           >
-            Scene Views
-          </button>
-        </div>
-        <div class="wl-viewer-btns">
-          <span class="wl-viewer-label wl-viewer-label-first" data-i18n="chrome:localAi">Evidence Creators:</span>
-          <button
-            type="button"
-            id="openEucaimBtn"
-            class="wl-viewer-btn"
-            title="EUCAIM nnU-Net"
-          >
-            EUCAIM nnU-Net
+            IHE AIRA
           </button>
           <button
             type="button"
-            id="openVox2seglamBtn"
-            class="wl-viewer-btn"
-            title="Vox2SegLAM"
+            id="openEvidenceCreatorsBtn"
+            class="wl-viewer-btn wl-viewer-btn-connected wl-viewer-btn-end"
+            title="Evidence Creators"
           >
-            Vox2SegLAM
-          </button>
-          <button
-            type="button"
-            id="openOrchidOrchestratorBtn"
-            class="wl-viewer-btn"
-            title="Orchid AI orchestrator"
-          >
-            Orchid AI orchestrator
-          </button>
-          <button
-            type="button"
-            id="openFlexRayBtn"
-            class="wl-viewer-btn"
-            title="FleXray"
-          >
-            FleXray
-          </button>
-          <button
-            type="button"
-            id="openTotalSegmentatorBtn"
-            class="wl-viewer-btn"
-            title="Total Segmentator"
-          >
-            Total Segmentator
-          </button>
-          <button
-            type="button"
-            id="openDentalSegmentatorBtn"
-            class="wl-viewer-btn"
-            title="Dental Segmentator"
-          >
-            Dental Segmentator
-          </button>
-          <button
-            type="button"
-            id="openTorchXrayVisionBtn"
-            class="wl-viewer-btn"
-            title="TorchXRayVision"
-          >
-            TorchXRayVision
-          </button>
-          <button
-            type="button"
-            id="openMhubBtn"
-            class="wl-viewer-btn"
-            title="MHub models"
-          >
-            MHub models
+            Evidence Creators
           </button>
         </div>
       </section>
@@ -437,7 +381,21 @@
                     <span class="wl-th-sort-ind" aria-hidden="true">▲</span>
                   </button>
                 </th>
-                <th></th>
+                <th class="wl-th-default-viewer">
+                  <label
+                    class="wl-spa-source wl-th-default-viewer-label"
+                    title="Default viewer for CT / MR / PT studies"
+                  >
+                    <select
+                      id="defaultViewerSelect"
+                      class="wl-org-select"
+                      aria-label="Default viewer"
+                    >
+                      <option value="slicerlive">SlicerLive</option>
+                      <option value="ohif">OHIF</option>
+                    </select>
+                  </label>
+                </th>
               </tr>
             </thead>
             <tbody id="worklistBody"></tbody>
@@ -522,15 +480,7 @@
     </div>
   </div>
 
-  <div id="inferenceInfoModal" class="wl-modal-backdrop" hidden>
-    <div class="wl-modal wl-inference-info-modal" role="dialog" aria-labelledby="inferenceInfoTitle">
-      <div class="wl-modal-header wl-inference-drag-handle" data-wl-inference-drag>
-        <h2 id="inferenceInfoTitle">Evidence Creators</h2>
-        <button type="button" class="wl-modal-close" data-close-inference-info aria-label="Close">×</button>
-      </div>
-      <div id="inferenceInfoBody" class="wl-modal-body wl-inference-info-body"></div>
-    </div>
-  </div>
+  <div id="evidenceCreatorsDialogRoot"></div>
 
   <div id="segrouletteModal" class="wl-modal-backdrop" hidden>
     <div class="wl-modal wl-slot-modal" role="dialog" aria-labelledby="segrouletteTitle">

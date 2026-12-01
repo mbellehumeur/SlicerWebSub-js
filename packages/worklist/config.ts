@@ -238,6 +238,7 @@ export function idcCategoryFromFilterValue(value: string): string | null {
 
 export const VIEWER_OPEN_TITLE_DISABLED = 'Subscribe to the hub first';
 export const VIEWER_OPEN_TITLE_REPORTING = 'Open IRA Report Creator';
+export const VIEWER_OPEN_TITLE_AIRA = 'Open IHE AIRA';
 export const VIEWER_OPEN_TITLE_CLASSROOM = 'Anatomical Planes';
 export const VIEWER_OPEN_TITLE_IRA = 'Open SlicerLive';
 export const VIEWER_OPEN_TITLE_SLICER =
@@ -254,10 +255,17 @@ export const VIEWER_OPEN_TITLE_SCENEVIEWS = 'Scene Views for connected image dis
 export const VIEWER_OPEN_TITLE_SEGROULETTE =
   'Spin SegRoulette and open an IDC SEG case on Image Displays';
 
-export type ViewerKind = 'reporting' | 'classroom' | 'ira' | 'ohif' | 'slim';
+export type ViewerKind =
+  | 'reporting'
+  | 'aira'
+  | 'classroom'
+  | 'ira'
+  | 'ohif'
+  | 'slim';
 
 const VIEWER_URLS_LOCAL: Record<ViewerKind, string> = {
   reporting: 'http://localhost:8150/',
+  aira: 'http://localhost:8170/',
   classroom: 'http://localhost:8160/',
   ira: 'http://localhost:8130/ira/ira.html',
   ohif: 'http://localhost:3000/viewer/',
@@ -343,6 +351,7 @@ export function isHostedOnCastHub(
   return (
     path.startsWith('/worklist-client') ||
     path.startsWith('/reporting-client') ||
+    path.startsWith('/ihe-aira-client') ||
     path.startsWith('/classroom-client')
   );
 }
@@ -542,6 +551,7 @@ export function resolveViewerUrls(
   const origin = resolveMountOrigin(location, opts.hubOrigin);
   return {
     reporting: `${origin}/reporting-client/`,
+    aira: `${origin}/ihe-aira-client/`,
     classroom: `${origin}/classroom-client/`,
     ira: `${origin}/slicerlive/`,
     ohif: `${origin}/ohif/viewer/`,

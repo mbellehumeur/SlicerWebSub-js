@@ -85,6 +85,11 @@ export const HUB_PRODUCT_MATCHERS = Object.freeze({
     p.startsWith('RPT-') ||
     p === 'CAST-RPT' ||
     p.startsWith('CAST-RPT'),
+  aira: (p) =>
+    p === 'AIRA' ||
+    p.startsWith('AIRA-') ||
+    p === 'CAST-AIRA' ||
+    p.startsWith('CAST-AIRA'),
   classroom: (p) =>
     p === 'CLASSROOM' ||
     p.startsWith('CLASSROOM-') ||

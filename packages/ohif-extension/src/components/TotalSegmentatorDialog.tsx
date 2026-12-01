@@ -270,13 +270,12 @@ function TotalSegmentatorDialog({
                     </SelectTrigger>
                     <SelectContent className="max-h-72">
                       {taskItems.map(item => (
-                        <SelectItem key={item.value} value={item.value}>
-                          <span>{item.title}</span>
-                          {item.description ? (
-                            <span className="text-muted-foreground block text-xs">
-                              {item.description}
-                            </span>
-                          ) : null}
+                        <SelectItem
+                          key={item.value}
+                          value={item.value}
+                          title={item.description || undefined}
+                        >
+                          {item.title}
                         </SelectItem>
                       ))}
                     </SelectContent>

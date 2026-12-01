@@ -12,6 +12,7 @@ export {
 
 export {
   createEvidenceCreatorsState,
+  orderEvidenceCreatorProbeRows,
   orderedEvidenceCreatorRows,
   selectedEvidenceCreatorRow,
   selectEvidenceCreator,
@@ -22,6 +23,11 @@ export {
   evidenceCreatorRunEligibility,
   applyEvidenceCreatorProbes,
 } from './evidenceCreatorsController.js';
+
+export {
+  createEvidenceCreatorsDialog,
+  ensureEvidenceCreatorsDialogStyles,
+} from './evidenceCreatorsDialog.js';
 
 export {
   MHUB_MODELS,
