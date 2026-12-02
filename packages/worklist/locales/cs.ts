@@ -18,6 +18,7 @@ export const cs: LocaleBundle = {
     exploreIdc: 'Prozkoumat NCI Imaging Data Commons:',
     viewers: 'Prohlížeče:',
     reportingClients: 'Report Creators:',
+    qualityNoteCreators: 'Quality Note Creators:',
     localAi: 'Evidence Creators:',
     remoteAi: 'Evidence Creators:',
     classroom: 'Kurz:',

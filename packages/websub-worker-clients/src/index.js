@@ -6,6 +6,7 @@ export {
   isFlexrayEligibleModality,
   isDentalEligibleModality,
   isVox2seglamEligibleModality,
+  isTotalSegEligibleModality,
   modalityFromImagingStudyContext,
   modalityEligibilityForServer,
 } from './modality.js';

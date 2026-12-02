@@ -702,6 +702,7 @@ const MODALITY_BLOCK_LABELS = {
   txrv: 'Needs CR/DX',
   dental: 'Needs CT/CBCT',
   vox2seglam: 'Needs MR',
+  totalseg: 'Needs CT/MR',
 };
 
 /**

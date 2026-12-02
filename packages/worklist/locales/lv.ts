@@ -18,6 +18,7 @@ export const lv: LocaleBundle = {
     exploreIdc: 'Izpētiet NCI Imaging Data Commons:',
     viewers: 'Skatītāji:',
     reportingClients: 'Report Creators:',
+    qualityNoteCreators: 'Quality Note Creators:',
     localAi: 'Evidence Creators:',
     remoteAi: 'Evidence Creators:',
     classroom: 'Kurss:',

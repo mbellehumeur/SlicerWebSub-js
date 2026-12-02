@@ -18,6 +18,7 @@ export const nl: LocaleBundle = {
     exploreIdc: 'NCI Imaging Data Commons verkennen:',
     viewers: 'Viewers:',
     reportingClients: 'Report Creators:',
+    qualityNoteCreators: 'Quality Note Creators:',
     localAi: 'Evidence Creators:',
     remoteAi: 'Evidence Creators:',
     classroom: 'Cursus:',

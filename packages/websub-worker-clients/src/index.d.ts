@@ -12,6 +12,7 @@ export function imagingModalityFromDisplaySets(
 export function isFlexrayEligibleModality(modality: unknown): boolean;
 export function isDentalEligibleModality(modality: unknown): boolean;
 export function isVox2seglamEligibleModality(modality: unknown): boolean;
+export function isTotalSegEligibleModality(modality: unknown): boolean;
 export function modalityFromImagingStudyContext(context: unknown): string;
 export function modalityEligibilityForServer(
   serverId: string,

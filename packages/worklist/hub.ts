@@ -436,7 +436,7 @@ const CONNECTED_PRODUCT_BUTTONS: Array<{
     match: (p) => matchesHubProduct(p, 'reporting'),
   },
   {
-    // UI label is "IHE AIRA"
+    // UI label is "EUCAIM"
     id: 'openAiraBtn',
     match: (p) => matchesHubProduct(p, 'aira'),
   },
@@ -2018,7 +2018,6 @@ export function setViewerButtonsEnabled(
   const unavailable: Array<{ id: string; title: string }> = [
     { id: 'openFhirDrBtn', title: 'Not available yet' },
     { id: 'openHl7OruBtn', title: 'Not available yet' },
-    { id: 'openOsirixBtn', title: 'Not available yet' },
   ];
   for (const { id, title } of unavailable) {
     const btn = document.getElementById(id) as HTMLButtonElement | null;

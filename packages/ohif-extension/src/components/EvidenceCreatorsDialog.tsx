@@ -1014,7 +1014,9 @@ function EvidenceCreatorsDialog({
                       ? 'Needs CT/CBCT'
                       : row.server.id === 'vox2seglam'
                         ? 'Needs MR'
-                        : label;
+                        : row.server.id === 'totalseg'
+                          ? 'Needs CT/MR'
+                          : label;
                 const availClass = !rowModality.ok
                   ? online
                     ? ' is-inapplicable'

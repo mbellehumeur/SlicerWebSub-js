@@ -112,6 +112,16 @@ export function isVox2seglamEligibleModality(modality) {
 }
 
 /**
+ * TotalSegmentator: CT / CBCT / MR (CBCT maps to CT tasks).
+ * @param {unknown} modality
+ * @returns {boolean}
+ */
+export function isTotalSegEligibleModality(modality) {
+  const m = normalizeStudyModality(modality);
+  return m === 'CT' || m === 'CBCT' || m === 'MR';
+}
+
+/**
  * Extract a modality code from ImagingStudy-open style context arrays.
  * Prefer study/series coding; fall back to volume file labels (worklist IDC).
  * @param {unknown} context
@@ -212,6 +222,11 @@ export function modalityEligibilityForServer(serverId, modality) {
         ? `Vox2SegLAM requires MR (open study modality: ${m}).`
         : 'Vox2SegLAM requires an MR study.',
     };
+  }
+  if (id === 'totalseg') {
+    // Empty study modality: panel assumes CT — keep status eligible.
+    if (!m || isTotalSegEligibleModality(m)) return { ok: true, reason: '' };
+    return { ok: false, reason: 'Needs CT/MR' };
   }
   return { ok: true, reason: '' };
 }

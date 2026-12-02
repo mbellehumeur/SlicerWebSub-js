@@ -11,6 +11,7 @@ export const en = {
     exploreIdc: 'Explore the NCI Imaging Data Commons:',
     viewers: 'Image Displays:',
     reportingClients: 'Report Creators:',
+    qualityNoteCreators: 'Quality Note Creators:',
     localAi: 'Evidence Creators:',
     remoteAi: 'Evidence Creators:',
     classroom: 'Classrooms:',

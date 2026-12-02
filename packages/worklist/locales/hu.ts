@@ -18,6 +18,7 @@ export const hu: LocaleBundle = {
     exploreIdc: 'Fedezze fel az NCI Imaging Data Commons-ot:',
     viewers: 'Megjelenítők:',
     reportingClients: 'Report Creators:',
+    qualityNoteCreators: 'Quality Note Creators:',
     localAi: 'Evidence Creators:',
     remoteAi: 'Evidence Creators:',
     classroom: 'Kurzus:',

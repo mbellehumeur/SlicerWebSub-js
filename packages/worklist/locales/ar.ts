@@ -18,6 +18,7 @@ export const ar: LocaleBundle = {
     exploreIdc: 'استكشف NCI Imaging Data Commons:',
     viewers: 'العارضات:',
     reportingClients: 'منشئو التقارير:',
+    qualityNoteCreators: 'منشئو ملاحظات الجودة:',
     localAi: 'Evidence Creators:',
     remoteAi: 'Evidence Creators:',
     classroom: 'المقرر:',

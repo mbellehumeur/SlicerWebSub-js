@@ -18,6 +18,7 @@ export const ro: LocaleBundle = {
     exploreIdc: 'Explorați NCI Imaging Data Commons:',
     viewers: 'Vizualizatoare:',
     reportingClients: 'Report Creators:',
+    qualityNoteCreators: 'Quality Note Creators:',
     localAi: 'Evidence Creators:',
     remoteAi: 'Evidence Creators:',
     classroom: 'Curs:',

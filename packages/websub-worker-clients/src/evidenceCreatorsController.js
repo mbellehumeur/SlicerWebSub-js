@@ -51,8 +51,9 @@ export function createEvidenceCreatorsState() {
 }
 
 /**
- * Sort probe rows: modality-eligible first, then online / local-capable,
- * then probing/unknown, then offline. Stable catalog order within each group.
+ * Sort probe rows: online / local-capable first, then probing/unknown, then
+ * offline at the bottom. Within each availability group, modality-eligible
+ * first. Stable catalog order within each subgroup.
  *
  * @template {{ server: HubInferenceServerDef, probe?: { online?: boolean } | null, probing?: boolean }} T
  * @param {T[]} rows
@@ -84,10 +85,10 @@ export function orderEvidenceCreatorProbeRows(
     return 2;
   };
   return list.sort((a, b) => {
-    const rel = relevanceKey(a) - relevanceKey(b);
-    if (rel !== 0) return rel;
     const avail = availabilityKey(a) - availabilityKey(b);
     if (avail !== 0) return avail;
+    const rel = relevanceKey(a) - relevanceKey(b);
+    if (rel !== 0) return rel;
     return catalogIndex(a.server) - catalogIndex(b.server);
   });
 }

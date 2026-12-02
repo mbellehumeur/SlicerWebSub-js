@@ -18,6 +18,7 @@ export const ko: LocaleBundle = {
     exploreIdc: 'NCI Imaging Data Commons 탐색:',
     viewers: '뷰어:',
     reportingClients: 'Report Creators:',
+    qualityNoteCreators: 'Quality Note Creators:',
     localAi: 'Evidence Creators:',
     remoteAi: 'Evidence Creators:',
     classroom: '강의:',
