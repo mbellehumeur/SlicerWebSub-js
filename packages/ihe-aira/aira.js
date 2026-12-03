@@ -1,17 +1,17 @@
 // ../client/dist/hub-client.js
-var ue = "UNKNOWN";
+var fe = "UNKNOWN";
 var Oe = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-function Ke(e, t = ue) {
+function tt(e, t = fe) {
   return String(e || t).trim().replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "") || t;
 }
 function Et(e) {
-  return `${Ke(e)}-`;
+  return `${tt(e)}-`;
 }
-function F(e) {
+function W(e) {
   return typeof crypto < "u" && crypto.randomUUID ? e + crypto.randomUUID().replace(/-/g, "").slice(0, 16) : e + Math.random().toString(36).substring(2, 18);
 }
-function Pe(e = ue) {
-  const t = Ke(e);
+function Fe(e = fe) {
+  const t = tt(e);
   let n = "";
   for (let r = 0; r < 6; r++) {
     const i = Math.floor(Math.random() * Oe.length);
@@ -19,7 +19,7 @@ function Pe(e = ue) {
   }
   return `${t}-${n}`;
 }
-var De = [
+var He = [
   "dicom",
   "nifti",
   "jpg",
@@ -29,24 +29,24 @@ var De = [
   "scene"
   // scene-update (LiveSync HubBlobs multipart)
 ];
-function X(e) {
+function K(e) {
   if (typeof e != "string") return false;
   const t = e.trim().toLowerCase();
   if (!t) return false;
-  for (let n = 0; n < De.length; n++) {
-    const r = De[n];
+  for (let n = 0; n < He.length; n++) {
+    const r = He[n];
     if (t === r || t.startsWith(`${r}-`) || t.startsWith(`${r}_`))
       return true;
   }
   return false;
 }
-function Nt(e) {
+function Tt(e) {
   return typeof ArrayBuffer < "u" && ArrayBuffer.isView(e);
 }
-async function Y(e) {
+async function $(e) {
   if (e instanceof ArrayBuffer)
     return e;
-  if (Nt(e)) {
+  if (Tt(e)) {
     const { buffer: t, byteOffset: n, byteLength: r } = e;
     return t.slice(n, n + r);
   }
@@ -56,14 +56,14 @@ async function Y(e) {
     "HubClient: binary resource.data must be ArrayBuffer, TypedArray, DataView, Blob, or File"
   );
 }
-function M(e) {
+function D(e) {
   const t = e && e.context;
   if (!t || typeof t != "object" || Array.isArray(t))
     return [];
   const n = t.files;
   return Array.isArray(n) ? n.filter((r) => r && typeof r == "object") : [];
 }
-function le(e) {
+function de(e) {
   if (!e || typeof e != "object" || e.data != null)
     return { payloadIds: [], chunkByteLengths: [] };
   const t = e.payloadIds;
@@ -89,12 +89,12 @@ function le(e) {
   }
   return { payloadIds: [], chunkByteLengths: [] };
 }
-function Tt(e) {
-  const t = M(e);
+function Ut(e) {
+  const t = D(e);
   for (let n = 0; n < t.length; n++) {
     const r = t[n];
     if (r.data == null) {
-      const i = le(r);
+      const i = de(r);
       if (i.payloadIds.length)
         return {
           kind: "files",
@@ -107,21 +107,21 @@ function Tt(e) {
   }
   return null;
 }
-function Qe(e) {
-  return Tt(e);
+function nt(e) {
+  return Ut(e);
 }
-function se(e) {
-  return !!Qe(e);
+function ae(e) {
+  return !!nt(e);
 }
-function oe(e, t) {
+function ue(e, t) {
   return (typeof e == "string" ? e.trim().toLowerCase() : "").startsWith("nifti") ? t === 0 ? "nifti-send.nii.gz" : `nifti-send-${t + 1}.nii.gz` : t === 0 ? "dicom-send.dcm" : `dicom-send-${t + 1}.dcm`;
 }
-function ce(e) {
+function le(e) {
   return (typeof e == "string" ? e.trim().toLowerCase() : "").startsWith("nifti") ? "application/octet-stream" : "application/dicom";
 }
-function ne(e) {
+function se(e) {
   const t = e && e.event;
-  if (!t || !X(t["hub.event"]) || M(t).length)
+  if (!t || !K(t["hub.event"]) || D(t).length)
     return e;
   const n = t["hub.event"], r = t.context;
   let i = [];
@@ -133,7 +133,7 @@ function ne(e) {
       const a = c.resource;
       if (a && typeof a == "object" && a.data != null) {
         const u = { ...a };
-        (typeof u.fileName != "string" || !u.fileName.trim()) && (u.fileName = oe(n, o)), (typeof u.mimeType != "string" || !u.mimeType.trim()) && (u.mimeType = ce(n)), s2.push(u);
+        (typeof u.fileName != "string" || !u.fileName.trim()) && (u.fileName = ue(n, o)), (typeof u.mimeType != "string" || !u.mimeType.trim()) && (u.mimeType = le(n)), s2.push(u);
       }
     }
   }
@@ -147,7 +147,7 @@ function ne(e) {
     }
   } : e;
 }
-function et(e, t) {
+function rt(e, t) {
   const n = e && e.event, r = n && n.context;
   let i = [];
   Array.isArray(r) ? i = r : r != null && (i = [r]);
@@ -164,7 +164,7 @@ function et(e, t) {
   }
   return t;
 }
-function J(e) {
+function Z(e) {
   if (!e || typeof e != "object")
     return false;
   const t = typeof e.url == "string" ? e.url.trim() : "";
@@ -173,51 +173,51 @@ function J(e) {
   const n = t.toLowerCase();
   return n.startsWith("http://") || n.startsWith("https://");
 }
-function Ut(e) {
+function _t(e) {
   const t = [];
   for (let n = 0; n < e.length; n += 1)
-    J(e[n]) || t.push(n);
+    Z(e[n]) || t.push(n);
   return t;
 }
 function Lt(e) {
   const t = e && e.event;
-  if (!t || !X(t["hub.event"]))
+  if (!t || !K(t["hub.event"]))
     return false;
-  const n = M(t);
+  const n = D(t);
   return n.length ? n.some(
-    (r) => r.data != null && !J(r)
+    (r) => r.data != null && !Z(r)
   ) : false;
 }
-async function kt(e, t = "", n = 0) {
+async function Rt(e, t = "", n = 0) {
   if (!e || typeof e != "object")
     throw new Error(
       "HubClient: binary batch publish files[] entries must be objects"
     );
-  const r = J(e);
+  const r = Z(e);
   let i = typeof e.byteLength == "number" && e.byteLength >= 0 ? e.byteLength : null;
   if ("data" in e && e.data != null) {
     if (typeof e.data == "string")
       throw new Error(
         "HubClient: binary batch publish string payloads are not supported; pass binary input instead"
       );
-    i = (await Y(e.data)).byteLength;
+    i = (await $(e.data)).byteLength;
   }
   if (i == null && r) {
     const o = { ...e };
-    return delete o.data, delete o.binaryTransfer, delete o.payloadId, delete o.payloadIds, delete o.chunkByteLengths, delete o.expiresAt, (typeof o.fileName != "string" || !o.fileName.trim()) && (o.fileName = oe(t, n)), (typeof o.mimeType != "string" || !o.mimeType.trim()) && (o.mimeType = ce(t)), o;
+    return delete o.data, delete o.binaryTransfer, delete o.payloadId, delete o.payloadIds, delete o.chunkByteLengths, delete o.expiresAt, (typeof o.fileName != "string" || !o.fileName.trim()) && (o.fileName = ue(t, n)), (typeof o.mimeType != "string" || !o.mimeType.trim()) && (o.mimeType = le(t)), o;
   }
   if (i == null)
     throw new Error(
       "HubClient: binary batch publish requires files[].data or files[].byteLength"
     );
   const s2 = { ...e };
-  return delete s2.data, delete s2.binaryTransfer, r || delete s2.url, delete s2.payloadId, delete s2.payloadIds, delete s2.chunkByteLengths, delete s2.expiresAt, s2.byteLength = i, (typeof s2.fileName != "string" || !s2.fileName.trim()) && (s2.fileName = oe(t, n)), (typeof s2.mimeType != "string" || !s2.mimeType.trim()) && (s2.mimeType = ce(t)), s2;
+  return delete s2.data, delete s2.binaryTransfer, r || delete s2.url, delete s2.payloadId, delete s2.payloadIds, delete s2.chunkByteLengths, delete s2.expiresAt, s2.byteLength = i, (typeof s2.fileName != "string" || !s2.fileName.trim()) && (s2.fileName = ue(t, n)), (typeof s2.mimeType != "string" || !s2.mimeType.trim()) && (s2.mimeType = le(t)), s2;
 }
-async function Rt(e) {
+async function kt(e) {
   if (!e.event || typeof e.event != "object")
     throw new Error("HubClient: binary batch publish requires event object");
   const t = e.event;
-  if (!X(t["hub.event"]))
+  if (!K(t["hub.event"]))
     return e;
   const n = t.context;
   if (!n || typeof n != "object" || Array.isArray(n))
@@ -231,7 +231,7 @@ async function Rt(e) {
     );
   const i = t["hub.event"], s2 = await Promise.all(
     r.map(
-      (o, c) => kt(o, i, c)
+      (o, c) => Rt(o, i, c)
     )
   );
   return {
@@ -245,16 +245,16 @@ async function Rt(e) {
     }
   };
 }
-async function Me(e) {
+async function De(e) {
   const t = e && e.event;
   if (!t)
     return [];
-  const r = M(t).filter(
-    (i) => i && typeof i == "object" && i.data != null && !J(i)
+  const r = D(t).filter(
+    (i) => i && typeof i == "object" && i.data != null && !Z(i)
   );
-  return Promise.all(r.map((i) => Y(i.data)));
+  return Promise.all(r.map((i) => $(i.data)));
 }
-function vt(e, t, n) {
+function Pt(e, t, n) {
   const r = new TextEncoder(), i = r.encode(`\r
 `), s2 = [], o = (c) => {
     s2.push(r.encode(c));
@@ -276,15 +276,15 @@ Content-Type: ${u}\r
   return o(`--${e}--\r
 `), new Blob(s2);
 }
-async function Ot({
+async function vt({
   msg: e,
   fileBytesList: t,
   hub: n,
   messageIdPrefix: r
 }) {
-  const i = await Rt(e), s2 = await Promise.all(
-    (t || []).map((f) => Y(f))
-  ), o = M(i.event), c = Ut(o);
+  const i = await kt(e), s2 = await Promise.all(
+    (t || []).map((f) => $(f))
+  ), o = D(i.event), c = _t(o);
   if (s2.length !== c.length)
     throw new Error(
       `HubClient: binary batch publish expected ${c.length} file part(s), got ${s2.length}`
@@ -295,7 +295,7 @@ async function Ot({
       buffer: f,
       mimeType: o[d] && o[d].mimeType || "application/octet-stream"
     };
-  }), u = `hub-batch-${F(r())}`, l = vt(
+  }), u = `hub-batch-${W(r())}`, l = Pt(
     u,
     JSON.stringify(i),
     a
@@ -314,7 +314,7 @@ async function Ot({
     return console.debug("HubClient:", h), null;
   }
 }
-function Pt() {
+function Ot() {
   return {
     name: "",
     friendlyName: "",
@@ -326,7 +326,7 @@ function Pt() {
     client_secret: ""
   };
 }
-function Dt() {
+function Ft() {
   return {
     subscriberName: "",
     productName: "",
@@ -339,21 +339,21 @@ function Dt() {
     defaultTargetActor: ""
   };
 }
-function re(e) {
+function oe(e) {
   if (e == null)
     return;
   const t = String(e).trim();
   if (!(!t || t === "*"))
     return t;
 }
-function Mt(e) {
+function Ht(e) {
   if (e == null)
     return;
   const t = String(e).trim();
   if (!(!t || t === "*"))
     return t;
 }
-function Ht() {
+function Dt() {
   return {
     token: "",
     lastIdToken: "",
@@ -367,7 +367,7 @@ function Ht() {
     oidcSession: false
   };
 }
-function $t() {
+function Mt() {
   if (typeof navigator > "u")
     return null;
   const e = {};
@@ -379,10 +379,10 @@ function $t() {
   }
   return Object.keys(e).length ? e : null;
 }
-function He(e) {
+function Me(e) {
   return e || (typeof window < "u" ? `${window.location.origin}/castCallback` : "");
 }
-function $e(e, t, n, r = "") {
+function Be(e, t, n, r = "") {
   const i = new URLSearchParams();
   i.append("hub.mode", e), i.append("hub.channel.type", "websocket"), i.append("hub.callback", n), i.append("hub.events", (t.events || []).toString()), i.append("hub.topic", t.topic || ""), i.append("hub.lease", String(t.lease || 999)), i.append("subscriber.name", t.subscriberName || ""), i.append("subscriber.product.name", t.productName || ""), i.append(
     "subscriber.product.version",
@@ -390,11 +390,11 @@ function $e(e, t, n, r = "") {
   );
   const s2 = (t.actors || []).map((c) => c.trim()).filter(Boolean);
   s2.length && i.append("subscriber.actors", JSON.stringify(s2));
-  const o = $t();
+  const o = Mt();
   return o && i.append("subscriber.client_info", JSON.stringify(o)), i;
 }
-var U = 25;
-function xt(e) {
+var R = 25;
+function Bt(e) {
   try {
     const t = new URL(e);
     return t.hostname.toLowerCase() === "localhost" && (t.hostname = "127.0.0.1"), t.toString();
@@ -402,26 +402,26 @@ function xt(e) {
     return e;
   }
 }
-function Ft(e) {
+function xt(e) {
   if (!(e instanceof Error))
     return false;
   const t = e.name || "";
   return t === "TypeError" || t === "NetworkError";
 }
-function Bt(e, t) {
+function Wt(e, t) {
   if (!e)
     return "";
   try {
     const n = `/api/hub/payloads/${encodeURIComponent(e)}`;
-    return xt(new URL(n, t).toString());
+    return Bt(new URL(n, t).toString());
   } catch (n) {
     return console.warn("HubClient: invalid payloadId url", e, n), "";
   }
 }
-function jt(e) {
+function Vt(e) {
   delete e.binaryTransfer, delete e.url, delete e.payloadId, delete e.payloadIds, delete e.chunkByteLengths, delete e.expiresAt;
 }
-function tt(e, t) {
+function it(e, t) {
   const n = e.reduce((s2, o) => s2 + o.byteLength, 0);
   if (typeof t == "number" && t >= 0 && n !== t)
     throw new Error(
@@ -435,10 +435,10 @@ function tt(e, t) {
 }
 function xe(e, t, n) {
   const r = e && e.event, i = r && r.context, s2 = i && i.files, o = s2 && s2[t];
-  return !o || typeof o != "object" ? false : (jt(o), o.data = n, o.byteLength = n.byteLength, true);
+  return !o || typeof o != "object" ? false : (Vt(o), o.data = n, o.byteLength = n.byteLength, true);
 }
-async function nt(e, t, { hubEndpoint: n, accessToken: r }) {
-  const i = Bt(e, n);
+async function st(e, t, { hubEndpoint: n, accessToken: r }) {
+  const i = Wt(e, n);
   if (!i)
     throw new Error("HubClient.fetchPayload: missing or invalid payloadId");
   const s2 = {};
@@ -466,36 +466,36 @@ async function nt(e, t, { hubEndpoint: n, accessToken: r }) {
   try {
     return await o();
   } catch (c) {
-    if (Ft(c))
+    if (xt(c))
       return o();
     throw c;
   }
 }
-async function Wt(e, t) {
-  const n = le(e);
+async function jt(e, t) {
+  const n = de(e);
   if (!n.payloadIds.length)
     throw new Error("HubClient.fetchPayload: no payloadIds on file entry");
   const r = [];
-  for (let i = 0; i < n.payloadIds.length; i += U) {
+  for (let i = 0; i < n.payloadIds.length; i += R) {
     const s2 = n.payloadIds.slice(
       i,
-      i + U
+      i + R
     ), o = n.chunkByteLengths.slice(
       i,
-      i + U
+      i + R
     ), c = await Promise.all(
       s2.map(
-        (a, u) => nt(a, o[u] ?? null, t)
+        (a, u) => st(a, o[u] ?? null, t)
       )
     );
     r.push(...c);
   }
-  return tt(
+  return it(
     r,
     typeof e.byteLength == "number" ? e.byteLength : null
   );
 }
-async function Vt(e, t, n = U) {
+async function qt(e, t, n = R) {
   if (!e.length)
     return [];
   const r = Math.max(1, n | 0), i = new Array(e.length);
@@ -503,7 +503,7 @@ async function Vt(e, t, n = U) {
   async function o() {
     for (; s2 < e.length; ) {
       const a = s2++, u = e[a];
-      i[a] = await nt(
+      i[a] = await st(
         u.payloadId,
         u.expectedLength ?? null,
         t
@@ -516,7 +516,7 @@ async function Vt(e, t, n = U) {
   );
   return await Promise.all(c), i;
 }
-function Fe(e) {
+function We(e) {
   return JSON.parse(JSON.stringify(e));
 }
 function Gt(e) {
@@ -524,16 +524,16 @@ function Gt(e) {
   return {
     hasPendingPayload(n) {
       const r = n && n.event;
-      return !!(r && se(r));
+      return !!(r && ae(r));
     },
     async fetchPayload(n) {
       const r = n && n.event;
-      if (!r || !se(r))
+      if (!r || !ae(r))
         return n;
-      const i = Qe(r);
+      const i = nt(r);
       if (!i)
         return n;
-      const s2 = typeof performance < "u" && performance.now ? performance.now() : Date.now(), o = r.context.files[i.index], c = await Wt(o, t()), a = Fe(n);
+      const s2 = typeof performance < "u" && performance.now ? performance.now() : Date.now(), o = r.context.files[i.index], c = await jt(o, t()), a = We(n);
       if (!xe(a, i.index, c))
         throw new Error("HubClient.fetchPayload: no payload slot on message");
       const l = (typeof performance < "u" && performance.now ? performance.now() : Date.now()) - s2;
@@ -547,7 +547,7 @@ function Gt(e) {
         const b = s2[d];
         if (!b || typeof b != "object" || b.data != null)
           continue;
-        const g = le(b);
+        const g = de(b);
         if (g.payloadIds.length)
           for (let m = 0; m < g.payloadIds.length; m++)
             o.push({
@@ -559,56 +559,56 @@ function Gt(e) {
       }
       if (!o.length)
         return n;
-      const c = typeof performance < "u" && performance.now ? performance.now() : Date.now(), a = t(), u = await Vt(
+      const c = typeof performance < "u" && performance.now ? performance.now() : Date.now(), a = t(), u = await qt(
         o,
         a,
-        U
+        R
       ), l = /* @__PURE__ */ new Map();
       for (let d = 0; d < o.length; d++) {
         const { fileIndex: b, chunkIndex: g } = o[d];
         let m = l.get(b);
         m || (m = [], l.set(b, m)), m[g] = u[d];
       }
-      const f = Fe(n);
+      const f = We(n);
       for (const [d, b] of l) {
-        const g = f.event.context.files[d], m = typeof g.byteLength == "number" ? g.byteLength : null, y = tt(b, m);
+        const g = f.event.context.files[d], m = typeof g.byteLength == "number" ? g.byteLength : null, y = it(b, m);
         if (!xe(f, d, y))
           throw new Error("HubClient.fetchAllPayloads: attach failed");
       }
       const h = (typeof performance < "u" && performance.now ? performance.now() : Date.now()) - c;
       return console.debug(
-        `HubClient: fetchAllPayloads files=${l.size} chunks=${o.length} concurrent=${U} elapsed=${(h / 1e3).toFixed(2)}s`
+        `HubClient: fetchAllPayloads files=${l.size} chunks=${o.length} concurrent=${R} elapsed=${(h / 1e3).toFixed(2)}s`
       ), f;
     }
   };
 }
-var B = "-request";
+var V = "-request";
 var j = "-response";
-var xi = "imagingstudy-open";
-var Fi = "imagingstudy-close";
-var Be = "status-update";
-var Bi = "scene-update";
-var Vi = "dicom-send";
-var zi = "png-send";
-var Zi = "dicomsr-update";
-var Ki = "subscription-removed";
-function rt(e) {
+var Gi = "imagingstudy-open";
+var Xi = "imagingstudy-close";
+var Ve = "status-update";
+var zi = "scene-update";
+var $i = "dicom-send";
+var Ji = "png-send";
+var rs = "dicomsr-update";
+var is = "subscription-removed";
+function ot(e) {
   return typeof e != "string" ? "" : e.trim().toLowerCase();
 }
 function k(e) {
-  const t = rt(e);
-  return t ? `${t}${B}` : "";
+  const t = ot(e);
+  return t ? `${t}${V}` : "";
 }
-function zt(e) {
-  const t = rt(e);
+function Xt(e) {
+  const t = ot(e);
   return t ? `${t}${j}` : "";
 }
-function es(e) {
-  return typeof e != "string" ? false : e.endsWith(B);
+function os(e) {
+  return typeof e != "string" ? false : e.endsWith(V);
 }
-var Xt = 1e4;
+var Yt = 1e4;
 var je = 5e3;
-var Yt = {
+var Kt = {
   hub: {},
   session: {},
   productName: void 0,
@@ -618,28 +618,28 @@ var Yt = {
   autoReconnect: false,
   preserveSessionTopicFromToken: false
 };
-var fe = class _fe {
+var he = class _he {
   constructor(t = {}, n = {}, r = {}) {
-    this._config = { ...Yt, ...r }, this._session = {
-      ...Dt(),
+    this._config = { ...Kt, ...r }, this._session = {
+      ...Ft(),
       ...n || {}
-    }, (!this._session.subscriberName || !String(this._session.subscriberName).trim()) && (this._session.subscriberName = Pe(
+    }, (!this._session.subscriberName || !String(this._session.subscriberName).trim()) && (this._session.subscriberName = Fe(
       this._session.productName || this._config.productName || "UNKNOWN"
     )), this._hub = {
-      ...Pt(),
+      ...Ot(),
       ...t || {},
-      ...Ht()
+      ...Dt()
     }, this._reconnectInterval = null, this._onMessageCallback = null, this._onConnectionStateChangeCallback = null, this._payloadFetchApi = Gt(() => ({
       hubEndpoint: this._hub.hub_endpoint,
       accessToken: this._hub.token
     })), this._websocketClose = this._websocketClose.bind(this), this._checkWebsocket = this._checkWebsocket.bind(this), this._config.autoReconnect && (this._reconnectInterval = setInterval(
       this._checkWebsocket,
-      Xt
+      Yt
     ));
   }
   static newInstance(t = {}) {
     const { hub: n = {}, session: r = {}, ...i } = t || {};
-    return new _fe(n, r, i);
+    return new _he(n, r, i);
   }
   onMessage(t) {
     this._onMessageCallback = t;
@@ -651,7 +651,7 @@ var fe = class _fe {
     this._onConnectionStateChangeCallback && this._onConnectionStateChangeCallback(t, n);
   }
   _messageIdPrefix() {
-    const t = this._session.productName || this._config.productName || ue;
+    const t = this._session.productName || this._config.productName || fe;
     return Et(t);
   }
   _resolveHubOrigin() {
@@ -946,11 +946,11 @@ var fe = class _fe {
     const n = this._session.topic && this._session.topic.trim();
     if (!n)
       return console.warn("HubClient: Error. subscription not sent. No topic defined."), "error: topic not defined";
-    if ((!this._session.subscriberName || !String(this._session.subscriberName).trim()) && (this._session.subscriberName = Pe(
+    if ((!this._session.subscriberName || !String(this._session.subscriberName).trim()) && (this._session.subscriberName = Fe(
       this._session.productName || this._config.productName || "UNKNOWN"
     )), !this._hub.token)
       return console.warn("HubClient: Error. subscription not sent. No token available."), "error: no token";
-    const r = He(this._config.callbackUrl), i = $e(
+    const r = Me(this._config.callbackUrl), i = Be(
       "subscribe",
       { ...this._session, topic: n, subscriberName: this._session.subscriberName },
       r,
@@ -1034,10 +1034,10 @@ var fe = class _fe {
   }
   async unsubscribe() {
     this._hub.subscribed = false, this._hub.resubscribeRequested = false;
-    const t = $e(
+    const t = Be(
       "unsubscribe",
       this._session,
-      He(this._config.callbackUrl),
+      Me(this._config.callbackUrl),
       this._config.productVersion
     );
     try {
@@ -1101,10 +1101,10 @@ var fe = class _fe {
   }
   _preparePublishMessage(t, n = this._hub) {
     const r = { ...t, timestamp: (/* @__PURE__ */ new Date()).toJSON() };
-    r.id = F(this._messageIdPrefix()), n.lastPublishedMessageID = r.id;
+    r.id = W(this._messageIdPrefix()), n.lastPublishedMessageID = r.id;
     const i = this._session.subscriberName && this._session.subscriberName.trim(), s2 = this._session.productName && this._session.productName.trim();
     if (i && r["subscriber.name"] === void 0 && (r["subscriber.name"] = i), s2 && r["subscriber.product.name"] === void 0 && (r["subscriber.product.name"] = s2), r.event && !r.event["hub.topic"] && (r.event["hub.topic"] = this._session.topic), r["target.actor"] === void 0 && this._session.defaultTargetActor && !String(r["target.subscriber.name"] || "").trim()) {
-      const c = re(
+      const c = oe(
         this._session.defaultTargetActor
       );
       c && (r["target.actor"] = c);
@@ -1122,16 +1122,16 @@ var fe = class _fe {
   }
   async publishMultipart(t, n, r = this._hub) {
     let i = this._preparePublishMessage(t, r);
-    const s2 = await Y(n);
-    i = ne(i);
-    let o = await Me(i);
+    const s2 = await $(n);
+    i = se(i);
+    let o = await De(i);
     if (!o.length) {
       const a = (i.event && typeof i.event["hub.event"] == "string" ? i.event["hub.event"] : "") === "dicom-send" ? "dicom-send.dcm" : "nifti-send.nii.gz";
       i.event.context = {
         files: [
           {
             data: s2,
-            fileName: et(i, a),
+            fileName: rt(i, a),
             mimeType: "application/octet-stream",
             byteLength: s2.byteLength
           }
@@ -1141,9 +1141,9 @@ var fe = class _fe {
     return this.publishBinaryBatch(i, o, r);
   }
   async publishBinaryBatch(t, n, r = this._hub, i = false) {
-    const s2 = ne(
+    const s2 = se(
       this._preparePublishMessage(t, r)
-    ), o = await Ot({
+    ), o = await vt({
       msg: s2,
       fileBytesList: n,
       hub: r,
@@ -1153,8 +1153,8 @@ var fe = class _fe {
   }
   async publish(t, n = this._hub, r = false) {
     let i = this._preparePublishMessage(t, n);
-    if (i = ne(i), Lt(i)) {
-      const s2 = await Me(i);
+    if (i = se(i), Lt(i)) {
+      const s2 = await De(i);
       if (s2.length)
         return this.publishBinaryBatch(i, s2, n, r);
     }
@@ -1186,7 +1186,7 @@ var fe = class _fe {
       );
     const s2 = {
       "subscriber.name": r,
-      id: t.id && String(t.id).trim() || F(this._messageIdPrefix()),
+      id: t.id && String(t.id).trim() || W(this._messageIdPrefix()),
       timestamp: t.timestamp && String(t.timestamp).trim() || (/* @__PURE__ */ new Date()).toJSON()
     };
     if (t.event && typeof t.event == "object") {
@@ -1201,9 +1201,9 @@ var fe = class _fe {
       );
     t["subscriber.actor"] && String(t["subscriber.actor"]).trim() && (s2["subscriber.actor"] = String(t["subscriber.actor"]).trim());
     const o = Object.prototype.hasOwnProperty.call(t, "target.actor");
-    let c = o ? re(t["target.actor"]) : void 0;
-    c === void 0 && !o && this._session.defaultTargetActor && (c = re(this._session.defaultTargetActor)), c !== void 0 && (s2["target.actor"] = c);
-    const a = t["target.product.name"] !== void 0 ? t["target.product.name"] : t.targetProductName, u = Mt(a);
+    let c = o ? oe(t["target.actor"]) : void 0;
+    c === void 0 && !o && this._session.defaultTargetActor && (c = oe(this._session.defaultTargetActor)), c !== void 0 && (s2["target.actor"] = c);
+    const a = t["target.product.name"] !== void 0 ? t["target.product.name"] : t.targetProductName, u = Ht(a);
     u !== void 0 && (s2["target.product.name"] = u);
     const l = await fetch(
       (this._hub.hub_endpoint || "").replace(/\/+$/, ""),
@@ -1241,12 +1241,12 @@ var fe = class _fe {
     }
     const o = {
       timestamp: (/* @__PURE__ */ new Date()).toJSON(),
-      id: F(this._messageIdPrefix()),
+      id: W(this._messageIdPrefix()),
       "subscriber.name": this._session.subscriberName || void 0,
       "subscriber.product.name": this._session.productName || void 0,
       event: {
         "hub.topic": i || this._session.topic,
-        "hub.event": zt(s2),
+        "hub.event": Xt(s2),
         context: { id: t, dataType: s2, data: r }
       }
     };
@@ -1256,7 +1256,7 @@ var fe = class _fe {
     return this.sendHubRequestResponse(t, n, r, i);
   }
 };
-function de(e) {
+function be(e) {
   const t = {
     responses: [],
     expected: [],
@@ -1284,7 +1284,7 @@ function de(e) {
     productName: n.productName != null ? String(n.productName) : null
   };
 }
-function he(e) {
+function me(e) {
   const t = String(e ?? "").trim();
   if (!t)
     return null;
@@ -1295,18 +1295,18 @@ function he(e) {
     return null;
   }
 }
-var ls = "hubViewer-worklist";
-var ys = [
+var gs = "hubViewer-worklist";
+var Ns = [
   "Anatomy class",
   "Tumor Board",
   "Case discussion",
   "Pedicle screw"
 ];
-function H(e, t) {
-  const n = he(e);
+function M(e, t) {
+  const n = me(e);
   return n ? new URL(t, n.origin).href : null;
 }
-function R(e, t = false) {
+function P(e, t = false) {
   const n = {};
   t && (n["Content-Type"] = "application/json");
   const r = String(e ?? "").trim();
@@ -1316,43 +1316,43 @@ function R(e, t = false) {
     );
   return n.Authorization = `Bearer ${r}`, n;
 }
-function it(e) {
+function ct(e) {
   if (!Array.isArray(e))
     return [];
   const t = /* @__PURE__ */ new Set();
   return e.map((n) => String(n ?? "").trim()).filter((n) => !n || t.has(n) ? false : (t.add(n), true));
 }
-function Z(e) {
+function J(e) {
   return String((e == null ? void 0 : e.hostTopic) ?? (e == null ? void 0 : e.user) ?? "").trim();
 }
-function st(e) {
-  const t = Z(e);
+function at(e) {
+  const t = J(e);
   return String((e == null ? void 0 : e.sceneLeaderTopic) ?? "").trim() || t;
 }
-function Jt(e, t) {
-  const n = Z(t), r = String(e ?? "").trim();
+function $t(e, t) {
+  const n = J(t), r = String(e ?? "").trim();
   return !r || !n ? false : r === n || r.toLowerCase() === n.toLowerCase();
 }
 function Zt(e, t) {
-  const n = st(t), r = String(e ?? "").trim();
+  const n = at(t), r = String(e ?? "").trim();
   return !r || !n ? false : r === n || r.toLowerCase() === n.toLowerCase();
 }
-function ot(e, t, n) {
-  const r = String(e ?? "").trim(), i = String(t ?? "").trim(), s2 = Z(n), o = Array.isArray(n == null ? void 0 : n.topics) ? n.topics.map((c) => String(c).trim()).filter(Boolean) : [];
+function ut(e, t, n) {
+  const r = String(e ?? "").trim(), i = String(t ?? "").trim(), s2 = J(n), o = Array.isArray(n == null ? void 0 : n.topics) ? n.topics.map((c) => String(c).trim()).filter(Boolean) : [];
   return !!(r && (r === s2 || o.includes(r)) || i && i === s2);
 }
-function ct(e, t, n) {
+function lt(e, t, n) {
   return n.find(
-    (r) => ot(e, t, r)
+    (r) => ut(e, t, r)
   ) || null;
 }
-async function ps(e, t) {
-  const n = H(e, "/api/hub/conference-topics");
+async function As(e, t) {
+  const n = M(e, "/api/hub/conference-topics");
   if (!n)
     return [];
   try {
     const r = await fetch(n, {
-      headers: R(t)
+      headers: P(t)
     });
     if (!r.ok)
       return [];
@@ -1378,14 +1378,14 @@ async function ps(e, t) {
     return [];
   }
 }
-async function at(e, t) {
-  const n = he(e);
+async function ft(e, t) {
+  const n = me(e);
   if (!n)
     return [];
   const r = new URL("/api/hub/conference", n.origin).href;
   try {
     const i = await fetch(r, {
-      headers: R(t)
+      headers: P(t)
     });
     if (!i.ok)
       return [];
@@ -1395,8 +1395,8 @@ async function at(e, t) {
     return [];
   }
 }
-async function Ss(e, t, n, r, i, s2) {
-  const o = H(e, "/api/hub/conference");
+async function Es(e, t, n, r, i, s2) {
+  const o = M(e, "/api/hub/conference");
   if (!o)
     throw new Error("Invalid hub endpoint");
   const c = {
@@ -1407,7 +1407,7 @@ async function Ss(e, t, n, r, i, s2) {
   a && (c.hostUserName = a);
   const u = await fetch(o, {
     method: "POST",
-    headers: R(s2, true),
+    headers: P(s2, true),
     body: JSON.stringify(c)
   });
   if (!u.ok) {
@@ -1415,8 +1415,8 @@ async function Ss(e, t, n, r, i, s2) {
     throw new Error(l || `HTTP ${u.status}`);
   }
 }
-async function _s(e, t, n, r, i) {
-  const s2 = H(e, "/api/hub/conference/join");
+async function Ts(e, t, n, r, i) {
+  const s2 = M(e, "/api/hub/conference/join");
   if (!s2)
     throw new Error("Invalid hub endpoint");
   const o = {
@@ -1426,7 +1426,7 @@ async function _s(e, t, n, r, i) {
   c && (o.joinUserName = c);
   const a = await fetch(s2, {
     method: "PATCH",
-    headers: R(i, true),
+    headers: P(i, true),
     body: JSON.stringify(o)
   });
   if (!a.ok) {
@@ -1434,15 +1434,15 @@ async function _s(e, t, n, r, i) {
     throw new Error(u || `HTTP ${a.status}`);
   }
 }
-async function Cs(e, t, n, r) {
-  const i = H(e, "/api/hub/conference");
+async function Us(e, t, n, r) {
+  const i = M(e, "/api/hub/conference");
   if (!i)
     throw new Error("Invalid hub endpoint");
   const s2 = { hostTopic: String(t).trim() }, o = n == null ? void 0 : n.trim();
   o && (s2.leaveTopic = o);
   const c = await fetch(i, {
     method: "DELETE",
-    headers: R(r, true),
+    headers: P(r, true),
     body: JSON.stringify(s2)
   });
   if (!c.ok) {
@@ -1450,25 +1450,25 @@ async function Cs(e, t, n, r) {
     throw new Error(a || `HTTP ${c.status}`);
   }
 }
-function Kt(e, t) {
+function Jt(e, t) {
   if (!t)
     return null;
-  const n = String((e == null ? void 0 : e.topic) ?? "").trim(), r = String((e == null ? void 0 : e.subscriberName) ?? "").trim(), i = String((e == null ? void 0 : e.userName) ?? "").trim(), s2 = Z(t);
-  if (!s2 || !ot(n, r, t))
+  const n = String((e == null ? void 0 : e.topic) ?? "").trim(), r = String((e == null ? void 0 : e.subscriberName) ?? "").trim(), i = String((e == null ? void 0 : e.userName) ?? "").trim(), s2 = J(t);
+  if (!s2 || !ut(n, r, t))
     return null;
-  const o = Array.isArray(t.topics) ? t.topics.map((b) => String(b).trim()).filter(Boolean) : [], c = it(t.participants), a = [], u = /* @__PURE__ */ new Set();
+  const o = Array.isArray(t.topics) ? t.topics.map((b) => String(b).trim()).filter(Boolean) : [], c = ct(t.participants), a = [], u = /* @__PURE__ */ new Set();
   for (const b of [n, s2, ...o])
     !b || u.has(b) || (u.add(b), a.push(b));
-  const l = st(t), f = Jt(n, t), h = Zt(n, t) ? "leading" : "following", d = a.map((b) => {
+  const l = at(t), f = $t(n, t), h = Zt(n, t) ? "leading" : "following", d = a.map((b) => {
     const g = !!n && (b === n || b.toLowerCase() === n.toLowerCase()), m = b === l || b.toLowerCase() === l.toLowerCase(), y = m && h === "following";
-    let T = "";
-    return g ? T = h === "leading" ? "(You) \xB7 leading" : "(You)" : y ? T = "Following" : h === "leading" && (T = "Following you"), {
+    let p = "";
+    return g ? p = h === "leading" ? "(You) \xB7 leading" : "(You)" : y ? p = "Following" : h === "leading" && (p = "Following you"), {
       placeId: b,
       label: g && i ? i : b,
       isSelf: g,
       isLeading: m,
       isFollowing: y,
-      statusLabel: T
+      statusLabel: p
     };
   });
   return {
@@ -1484,28 +1484,28 @@ function Kt(e, t) {
     participants: c
   };
 }
-async function As(e, t, n, r, i) {
-  const s2 = await at(e, i), o = ct(t, n, s2);
-  return Kt({ topic: t, subscriberName: n, userName: r }, o);
+async function Rs(e, t, n, r, i) {
+  const s2 = await ft(e, i), o = lt(t, n, s2);
+  return Jt({ topic: t, subscriberName: n, userName: r }, o);
 }
-function ut(e, t) {
+function dt(e, t) {
   if (t === "file:")
     return true;
   const n = String(e || "").toLowerCase();
   return !!(n === "localhost" || n === "127.0.0.1" || n === "[::1]" || /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(n) || /^192\.168\.\d{1,3}\.\d{1,3}$/.test(n) || /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(n));
 }
 function Qt(e = typeof window < "u" ? window.location : null) {
-  return e ? !ut(e.hostname, e.protocol) : false;
+  return e ? !dt(e.hostname, e.protocol) : false;
 }
 function en(e) {
   try {
     const t = new URL(e);
-    return !ut(t.hostname, t.protocol);
+    return !dt(t.hostname, t.protocol);
   } catch {
     return false;
   }
 }
-function Es(e, t, n = Qt()) {
+function ks(e, t, n = Qt()) {
   const r = t.find((s2) => {
     var c;
     const o = (c = e[s2]) == null ? void 0 : c.hubEndpoint;
@@ -1516,7 +1516,7 @@ function Es(e, t, n = Qt()) {
   const i = n ? "cloud" : "local";
   return e[i] ? i : t[0];
 }
-function Ns() {
+function Ps() {
   return typeof document > "u" ? Promise.resolve() : tn().then(nn);
 }
 function tn() {
@@ -1558,29 +1558,29 @@ var sn = Object.freeze({
   aira: (e) => e === "AIRA" || e.startsWith("AIRA-") || e === "CAST-AIRA" || e.startsWith("CAST-AIRA"),
   classroom: (e) => e === "CLASSROOM" || e.startsWith("CLASSROOM-") || e === "CAST-CLASSROOM" || e.startsWith("CAST-CLASSROOM")
 });
-function Ts(e, t) {
+function vs(e, t) {
   const n = sn[t];
   return n ? n(rn(e)) : false;
 }
-var Q = "urn:dicom:uid";
-var lt = "urn:cast:nifti-url";
-var ft = "urn:cast:nifti-filename";
-var be = "urn:cast:volview-sample-id";
-var $ = "urn:cast:worklist-sample-id";
+var ee = "urn:dicom:uid";
+var ht = "urn:cast:nifti-url";
+var bt = "urn:cast:nifti-filename";
+var ge = "urn:cast:volview-sample-id";
+var B = "urn:cast:worklist-sample-id";
 var x = "urn:cast:open-mode";
-var W = "dicomweb";
-var ge = "dicom-url";
+var q = "dicomweb";
+var pe = "dicom-url";
 var O = "files";
-var ye = "idc";
-var pe = "local-dicom";
-var dt = "urn:cast:dicomweb-root";
-function _(e) {
+var Se = "idc";
+var Ce = "local-dicom";
+var mt = "urn:cast:dicomweb-root";
+function w(e) {
   return typeof e != "string" ? "" : e.trim().replace(/^urn:oid:/i, "");
 }
-function We(e) {
+function qe(e) {
   return typeof e == "string" ? e.trim().toLowerCase() : "";
 }
-function D(e, t) {
+function H(e, t) {
   if (!Array.isArray(e))
     return null;
   const n = String(t || "").trim().toLowerCase(), r = e.find(
@@ -1588,28 +1588,28 @@ function D(e, t) {
   );
   return !(r != null && r.resource) || typeof r.resource != "object" ? null : r.resource;
 }
-function C(e, t) {
-  const n = D(e, "study");
+function N(e, t) {
+  const n = H(e, "study");
   if (!n)
     return "";
-  const r = Array.isArray(n.identifier) ? n.identifier : [], i = We(t), s2 = r.find(
-    (o) => We(o == null ? void 0 : o.system) === i
+  const r = Array.isArray(n.identifier) ? n.identifier : [], i = qe(t), s2 = r.find(
+    (o) => qe(o == null ? void 0 : o.system) === i
   );
   return typeof (s2 == null ? void 0 : s2.value) == "string" ? s2.value.trim() : "";
 }
-function A(e) {
-  const t = D(e, "study");
-  return t ? _(t.uid) || _(C(e, Q)) : "";
+function T(e) {
+  const t = H(e, "study");
+  return t ? w(t.uid) || w(N(e, ee)) : "";
 }
-function I(e) {
-  const t = D(e, "series");
+function E(e) {
+  const t = H(e, "series");
   if (t)
-    return _(t.uid);
-  const n = D(e, "study"), i = (Array.isArray(n == null ? void 0 : n.series) ? n.series : [])[0];
-  return !i || typeof i != "object" ? "" : _(i.uid);
+    return w(t.uid);
+  const n = H(e, "study"), i = (Array.isArray(n == null ? void 0 : n.series) ? n.series : [])[0];
+  return !i || typeof i != "object" ? "" : w(i.uid);
 }
-function Ve(e) {
-  const t = C(e, dt);
+function Ge(e) {
+  const t = N(e, mt);
   if (!t)
     return "";
   try {
@@ -1621,8 +1621,8 @@ function Ve(e) {
   }
   return "";
 }
-function V(e) {
-  const t = C(e, lt);
+function G(e) {
+  const t = N(e, ht);
   if (!t)
     return "";
   try {
@@ -1634,11 +1634,11 @@ function V(e) {
   }
   return "";
 }
-function ht(e) {
-  return C(e, ft);
+function gt(e) {
+  return N(e, bt);
 }
-function G(e) {
-  return C(e, be) || C(e, $);
+function X(e) {
+  return N(e, ge) || N(e, B);
 }
 function on(e) {
   return typeof e.url == "string" ? e.url.trim() : typeof e.uri == "string" ? e.uri.trim() : "";
@@ -1647,7 +1647,7 @@ function cn(e) {
   return typeof e.fileName == "string" ? e.fileName.trim() : typeof e.filename == "string" ? e.filename.trim() : "";
 }
 var an = /* @__PURE__ */ new Set(["http:", "https:", "s3:", "gs:"]);
-function ee(e) {
+function te(e) {
   if (!e || typeof e != "object")
     return null;
   const t = on(e);
@@ -1669,15 +1669,15 @@ function ee(e) {
     label: s2
   };
 }
-function P(e) {
-  const t = D(e, "files"), r = (Array.isArray(t == null ? void 0 : t.files) ? t.files : []).map((s2) => ee(s2)).filter((s2) => s2 !== null);
+function F(e) {
+  const t = H(e, "files"), r = (Array.isArray(t == null ? void 0 : t.files) ? t.files : []).map((s2) => te(s2)).filter((s2) => s2 !== null);
   if (r.length > 0)
     return r;
-  const i = V(e);
+  const i = G(e);
   return i ? [
     {
       url: i,
-      fileName: ht(e),
+      fileName: gt(e),
       mimeType: "",
       role: "",
       label: ""
@@ -1685,217 +1685,216 @@ function P(e) {
   ] : [];
 }
 function un(e) {
-  const t = C(e, x);
-  return t === W || t === ge || t === O || t === ye || t === pe ? t : P(e).length > 0 || V(e) ? O : A(e) && !V(e) ? W : "";
+  const t = N(e, x);
+  return t === q || t === pe || t === O || t === Se || t === Ce ? t : F(e).length > 0 || G(e) ? O : T(e) && !G(e) ? q : "";
 }
-var Os = "Study already open - skipped reload";
-function Ps(e, t) {
+var Bs = "Study already open - skipped reload";
+function xs(e, t) {
   if (!(e != null && e.length) || !(t != null && t.length)) return false;
-  const n = G(e), r = G(t);
+  const n = X(e), r = X(t);
   if (n && r && n === r) return true;
-  const i = A(e), s2 = A(t);
+  const i = T(e), s2 = T(t);
   if (!i || !s2 || i !== s2) return false;
-  const o = I(e) || "", c = I(t) || "";
+  const o = E(e) || "", c = E(t) || "";
   return !o || !c ? true : o === c;
 }
-function Ce(e) {
+function Ne(e) {
   if (Array.isArray(e) || !e || typeof e != "object")
     return e;
   const t = Object.entries(e).reduce((n, [r, i]) => (i && typeof i == "object" && !Array.isArray(i) && n.push({ key: r, resource: i }), n), []);
   return t.length ? t : e;
 }
-var kn = "mhub";
-var Rn = "MHUB";
-var vn = "MHub models";
-var On = "Boston, USA";
-var Pn = "Medical Imaging Model Hub \u2014 peer-reviewed deep learning models via standardized Docker I/O.";
-var Dn = "https://github.com/MHubAI/";
-var Mn = "https://mhub.ai";
-var Hn = "Apache-2.0";
-var $n = "https://www.apache.org/licenses/LICENSE-2.0";
-var xn = "Models may use different licenses; check each model";
-var Fn = "dicom-send";
-var Bn = true;
-var jn = "https://github.com/MHubAI.png";
-var Wn = {
-  id: kn,
-  product: Rn,
-  title: vn,
-  location: On,
-  summary: Pn,
-  githubUrl: Dn,
-  websiteUrl: Mn,
-  license: Hn,
-  licenseUrl: $n,
-  licenseRestriction: xn,
-  hubEvent: Fn,
-  enabled: Bn,
-  iconUrl: jn
+var Rn = "mhub";
+var kn = "MHUB";
+var Pn = "MHub models";
+var vn = "Boston, USA";
+var On = "Medical Imaging Model Hub \u2014 peer-reviewed deep learning models via standardized Docker I/O.";
+var Fn = "https://github.com/MHubAI/";
+var Hn = "https://mhub.ai";
+var Dn = "Apache-2.0";
+var Mn = "https://www.apache.org/licenses/LICENSE-2.0";
+var Bn = "Models may use different licenses; check each model";
+var xn = "dicom-send";
+var Wn = true;
+var Vn = "https://github.com/MHubAI.png";
+var jn = {
+  id: Rn,
+  product: kn,
+  title: Pn,
+  location: vn,
+  summary: On,
+  githubUrl: Fn,
+  websiteUrl: Hn,
+  license: Dn,
+  licenseUrl: Mn,
+  licenseRestriction: Bn,
+  hubEvent: xn,
+  enabled: Wn,
+  iconUrl: Vn
 };
-var Vn = "eucaim";
+var qn = "eucaim";
 var Gn = "EUCAIM";
-var zn = "EUCAIM nnU-Net";
-var qn = "Heidelberg, Germany";
-var Xn = "MIC-DKFZ EUCAIM nnU-Net Docker tasks \u2014 DICOM series in, DICOM SEG out.";
-var Yn = "https://github.com/MIC-DKFZ/nnunet-eucaim-docker";
-var Jn = "https://cancerimage.eu/";
-var Zn = "Apache-2.0";
-var Kn = "https://www.apache.org/licenses/LICENSE-2.0";
-var Qn = "Please make sure that your usage of this code is in compliance with its license. The EUCAIM nnU-Net project is supported by EUCAIM grant number 101100633.";
-var er = "dicom-send";
-var tr = true;
-var nr = "https://github.com/MIC-DKFZ.png";
-var rr = {
-  id: Vn,
+var Xn = "EUCAIM nnU-Net";
+var zn = "Heidelberg, Germany";
+var Yn = "MIC-DKFZ EUCAIM nnU-Net Docker tasks \u2014 DICOM series in, DICOM SEG out.";
+var Kn = "https://github.com/MIC-DKFZ/nnunet-eucaim-docker";
+var $n = "https://cancerimage.eu/";
+var Zn = "https://www.apache.org/licenses/LICENSE-2.0";
+var Jn = "Copyright (c) German Cancer Research Center (DKFZ). All rights reserved. Please make sure that your usage of this code is in compliance with its license. The EUCAIM nnU-Net project is supported by EUCAIM grant number 101100633.";
+var Qn = "dicom-send";
+var er = true;
+var tr = "https://github.com/MIC-DKFZ.png";
+var nr = {
+  id: qn,
   product: Gn,
-  title: zn,
-  location: qn,
-  summary: Xn,
-  githubUrl: Yn,
-  websiteUrl: Jn,
-  license: Zn,
-  licenseUrl: Kn,
-  licenseRestriction: Qn,
-  hubEvent: er,
-  enabled: tr,
-  iconUrl: nr
+  title: Xn,
+  location: zn,
+  summary: Yn,
+  githubUrl: Kn,
+  websiteUrl: $n,
+  licenseUrl: Zn,
+  licenseRestriction: Jn,
+  hubEvent: Qn,
+  enabled: er,
+  iconUrl: tr
 };
-var ir = "vox2seglam";
-var sr = "VOX2SEGLAM";
-var or = "Vox2SegLAM";
-var cr = "Montreal, Canada";
-var ar = "Joint subcortical segmentation and anatomical landmark detection on T1-weighted brain MRI (Harvard\u2013Oxford Atlas 2.0 protocol). DICOM in \u2192 DICOM SEG/SR out; NIfTI in \u2192 NIfTI out.";
+var rr = "vox2seglam";
+var ir = "VOX2SEGLAM";
+var sr = "Vox2SegLAM";
+var or = "Montreal, Canada";
+var cr = "Joint subcortical segmentation and anatomical landmark detection on T1-weighted brain MRI (Harvard\u2013Oxford Atlas 2.0 protocol). DICOM in \u2192 DICOM SEG/SR out; NIfTI in \u2192 NIfTI out.";
+var ar = "https://github.com/Neuro-iX/Vox2SegLAM";
 var ur = "https://github.com/Neuro-iX/Vox2SegLAM";
-var lr = "https://github.com/Neuro-iX/Vox2SegLAM";
-var fr = "MIT";
-var dr = "https://opensource.org/licenses/MIT";
-var hr = "dicom-send";
-var br = true;
-var mr = {
-  id: ir,
-  product: sr,
-  title: or,
-  location: cr,
-  summary: ar,
-  githubUrl: ur,
-  websiteUrl: lr,
-  license: fr,
-  licenseUrl: dr,
-  hubEvent: hr,
-  enabled: br
+var lr = "MIT";
+var fr = "https://opensource.org/licenses/MIT";
+var dr = "dicom-send";
+var hr = true;
+var br = {
+  id: rr,
+  product: ir,
+  title: sr,
+  location: or,
+  summary: cr,
+  githubUrl: ar,
+  websiteUrl: ur,
+  license: lr,
+  licenseUrl: fr,
+  hubEvent: dr,
+  enabled: hr
 };
-var gr = "totalseg";
-var yr = "TOTALSEG";
-var pr = "Total Segmentator";
-var Sr = "Basel, Switzerland";
-var _r = "Whole-body CT/MR multi-organ segmentation.";
+var mr = "totalseg";
+var gr = "TOTALSEG";
+var yr = "Total Segmentator";
+var pr = "Basel, Switzerland";
+var Sr = "Whole-body CT/MR multi-organ segmentation.";
 var Cr = "https://github.com/wasserth/TotalSegmentator";
 var wr = "https://totalsegmentator.com/";
 var Ir = "https://www.buymeacoffee.com/totalsegmentator";
-var Ar = "Apache-2.0";
-var Er = "https://www.apache.org/licenses/LICENSE-2.0";
-var Nr = "dicom-send";
+var Nr = "Apache-2.0";
+var Ar = "https://www.apache.org/licenses/LICENSE-2.0";
+var Er = "dicom-send";
 var Tr = true;
 var Ur = "https://pubs.rsna.org/doi/10.1148/ryai.230024";
-var Lr = {
-  id: gr,
-  product: yr,
-  title: pr,
-  location: Sr,
-  summary: _r,
+var _r = {
+  id: mr,
+  product: gr,
+  title: yr,
+  location: pr,
+  summary: Sr,
   githubUrl: Cr,
   websiteUrl: wr,
   buyMeACoffeeUrl: Ir,
-  license: Ar,
-  licenseUrl: Er,
-  hubEvent: Nr,
+  license: Nr,
+  licenseUrl: Ar,
+  hubEvent: Er,
   enabled: Tr,
   citeUrl: Ur
 };
-var kr = "dental";
+var Lr = "dental";
 var Rr = "DENTAL_SEG";
-var vr = "Dental Segmentator";
-var Or = "Paris, France";
-var Pr = "Fully automatic CT/CBCT dental segmentation (maxilla, mandible, upper/lower teeth, mandibular canal).";
-var Dr = "https://github.com/gaudot/SlicerDentalSegmentator";
-var Mr = "https://www.kitware.com/dental-segmentator/";
+var kr = "Dental Segmentator";
+var Pr = "Paris, France";
+var vr = "Fully automatic CT/CBCT dental segmentation (maxilla, mandible, upper/lower teeth, mandibular canal).";
+var Or = "https://github.com/gaudot/SlicerDentalSegmentator";
+var Fr = "https://www.kitware.com/dental-segmentator/";
 var Hr = "Apache-2.0";
-var $r = "https://www.apache.org/licenses/LICENSE-2.0";
-var xr = "dicom-send";
-var Fr = true;
-var Br = {
-  id: kr,
+var Dr = "https://www.apache.org/licenses/LICENSE-2.0";
+var Mr = "dicom-send";
+var Br = true;
+var xr = {
+  id: Lr,
   product: Rr,
-  title: vr,
-  location: Or,
-  summary: Pr,
-  githubUrl: Dr,
-  websiteUrl: Mr,
+  title: kr,
+  location: Pr,
+  summary: vr,
+  githubUrl: Or,
+  websiteUrl: Fr,
   license: Hr,
-  licenseUrl: $r,
-  hubEvent: xr,
-  enabled: Fr
+  licenseUrl: Dr,
+  hubEvent: Mr,
+  enabled: Br
 };
-var jr = "txrv";
-var Wr = "TORCHXRAYVISION";
-var Vr = "TorchXRayVision";
-var Gr = "Montreal, Canada";
-var zr = "Chest X-ray pathology classification (18 findings) and lung/heart anatomy segmentation.";
-var qr = "https://github.com/mlmed/torchxrayvision";
-var Xr = "https://mlmed.org/torchxrayvision/";
+var Wr = "txrv";
+var Vr = "TORCHXRAYVISION";
+var jr = "TorchXRayVision";
+var qr = "Montreal, Canada";
+var Gr = "Chest X-ray pathology classification (18 findings) and lung/heart anatomy segmentation.";
+var Xr = "https://github.com/mlmed/torchxrayvision";
+var zr = "https://mlmed.org/torchxrayvision/";
 var Yr = "Cohen et al., TorchXRayVision: A library of chest X-ray datasets and models, MIDL 2022";
-var Jr = "https://arxiv.org/abs/2111.00595";
-var Zr = "Apache-2.0";
-var Kr = "https://www.apache.org/licenses/LICENSE-2.0";
-var Qr = "dicom-send";
-var ei = true;
-var ti = {
-  id: jr,
-  product: Wr,
-  title: Vr,
-  location: Gr,
-  summary: zr,
-  githubUrl: qr,
-  websiteUrl: Xr,
+var Kr = "https://arxiv.org/abs/2111.00595";
+var $r = "Apache-2.0";
+var Zr = "https://www.apache.org/licenses/LICENSE-2.0";
+var Jr = "dicom-send";
+var Qr = true;
+var ei = {
+  id: Wr,
+  product: Vr,
+  title: jr,
+  location: qr,
+  summary: Gr,
+  githubUrl: Xr,
+  websiteUrl: zr,
   cite: Yr,
-  citeUrl: Jr,
-  license: Zr,
-  licenseUrl: Kr,
-  hubEvent: Qr,
-  enabled: ei
+  citeUrl: Kr,
+  license: $r,
+  licenseUrl: Zr,
+  hubEvent: Jr,
+  enabled: Qr
 };
-var ni = "flexray";
-var ri = "FLEXRAY";
-var ii = "FleXray";
-var si = "local - in browser";
-var oi = "Foundation model for universal clinical X-ray anatomy segmentation (60 structures) across body regions, views, and acquisition settings. Designed for on-device / local inference.";
-var ci = "https://flexray.csail.mit.edu/";
-var ai = "https://github.com/VictorButoi/FleXray";
-var ui = "CC-BY-NC-4.0";
-var li = "https://creativecommons.org/licenses/by-nc/4.0/";
-var fi = "Not for commercial use";
-var di = "Victor Ion Butoi, Vivek Gopalakrishnan, John V. Guttag, Adrian V. Dalca, and Neel Dey (2026). FleXray: Universal Clinical X-ray Segmentation. arXiv:2609.26756";
-var hi = "https://arxiv.org/abs/2609.26756";
-var bi = "dicom-send";
+var ti = "flexray";
+var ni = "FLEXRAY";
+var ri = "FleXray";
+var ii = "local - in browser";
+var si = "Foundation model for universal clinical X-ray anatomy segmentation (60 structures) across body regions, views, and acquisition settings. Designed for on-device / local inference.";
+var oi = "https://flexray.csail.mit.edu/";
+var ci = "https://github.com/VictorButoi/FleXray";
+var ai = "CC-BY-NC-4.0";
+var ui = "https://creativecommons.org/licenses/by-nc/4.0/";
+var li = "Not for commercial use";
+var fi = "Victor Ion Butoi, Vivek Gopalakrishnan, John V. Guttag, Adrian V. Dalca, and Neel Dey (2026). FleXray: Universal Clinical X-ray Segmentation. arXiv:2609.26756";
+var di = "https://arxiv.org/abs/2609.26756";
+var hi = "dicom-send";
+var bi = true;
 var mi = true;
-var gi = true;
-var yi = {
-  id: ni,
-  product: ri,
-  title: ii,
-  location: si,
-  summary: oi,
-  websiteUrl: ci,
-  githubUrl: ai,
-  license: ui,
-  licenseUrl: li,
-  licenseRestriction: fi,
-  cite: di,
-  citeUrl: hi,
-  hubEvent: bi,
-  enabled: mi,
-  localCapable: gi
+var gi = {
+  id: ti,
+  product: ni,
+  title: ri,
+  location: ii,
+  summary: si,
+  websiteUrl: oi,
+  githubUrl: ci,
+  license: ai,
+  licenseUrl: ui,
+  licenseRestriction: li,
+  cite: fi,
+  citeUrl: di,
+  hubEvent: hi,
+  enabled: bi,
+  localCapable: mi
 };
+var pi = "data:image/png;base64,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";
 function Si(e) {
   const t = String(e.summary || e.capabilities || "").trim(), n = e.hubEvent === "nifti-send" ? "nifti-send" : "dicom-send", r = {
     id: String(e.id || "").trim(),
@@ -1924,28 +1923,28 @@ function Si(e) {
   const h = String(e.licenseRestriction || "").trim();
   return h && (r.licenseRestriction = h), e.localCapable === true && (r.localCapable = true), r;
 }
-function _i(e) {
+function Ci(e) {
   return (e == null ? void 0 : e.enabled) !== false;
 }
-var E = Object.freeze(
+var U = Object.freeze(
   [
-    mr,
-    Wn,
-    Lr,
-    Br,
-    ti,
-    yi,
-    rr
-  ].filter(_i).map(Si)
+    { ...br, iconUrl: pi },
+    nr,
+    jn,
+    _r,
+    xr,
+    ei,
+    gi
+  ].filter(Ci).map(Si)
 );
-var Xs = Object.freeze(
-  E.filter((e) => e.localCapable === true)
+var eo = Object.freeze(
+  U.filter((e) => e.localCapable === true)
 );
-function te(e) {
+function re(e) {
   const t = e == null ? void 0 : e["hub.event"];
   return typeof t == "string" ? t.trim().toLowerCase() : "";
 }
-function no(e) {
+function ao(e) {
   if (!Array.isArray(e))
     return [];
   try {
@@ -1958,19 +1957,19 @@ function no(e) {
     }
   }
 }
-function ro(e) {
+function uo(e) {
   const t = e == null ? void 0 : e.event;
   return t && typeof t == "object" && t.context != null ? t.context : [];
 }
-function io(e) {
+function lo(e) {
   return String(
     (e == null ? void 0 : e["subscriber.name"]) || (e == null ? void 0 : e.subscriber) || ""
   ).trim() || null;
 }
-function so(e) {
+function fo(e) {
   return String((e == null ? void 0 : e["subscriber.product.name"]) || "").trim();
 }
-function oo(e) {
+function ho(e) {
   const t = String((e == null ? void 0 : e["subscriber.actor"]) || "").trim();
   if (t)
     return t;
@@ -1990,13 +1989,13 @@ function Ei(e) {
   const n = t.files;
   return Array.isArray(n) ? n.filter((r) => !!(r && typeof r == "object")) : [];
 }
-function Oi(e) {
+function vi(e) {
   const t = e == null ? void 0 : e.event;
-  return !!(t && se(t));
+  return !!(t && ae(t));
 }
-async function yo(e, t) {
+async function No(e, t) {
   var i, s2;
-  if (!(((i = e == null ? void 0 : e.hasPendingPayload) == null ? void 0 : i.call(e, t)) || Oi(t)))
+  if (!(((i = e == null ? void 0 : e.hasPendingPayload) == null ? void 0 : i.call(e, t)) || vi(t)))
     return t;
   let r = t;
   if (e != null && e.fetchAllPayloads)
@@ -2006,13 +2005,13 @@ async function yo(e, t) {
       r = await e.fetchPayload(r);
   return r;
 }
-async function It(e, t) {
+async function Nt(e, t) {
   const n = String((t == null ? void 0 : t.subscriberName) || "").trim();
   if (!(e != null && e.request))
     return { ok: false, status: 0, data: { error: "No Hub client" } };
   if (!n)
     return { ok: false, status: 0, data: { error: "No subscriber name" } };
-  const r = String((t == null ? void 0 : t.topic) || "").trim(), i = String((t == null ? void 0 : t.subscriberProductName) || "").trim(), s2 = String((t == null ? void 0 : t.subscriberActor) || "").trim(), o = String((t == null ? void 0 : t.targetActor) || "*").trim() || "*", c = String((t == null ? void 0 : t.targetProductName) || "").trim();
+  const r = String((t == null ? void 0 : t.topic) || "").trim(), i = String((t == null ? void 0 : t.subscriberProductName) || "").trim(), s2 = String((t == null ? void 0 : t.subscriberActor) || "").trim(), o = String((t == null ? void 0 : t.targetActor) || "*").trim() || "*", c = String((t == null ? void 0 : t.targetProductName) || "").trim(), a = Number(t == null ? void 0 : t.timeoutSeconds), u = Number.isFinite(a) && a > 0 ? a : void 0;
   return e.request({
     "subscriber.name": n,
     ...i ? { "subscriber.product.name": i } : {},
@@ -2022,7 +2021,10 @@ async function It(e, t) {
     event: {
       "hub.event": k("STATUS"),
       ...r ? { "hub.topic": r } : {},
-      context: { dataType: "STATUS" }
+      context: {
+        dataType: "STATUS",
+        ...u != null ? { timeoutSeconds: u } : {}
+      }
     }
   });
 }
@@ -2113,13 +2115,13 @@ var Ee = Object.freeze({
   stopFollowing: "Stop following",
   resumeFollowing: "Resume following"
 });
-function ae(e, n = {}) {
+function ae2(e, n = {}) {
   return String(e || "").replace(
     /\{\{(\w+)\}\}/g,
     (o, l) => n[l] != null ? String(n[l]) : ""
   );
 }
-function Q2(e) {
+function Q(e) {
   return !e || typeof e != "object" ? { ...Ee } : { ...Ee, ...e };
 }
 function Te(e, n, o = "hub-dialog-anchored") {
@@ -2151,10 +2153,10 @@ function s(e, n) {
 function Z2(e) {
   return String(e ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
-function Ke2(e, n) {
+function Ke(e, n) {
   const o = String(e || "").trim();
   if (!o) return false;
-  const l = Z(n);
+  const l = J(n);
   return l && (l === o || l.toLowerCase() === o.toLowerCase()) ? true : (Array.isArray(n == null ? void 0 : n.topics) ? n.topics : []).some((u) => {
     const c = String(u || "").trim();
     return c === o || c.toLowerCase() === o.toLowerCase();
@@ -2164,7 +2166,7 @@ function ut2(e) {
   const n = typeof (e == null ? void 0 : e.getSession) == "function" ? e.getSession : () => ({}), o = typeof (e == null ? void 0 : e.onConferenceChange) == "function" ? e.onConferenceChange : null, l = typeof (e == null ? void 0 : e.onFollowChange) == "function" ? e.onFollowChange : null, t = String((e == null ? void 0 : e.classPrefix) || "hub-conference").trim(), u = (e == null ? void 0 : e.anchorAlign) === "end" ? "end" : "start", c = (e == null ? void 0 : e.root) || (typeof document < "u" ? document.body : null);
   if (!c)
     throw new Error("createHubConferenceDialog requires a DOM root");
-  let a = Q2(e == null ? void 0 : e.strings), g = null, y = false, d = null;
+  let a = Q(e == null ? void 0 : e.strings), g = null, y = false, d = null;
   const i = document.createElement("div");
   i.className = s(t, "overlay"), i.hidden = true, i.innerHTML = `
     <div class="${s(t, "dialog")}" role="dialog" aria-modal="true" aria-labelledby="${s(t, "title")}" tabindex="-1">
@@ -2265,32 +2267,32 @@ function ut2(e) {
       </div>
     </div>
   `, c.appendChild(i);
-  const b = i.querySelector(`.${s(t, "dialog")}`), p = i.querySelector("[data-hub-conference-status]"), C2 = i.querySelector(
+  const b = i.querySelector(`.${s(t, "dialog")}`), p = i.querySelector("[data-hub-conference-status]"), C = i.querySelector(
     "[data-hub-conference-open-another-user]"
   ), E2 = i.querySelector(
     "[data-hub-conference-change-user-overlay]"
   ), v = i.querySelector(
     "[data-hub-conference-change-user-done]"
-  ), w = i.querySelector(
+  ), w2 = i.querySelector(
     "[data-hub-conference-change-user-close]"
-  ), N = i.querySelector("#sessionUserNameInput"), $2 = i.querySelector("[data-hub-conference-user-note]"), D2 = typeof (e == null ? void 0 : e.onUserNameChange) == "function" ? e.onUserNameChange : null, I2 = i.querySelector("[data-hub-conference-create]"), S = i.querySelector(
+  ), N2 = i.querySelector("#sessionUserNameInput"), $2 = i.querySelector("[data-hub-conference-user-note]"), D2 = typeof (e == null ? void 0 : e.onUserNameChange) == "function" ? e.onUserNameChange : null, I = i.querySelector("[data-hub-conference-create]"), S = i.querySelector(
     "[data-hub-conference-create-form]"
-  ), U2 = i.querySelector("[data-hub-conference-manage]"), H2 = i.querySelector("[data-hub-conference-join-section]"), A2 = i.querySelector("[data-hub-conference-title-select]"), re2 = i.querySelector("[data-hub-conference-custom-group]"), W2 = i.querySelector("[data-hub-conference-custom-title]"), q = i.querySelector("[data-hub-conference-topics]"), T = i.querySelector("[data-hub-conference-join-select]"), le2 = i.querySelector("[data-hub-conference-info]"), F2 = i.querySelector("[data-hub-conference-create-btn]"), k2 = i.querySelector("[data-hub-conference-join-btn]"), ee2 = i.querySelector("[data-hub-conference-close]");
+  ), U2 = i.querySelector("[data-hub-conference-manage]"), H2 = i.querySelector("[data-hub-conference-join-section]"), A = i.querySelector("[data-hub-conference-title-select]"), re2 = i.querySelector("[data-hub-conference-custom-group]"), W2 = i.querySelector("[data-hub-conference-custom-title]"), q2 = i.querySelector("[data-hub-conference-topics]"), T2 = i.querySelector("[data-hub-conference-join-select]"), le2 = i.querySelector("[data-hub-conference-info]"), F2 = i.querySelector("[data-hub-conference-create-btn]"), k2 = i.querySelector("[data-hub-conference-join-btn]"), ee2 = i.querySelector("[data-hub-conference-close]");
   function ue2(r) {
-    !I2 || !S || !H2 || (r ? I2.insertBefore(H2, S) : I2.insertBefore(S, H2));
+    !I || !S || !H2 || (r ? I.insertBefore(H2, S) : I.insertBefore(S, H2));
   }
   function Ae() {
-    if (!(A2 instanceof HTMLSelectElement)) return;
-    const r = String(A2.value || "");
-    A2.replaceChildren();
+    if (!(A instanceof HTMLSelectElement)) return;
+    const r = String(A.value || "");
+    A.replaceChildren();
     const f = document.createElement("option");
-    f.value = "", f.textContent = a.selectConferenceTitle, A2.appendChild(f);
-    for (const m of ys) {
+    f.value = "", f.textContent = a.selectConferenceTitle, A.appendChild(f);
+    for (const m of Ns) {
       const L = document.createElement("option");
-      L.value = m, L.textContent = m, m === "Anatomy class" && (L.selected = true), A2.appendChild(L);
+      L.value = m, L.textContent = m, m === "Anatomy class" && (L.selected = true), A.appendChild(L);
     }
     const h = document.createElement("option");
-    h.value = "other", h.textContent = a.otherTitle, A2.appendChild(h), r && [...A2.options].some((m) => m.value === r) && (A2.value = r);
+    h.value = "other", h.textContent = a.otherTitle, A.appendChild(h), r && [...A.options].some((m) => m.value === r) && (A.value = r);
   }
   function de5() {
     const r = (f, h) => {
@@ -2299,7 +2301,7 @@ function ut2(e) {
     };
     r("[data-hub-conference-dialog-title]", a.dialogTitle), r("[data-hub-conference-create-section]", a.createSection), r("[data-hub-conference-title-label]", a.conferenceTitle), r("[data-hub-conference-custom-label]", a.customTitle), r("[data-hub-conference-users-label]", a.users), r("[data-hub-conference-loading-users]", a.loadingUsers), r("[data-hub-conference-join-section-title]", a.joinSection), r("[data-hub-conference-active-label]", a.activeConferences), F2 && (F2.textContent = a.createConference), k2 && (k2.textContent = a.joinConference), i.querySelectorAll("[data-hub-conference-user-label]").forEach((f) => {
       f instanceof HTMLElement && (f.textContent = a.userLabel);
-    }), r("[data-hub-conference-change-user-title]", a.changeUserNameTitle), C2 instanceof HTMLElement && (C2.textContent = a.openAnotherUser, C2.title = a.openAnotherUserTitle), v instanceof HTMLElement && (v.textContent = a.done), $2 instanceof HTMLElement && ($2.textContent = a.userNameSavedNote), N instanceof HTMLInputElement && (N.placeholder = a.userNamePlaceholder), W2 instanceof HTMLInputElement && (W2.placeholder = a.customTitlePlaceholder), ee2 instanceof HTMLElement && ee2.setAttribute("aria-label", a.closeAria), w instanceof HTMLElement && w.setAttribute("aria-label", a.closeAria), Ae(), oe2();
+    }), r("[data-hub-conference-change-user-title]", a.changeUserNameTitle), C instanceof HTMLElement && (C.textContent = a.openAnotherUser, C.title = a.openAnotherUserTitle), v instanceof HTMLElement && (v.textContent = a.done), $2 instanceof HTMLElement && ($2.textContent = a.userNameSavedNote), N2 instanceof HTMLInputElement && (N2.placeholder = a.userNamePlaceholder), W2 instanceof HTMLInputElement && (W2.placeholder = a.customTitlePlaceholder), ee2 instanceof HTMLElement && ee2.setAttribute("aria-label", a.closeAria), w2 instanceof HTMLElement && w2.setAttribute("aria-label", a.closeAria), Ae(), oe2();
   }
   function ke() {
   }
@@ -2309,19 +2311,19 @@ function ut2(e) {
   function oe2() {
     const r = fe2();
     if (!(r instanceof HTMLElement)) return;
-    const f = String(_2().userName || "").trim() || "\u2014";
+    const f = String(_().userName || "").trim() || "\u2014";
     r.textContent = f, r.title = a.changeUserNameTitle, r.setAttribute("aria-label", a.changeUserName);
   }
   function Me2() {
     const r = document.createElement("button");
     r.type = "button", r.className = `${s(t, "secondary")} ${s(t, "user-name-btn")}`, r.dataset.hubConferenceUserNameBtn = "";
-    const f = String(_2().userName || "").trim() || "\u2014";
+    const f = String(_().userName || "").trim() || "\u2014";
     return r.textContent = f, r.title = a.changeUserNameTitle, r.setAttribute("aria-label", a.changeUserName), r;
   }
   function he2(r = "") {
     const f = document.createElement("div");
     f.className = `${s(t, "topic-row")} ${s(t, "topic-row-self")}`;
-    const h = String(_2().topic || "").trim(), m = document.createElement("input");
+    const h = String(_().topic || "").trim(), m = document.createElement("input");
     m.type = "checkbox", m.dataset.hubConferenceTopic = "1", m.value = h, m.checked = true, f.appendChild(m), f.appendChild(Me2());
     const L = ge2(r);
     if (L) {
@@ -2339,11 +2341,11 @@ function ut2(e) {
     }
     $2.hidden = false, $2.textContent = h, $2.classList.toggle(s(t, "status-error"), f);
   }
-  async function me(r, f = {}) {
+  async function me2(r, f = {}) {
     const h = String(r || "").trim();
     if (!h) return false;
-    const m = _2(), L = String(m.topic || "").trim(), x2 = String(m.userName || "").trim();
-    return f.excludeSelf !== false && (h === L || h === x2) || !m.hubEndpoint ? false : (await ps(
+    const m = _(), L = String(m.topic || "").trim(), x2 = String(m.userName || "").trim();
+    return f.excludeSelf !== false && (h === L || h === x2) || !m.hubEndpoint ? false : (await As(
       m.hubEndpoint,
       m.accessToken
     )).some((R2) => String((R2 == null ? void 0 : R2.topic) || "").trim() === h);
@@ -2353,29 +2355,29 @@ function ut2(e) {
     if (f === null) return;
     const h = String(f).trim();
     if (!h) return;
-    if (await me(h, { excludeSelf: false })) {
+    if (await me2(h, { excludeSelf: false })) {
       X2(a.userNameAlreadyExists, { error: true });
       return;
     }
     const m = new URL(window.location.href);
     m.searchParams.set("userName", h), m.searchParams.set("topic", h), m.searchParams.delete("freshUser"), window.open(m.href, "_blank", "noopener,noreferrer"), J2(), V2();
   }
-  function qe() {
-    E2 instanceof HTMLElement && (N instanceof HTMLInputElement && (N.value = String(_2().userName || "").trim()), X2("", {}), E2.hidden = false, N instanceof HTMLInputElement && (N.focus(), N.select()));
+  function qe2() {
+    E2 instanceof HTMLElement && (N2 instanceof HTMLInputElement && (N2.value = String(_().userName || "").trim()), X2("", {}), E2.hidden = false, N2 instanceof HTMLInputElement && (N2.focus(), N2.select()));
   }
   function J2() {
     E2 instanceof HTMLElement && (E2.hidden = true);
   }
   async function be2() {
-    if (!(N instanceof HTMLInputElement)) return;
-    const r = N.value.trim();
+    if (!(N2 instanceof HTMLInputElement)) return;
+    const r = N2.value.trim();
     if (!r) return;
-    const f = _2(), h = String(f.userName || "").trim();
+    const f = _(), h = String(f.userName || "").trim();
     if (r === h) {
       J2();
       return;
     }
-    if (await me(r, { excludeSelf: true })) {
+    if (await me2(r, { excludeSelf: true })) {
       X2(a.userNameAlreadyExists, { error: true });
       return;
     }
@@ -2408,7 +2410,7 @@ function ut2(e) {
   function pe2(r) {
     g = r, o && o(r);
   }
-  function _2() {
+  function _() {
     const r = n() || {};
     return {
       hubEndpoint: String(r.hubEndpoint ?? "").trim(),
@@ -2420,12 +2422,12 @@ function ut2(e) {
     };
   }
   function je2() {
-    const r = String((A2 == null ? void 0 : A2.value) || "").trim();
+    const r = String((A == null ? void 0 : A.value) || "").trim();
     return r === "other" ? String((W2 == null ? void 0 : W2.value) || "").trim() : r;
   }
-  function Pe2() {
-    return q ? Array.from(
-      q.querySelectorAll(
+  function Pe() {
+    return q2 ? Array.from(
+      q2.querySelectorAll(
         'input[type="checkbox"][data-hub-conference-topic]:checked'
       )
     ).map((r) => String(r.value || "").trim()).filter(Boolean) : [];
@@ -2444,11 +2446,11 @@ function ut2(e) {
       return f;
     }
   }
-  function ye2(r) {
-    if (!q)
+  function ye(r) {
+    if (!q2)
       return;
-    q.replaceChildren();
-    const f = String(_2().topic || "").trim();
+    q2.replaceChildren();
+    const f = String(_().topic || "").trim();
     let h = false, m = 0;
     const L = Array.isArray(r) ? r : [];
     for (const x2 of L) {
@@ -2456,62 +2458,62 @@ function ut2(e) {
       if (!B2) continue;
       const R2 = typeof x2 == "string" ? "" : String((x2 == null ? void 0 : x2.timezone) ?? "").trim();
       if (f && B2 === f) {
-        q.appendChild(he2(R2)), h = true, m += 1;
+        q2.appendChild(he2(R2)), h = true, m += 1;
         continue;
       }
       const O2 = document.createElement("label");
       O2.className = s(t, "topic-row");
       const G2 = document.createElement("input");
       G2.type = "checkbox", G2.dataset.hubConferenceTopic = "1", G2.value = B2, G2.checked = true;
-      const Y2 = document.createElement("span");
-      Y2.className = s(t, "topic-label"), Y2.textContent = B2, O2.appendChild(G2), O2.appendChild(Y2);
+      const Y = document.createElement("span");
+      Y.className = s(t, "topic-label"), Y.textContent = B2, O2.appendChild(G2), O2.appendChild(Y);
       const ve = ge2(R2);
       if (ve) {
         const se2 = document.createElement("span");
         se2.className = s(t, "topic-timezone"), se2.textContent = ve, O2.appendChild(se2);
       }
-      q.appendChild(O2), m += 1;
+      q2.appendChild(O2), m += 1;
     }
-    if (f && !h && (q.insertBefore(
+    if (f && !h && (q2.insertBefore(
       he2(""),
-      q.firstChild
+      q2.firstChild
     ), m += 1), !m) {
       const x2 = document.createElement("p");
-      x2.className = s(t, "muted"), x2.textContent = a.noUsers, q.appendChild(x2);
+      x2.className = s(t, "muted"), x2.textContent = a.noUsers, q2.appendChild(x2);
     }
     oe2();
   }
-  function Se(r, f) {
-    if (!T || !k2) return;
+  function Se2(r, f) {
+    if (!T2 || !k2) return;
     const h = (Array.isArray(r) ? r : []).filter(
-      (B2) => B2 && typeof B2 == "object" && !Ke2(
+      (B2) => B2 && typeof B2 == "object" && !Ke(
         f,
         /** @type {Record<string, unknown>} */
         B2
       )
-    ), m = String(T.value || "");
-    if (T.replaceChildren(), !h.length) {
-      T.replaceChildren(), T.disabled = true, k2.disabled = true, H2 instanceof HTMLElement && (H2.hidden = true), ue2(false);
+    ), m = String(T2.value || "");
+    if (T2.replaceChildren(), !h.length) {
+      T2.replaceChildren(), T2.disabled = true, k2.disabled = true, H2 instanceof HTMLElement && (H2.hidden = true), ue2(false);
       return;
     }
     H2 instanceof HTMLElement && (H2.hidden = false);
     const L = document.createElement("option");
-    L.value = "", L.textContent = a.selectConference, T.appendChild(L);
+    L.value = "", L.textContent = a.selectConference, T2.appendChild(L);
     const x2 = [];
     for (const B2 of h) {
       const R2 = (
         /** @type {Record<string, unknown>} */
         B2
-      ), O2 = Z(R2);
+      ), O2 = J(R2);
       if (!O2) continue;
       x2.push(O2);
-      const G2 = String(R2.title || "").trim() || a.untitled, Y2 = document.createElement("option");
-      Y2.value = O2, Y2.textContent = `${G2} \u2014 ${O2}`, T.appendChild(Y2);
+      const G2 = String(R2.title || "").trim() || a.untitled, Y = document.createElement("option");
+      Y.value = O2, Y.textContent = `${G2} \u2014 ${O2}`, T2.appendChild(Y);
     }
-    T.disabled = false, m && x2.includes(m) ? T.value = m : x2.length && (T.value = x2[0]), k2.disabled = !String(T.value || "").trim(), ue2(true);
+    T2.disabled = false, m && x2.includes(m) ? T2.value = m : x2.length && (T2.value = x2[0]), k2.disabled = !String(T2.value || "").trim(), ue2(true);
   }
-  function ce2(r) {
-    if (I2 && (I2.hidden = !!r), U2 && (U2.hidden = !r), r && le2) {
+  function ce(r) {
+    if (I && (I.hidden = !!r), U2 && (U2.hidden = !r), r && le2) {
       const f = r.places.length ? `<div class="${s(t, "places")}">${r.places.map((h) => {
         const m = [s(t, "place")];
         h.isSelf && m.push(s(t, "place-self")), h.isLeading && m.push(s(t, "place-leading")), h.isFollowing && m.push(s(t, "place-following"));
@@ -2533,23 +2535,23 @@ function ut2(e) {
     }
   }
   async function te2() {
-    const r = _2();
+    const r = _();
     if (!r.hubEndpoint || !r.connected)
-      return ye2([]), Se([], r.topic), ce2(null), pe2(null), null;
+      return ye([]), Se2([], r.topic), ce(null), pe2(null), null;
     const [f, h] = await Promise.all([
-      ps(r.hubEndpoint, r.accessToken),
-      at(r.hubEndpoint, r.accessToken)
-    ]), m = ct(
+      As(r.hubEndpoint, r.accessToken),
+      ft(r.hubEndpoint, r.accessToken)
+    ]), m = lt(
       r.topic,
       r.subscriberName,
       h
-    ), L = Kt(r, m);
-    return m || (ye2(f), Se(h, r.topic)), ce2(L), pe2(L), L;
+    ), L = Jt(r, m);
+    return m || (ye(f), Se2(h, r.topic)), ce(L), pe2(L), L;
   }
   async function Ie() {
     if (y)
       return;
-    const r = _2(), f = je2(), h = Pe2();
+    const r = _(), f = je2(), h = Pe();
     if (!r.connected) {
       j2("error", a.connectHubFirst);
       return;
@@ -2568,7 +2570,7 @@ function ut2(e) {
     }
     y = true, F2 && (F2.disabled = true, F2.textContent = a.creating), j2("", "");
     try {
-      await Ss(
+      await Es(
         r.hubEndpoint,
         r.topic,
         f,
@@ -2587,7 +2589,7 @@ function ut2(e) {
   }
   async function Fe2() {
     if (y) return;
-    const r = _2(), f = String((T == null ? void 0 : T.value) || "").trim();
+    const r = _(), f = String((T2 == null ? void 0 : T2.value) || "").trim();
     if (!r.connected) {
       j2("error", a.connectHubFirst);
       return;
@@ -2602,7 +2604,7 @@ function ut2(e) {
     }
     y = true, k2 && (k2.disabled = true, k2.textContent = a.joining), j2("", "");
     try {
-      await _s(
+      await Ts(
         r.hubEndpoint,
         f,
         r.topic,
@@ -2615,7 +2617,7 @@ function ut2(e) {
         h instanceof Error ? h.message : a.failedJoin
       );
     } finally {
-      y = false, k2 && (k2.textContent = a.joinConference, k2.disabled = !String((T == null ? void 0 : T.value) || "").trim());
+      y = false, k2 && (k2.textContent = a.joinConference, k2.disabled = !String((T2 == null ? void 0 : T2.value) || "").trim());
     }
   }
   function Be2() {
@@ -2635,7 +2637,7 @@ function ut2(e) {
     });
   }
   function _e(r) {
-    j2("", ""), A2 && (A2.value = "Anatomy class"), W2 && (W2.value = ""), re2 && (re2.hidden = true), J2(), $2 instanceof HTMLElement && ($2.hidden = true), oe2(), d = r instanceof HTMLElement ? r : null, i.hidden = false, ie(d), b instanceof HTMLElement && b.focus({ preventScroll: true }), te2().then(() => ie(d)).catch(() => {
+    j2("", ""), A && (A.value = "Anatomy class"), W2 && (W2.value = ""), re2 && (re2.hidden = true), J2(), $2 instanceof HTMLElement && ($2.hidden = true), oe2(), d = r instanceof HTMLElement ? r : null, i.hidden = false, ie(d), b instanceof HTMLElement && b.focus({ preventScroll: true }), te2().then(() => ie(d)).catch(() => {
     });
   }
   function V2() {
@@ -2645,12 +2647,12 @@ function ut2(e) {
     V2(), i.remove();
   }
   function De2(r) {
-    a = Q2(r), de5(), g && ce2(g);
+    a = Q(r), de5(), g && ce(g);
   }
-  return A2 == null || A2.addEventListener("change", () => {
-    re2 && (re2.hidden = String(A2.value || "") !== "other");
-  }), T == null || T.addEventListener("change", () => {
-    k2 && (k2.disabled = !String(T.value || "").trim() || y);
+  return A == null || A.addEventListener("change", () => {
+    re2 && (re2.hidden = String(A.value || "") !== "other");
+  }), T2 == null || T2.addEventListener("change", () => {
+    k2 && (k2.disabled = !String(T2.value || "").trim() || y);
   }), F2 == null || F2.addEventListener("click", () => {
     Ie().catch(() => {
     });
@@ -2659,18 +2661,18 @@ function ut2(e) {
     });
   }), ee2 == null || ee2.addEventListener("click", (r) => {
     r.stopPropagation(), V2();
-  }), q == null || q.addEventListener("click", (r) => {
+  }), q2 == null || q2.addEventListener("click", (r) => {
     const f = r.target;
     if (!(f instanceof Element)) return;
     const h = f.closest("[data-hub-conference-user-name-btn]");
-    !(h instanceof HTMLElement) || !q.contains(h) || (r.stopPropagation(), qe());
+    !(h instanceof HTMLElement) || !q2.contains(h) || (r.stopPropagation(), qe2());
   }), v == null || v.addEventListener("click", (r) => {
     r.stopPropagation(), be2();
-  }), w == null || w.addEventListener("click", (r) => {
+  }), w2 == null || w2.addEventListener("click", (r) => {
     r.stopPropagation(), J2();
-  }), C2 == null || C2.addEventListener("click", (r) => {
+  }), C == null || C.addEventListener("click", (r) => {
     r.stopPropagation(), Ue();
-  }), N == null || N.addEventListener("keydown", (r) => {
+  }), N2 == null || N2.addEventListener("keydown", (r) => {
     r.key === "Enter" ? (r.preventDefault(), be2()) : r.key === "Escape" && (r.preventDefault(), J2());
   }), E2 == null || E2.addEventListener("click", (r) => {
     r.target === E2 && J2();
@@ -2737,13 +2739,13 @@ function Xe(e) {
 function M2(e, n) {
   return `${e}-${n}`;
 }
-function Qe2(e = {}) {
+function Qe(e = {}) {
   const n = typeof e.onDecision == "function" ? e.onDecision : null, o = String(
     e.classPrefix || "hub-conference-invite"
   ).trim(), l = e.root || (typeof document < "u" ? document.body : null);
   if (!l)
     throw new Error("createHubConferenceInviteDialog requires a DOM root");
-  let t = Q2(e.strings), u = null, c = false;
+  let t = Q(e.strings), u = null, c = false;
   const a = document.createElement("div");
   a.className = M2(o, "overlay"), a.hidden = true, a.innerHTML = `
     <div class="${M2(o, "dialog")}" role="dialog" aria-modal="true" aria-labelledby="${M2(o, "title")}" tabindex="-1">
@@ -2762,26 +2764,26 @@ function Qe2(e = {}) {
       </div>
     </div>
   `, l.appendChild(a);
-  const g = a.querySelector(`.${M2(o, "dialog")}`), y = a.querySelector("[data-hub-invite-title]"), d = a.querySelector("[data-hub-invite-lead]"), i = a.querySelector("[data-hub-invite-status]"), b = a.querySelector("[data-hub-invite-follow]"), p = a.querySelector("[data-hub-invite-join]"), C2 = a.querySelector("[data-hub-invite-decline]"), E2 = a.querySelector("[data-hub-invite-close]");
+  const g = a.querySelector(`.${M2(o, "dialog")}`), y = a.querySelector("[data-hub-invite-title]"), d = a.querySelector("[data-hub-invite-lead]"), i = a.querySelector("[data-hub-invite-status]"), b = a.querySelector("[data-hub-invite-follow]"), p = a.querySelector("[data-hub-invite-join]"), C = a.querySelector("[data-hub-invite-decline]"), E2 = a.querySelector("[data-hub-invite-close]");
   function v() {
-    y && (y.textContent = t.inviteTitle), p && (p.textContent = t.joinNoFollow), C2 && (C2.textContent = t.doNotJoin), E2 instanceof HTMLElement && E2.setAttribute("aria-label", t.closeAria), b && u ? b.textContent = ae(
+    y && (y.textContent = t.inviteTitle), p && (p.textContent = t.joinNoFollow), C && (C.textContent = t.doNotJoin), E2 instanceof HTMLElement && E2.setAttribute("aria-label", t.closeAria), b && u ? b.textContent = ae2(
       t.joinAndFollowHost,
       { host: u.hostLabel || t.hostFallback }
     ) : b && (b.textContent = t.joinAndFollow);
   }
   v();
-  function w(S, U2) {
+  function w2(S, U2) {
     if (!(i instanceof HTMLElement)) return;
     const H2 = String(U2 || "").trim();
     i.hidden = !H2, i.textContent = H2, i.classList.toggle(M2(o, "status-error"), S === "error");
   }
-  function N(S) {
+  function N2(S) {
     c = S;
-    for (const U2 of [b, p, C2])
+    for (const U2 of [b, p, C])
       U2 instanceof HTMLButtonElement && (U2.disabled = S);
   }
   function $2() {
-    a.hidden = true, u = null, w("", ""), N(false);
+    a.hidden = true, u = null, w2("", ""), N2(false);
   }
   function D2(S) {
     const U2 = String(
@@ -2793,35 +2795,35 @@ function Qe2(e = {}) {
       hostTopic: String((S == null ? void 0 : S.hostTopic) || "").trim(),
       hostUserName: String((S == null ? void 0 : S.hostUserName) || "").trim(),
       hostLabel: U2
-    }, d instanceof HTMLElement && (d.textContent = H2 ? ae(t.inviteLeadWithTitle, {
+    }, d instanceof HTMLElement && (d.textContent = H2 ? ae2(t.inviteLeadWithTitle, {
       title: H2,
       host: U2
-    }) : ae(t.inviteLeadNoTitle, {
+    }) : ae2(t.inviteLeadNoTitle, {
       host: U2
-    })), b instanceof HTMLElement && (b.textContent = ae(
+    })), b instanceof HTMLElement && (b.textContent = ae2(
       t.joinAndFollowHost,
       { host: U2 }
-    )), w("", ""), a.hidden = false, g instanceof HTMLElement && g.focus({ preventScroll: true });
+    )), w2("", ""), a.hidden = false, g instanceof HTMLElement && g.focus({ preventScroll: true });
   }
-  async function I2(S) {
+  async function I(S) {
     if (c || !u) return;
     const U2 = u;
-    N(true);
+    N2(true);
     try {
       n && await n(S, U2), $2();
     } catch (H2) {
-      w(
+      w2(
         "error",
         H2 instanceof Error ? H2.message : t.failedUpdate
-      ), N(false);
+      ), N2(false);
     }
   }
   return b == null || b.addEventListener("click", () => {
-    I2("join-follow");
+    I("join-follow");
   }), p == null || p.addEventListener("click", () => {
-    I2("join");
-  }), C2 == null || C2.addEventListener("click", () => {
-    I2("decline");
+    I("join");
+  }), C == null || C.addEventListener("click", () => {
+    I("decline");
   }), a.querySelectorAll("[data-hub-invite-close]").forEach((S) => {
     S.addEventListener("click", () => $2());
   }), a.addEventListener("click", (S) => {
@@ -2833,7 +2835,7 @@ function Qe2(e = {}) {
      * @param {Partial<import('./conferenceStrings.js').CastConferenceStrings> | null | undefined} next
      */
     setStrings(S) {
-      t = Q2(S), v(), u && !a.hidden && D2(u);
+      t = Q(S), v(), u && !a.hidden && D2(u);
     },
     destroy() {
       $2(), a.remove();
@@ -2848,7 +2850,7 @@ function Qe2(e = {}) {
   };
 }
 function ft2(e) {
-  const n = typeof (e == null ? void 0 : e.getSession) == "function" ? e.getSession : () => ({}), o = typeof (e == null ? void 0 : e.shouldShow) == "function" ? e.shouldShow : () => true, l = typeof (e == null ? void 0 : e.onConferenceChange) == "function" ? e.onConferenceChange : null, t = typeof (e == null ? void 0 : e.onFollowChange) == "function" ? e.onFollowChange : null, u = typeof (e == null ? void 0 : e.onLeadChange) == "function" ? e.onLeadChange : null, c = (e == null ? void 0 : e.dialog) || Qe2({
+  const n = typeof (e == null ? void 0 : e.getSession) == "function" ? e.getSession : () => ({}), o = typeof (e == null ? void 0 : e.shouldShow) == "function" ? e.shouldShow : () => true, l = typeof (e == null ? void 0 : e.onConferenceChange) == "function" ? e.onConferenceChange : null, t = typeof (e == null ? void 0 : e.onFollowChange) == "function" ? e.onFollowChange : null, u = typeof (e == null ? void 0 : e.onLeadChange) == "function" ? e.onLeadChange : null, c = (e == null ? void 0 : e.dialog) || Qe({
     root: e == null ? void 0 : e.root,
     classPrefix: e == null ? void 0 : e.classPrefix,
     strings: e == null ? void 0 : e.strings,
@@ -2857,7 +2859,7 @@ function ft2(e) {
     }
   });
   async function a() {
-    const d = n(), i = await As(
+    const d = n(), i = await Rs(
       d.hubEndpoint || "",
       d.topic || "",
       d.subscriberName || "",
@@ -2874,7 +2876,7 @@ function ft2(e) {
       const v = String(b.topic || "").trim();
       if (v)
         try {
-          await Cs(
+          await Us(
             b.hubEndpoint || "",
             p,
             v,
@@ -2885,13 +2887,13 @@ function ft2(e) {
       t == null || t(false), l == null || l(null);
       return;
     }
-    const C2 = String(b.topic || "").trim();
-    if (!C2)
+    const C = String(b.topic || "").trim();
+    if (!C)
       throw new Error("Hub topic is required to join a conference.");
-    await _s(
+    await Ts(
       b.hubEndpoint || "",
       p,
-      C2,
+      C,
       b.userName || b.subscriberName || "",
       b.accessToken || ""
     );
@@ -2912,13 +2914,13 @@ function ft2(e) {
       const E2 = (
         /** @type {{ context?: Record<string, unknown> }} */
         d.event || {}
-      ), v = E2.context && typeof E2.context == "object" ? E2.context : {}, w = String(v.leaveTopic || "").trim();
-      return !w || w === p ? (c.close(), t == null || t(false), l == null || l(null)) : a(), true;
+      ), v = E2.context && typeof E2.context == "object" ? E2.context : {}, w2 = String(v.leaveTopic || "").trim();
+      return !w2 || w2 === p ? (c.close(), t == null || t(false), l == null || l(null)) : a(), true;
     }
     if (p && i.hostTopic && (p === i.hostTopic || p.toLowerCase() === i.hostTopic.toLowerCase()))
       return t == null || t(false), a(), true;
-    const C2 = String(i.joinedTopic || "").trim();
-    return p && C2 && (p === C2 || p.toLowerCase() === C2.toLowerCase()) ? (t == null || t(true, i), a(), true) : o() ? (c.open(i), a(), true) : (a(), true);
+    const C = String(i.joinedTopic || "").trim();
+    return p && C && (p === C || p.toLowerCase() === C.toLowerCase()) ? (t == null || t(true, i), a(), true) : o() ? (c.open(i), a(), true) : (a(), true);
   }
   return {
     handleHubMessage: y,
@@ -2939,7 +2941,7 @@ function ft2(e) {
 function P2(e, n) {
   return `${e}-${n}`;
 }
-function $e2(e) {
+function $e(e) {
   var l;
   if (!((l = e == null ? void 0 : e.places) != null && l.length)) return null;
   const n = e.places.find((t) => t && t.isLeading);
@@ -2949,10 +2951,10 @@ function $e2(e) {
     (t) => t && (t.placeId === o || t.placeId.toLowerCase() === o.toLowerCase())
   ) || null;
 }
-function et2(e, n = true) {
+function et(e, n = true) {
   return e != null && e.isFollowing ? n ? "Following" : "Skipping" : String((e == null ? void 0 : e.statusLabel) || "").trim();
 }
-function Ne(e, n, o = "short", l = true, t = "") {
+function Ne2(e, n, o = "short", l = true, t = "") {
   if ((n === "leading" || n === "following" ? n : e != null && e.isLeading ? "leading" : "following") === "leading")
     return o === "full" ? "You \xB7 leading" : "Leading";
   const c = String(t || "").trim();
@@ -2968,8 +2970,8 @@ function Ne(e, n, o = "short", l = true, t = "") {
 function tt2(e, n, o = true) {
   if (!e) return "";
   if (e.isSelf) {
-    const l = $e2(n);
-    return Ne(
+    const l = $e(n);
+    return Ne2(
       e,
       n == null ? void 0 : n.selfRole,
       "short",
@@ -2977,7 +2979,7 @@ function tt2(e, n, o = true) {
       l && !l.isSelf ? l.label : ""
     );
   }
-  return et2(e, o);
+  return et(e, o);
 }
 function nt2(e, n) {
   e.classList.remove(n, `${n}-leading`);
@@ -3012,10 +3014,10 @@ function ht2(e) {
     nt2(o, u), l && (l.replaceChildren(), l.hidden = true), z();
     return;
   }
-  const d = n.places.find((w) => w && w.isSelf) || null, i = $e2(n), b = n.selfRole === "leading" || !!(d != null && d.isLeading), p = i && !i.isSelf ? String(i.label || "").trim() : "";
+  const d = n.places.find((w2) => w2 && w2.isSelf) || null, i = $e(n), b = n.selfRole === "leading" || !!(d != null && d.isLeading), p = i && !i.isSelf ? String(i.label || "").trim() : "";
   o.classList.add(u), o.classList.toggle(`${u}-leading`, b);
-  let C2 = o.querySelector("[data-hub-conference-role]");
-  if (C2 instanceof HTMLElement || (C2 = document.createElement("span"), C2.dataset.hubConferenceRole = "1", o.append(C2)), C2.className = g, C2.hidden = false, C2.textContent = Ne(
+  let C = o.querySelector("[data-hub-conference-role]");
+  if (C instanceof HTMLElement || (C = document.createElement("span"), C.dataset.hubConferenceRole = "1", o.append(C)), C.className = g, C.hidden = false, C.textContent = Ne2(
     d,
     n.selfRole,
     c,
@@ -3023,19 +3025,19 @@ function ht2(e) {
     p
   ), !l)
     return;
-  if (l.replaceChildren(), !n.places.filter((w) => w && !w.isSelf).length) {
+  if (l.replaceChildren(), !n.places.filter((w2) => w2 && !w2.isSelf).length) {
     l.hidden = true;
     return;
   }
   l.hidden = false, He2(l, n, t, a, false);
 }
-var K = null;
+var K2 = null;
 function z() {
-  K && (K.cleanup(), K = null);
+  K2 && (K2.cleanup(), K2 = null);
 }
 function rt2(e = {}) {
   var b;
-  const n = Q2(e.strings), o = e.view ?? null, l = !!e.followHost, t = !!e.connected, u = !!((b = o == null ? void 0 : o.places) != null && b.length), c = (o == null ? void 0 : o.selfRole) === "leading", g = !!(o != null && o.isConferenceOwner) ? n.endConference : n.leaveConference, y = u && !c && l, d = u && !c && !l, i = t ? n.conferencing : n.subscribeHubFirst;
+  const n = Q(e.strings), o = e.view ?? null, l = !!e.followHost, t = !!e.connected, u = !!((b = o == null ? void 0 : o.places) != null && b.length), c = (o == null ? void 0 : o.selfRole) === "leading", g = !!(o != null && o.isConferenceOwner) ? n.endConference : n.leaveConference, y = u && !c && l, d = u && !c && !l, i = t ? n.conferencing : n.subscribeHubFirst;
   return {
     active: u,
     start: {
@@ -3074,7 +3076,7 @@ function rt2(e = {}) {
     }
   };
 }
-function ne2(e, n) {
+function ne(e, n) {
   e instanceof HTMLElement && (typeof n.hidden == "boolean" && (e.hidden = n.hidden), typeof n.disabled == "boolean" && "disabled" in e && (e.disabled = n.disabled, n.disabled || e.removeAttribute("disabled")), typeof n.label == "string" && !e.querySelector("svg") && (e.textContent = n.label), typeof n.title == "string" && (e.title = n.title), typeof n.ariaLabel == "string" && e.setAttribute("aria-label", n.ariaLabel));
 }
 function pt(e = {}) {
@@ -3084,7 +3086,7 @@ function pt(e = {}) {
     connected: e.connected,
     strings: e.strings
   });
-  return ne2(e.startBtn, n.start), ne2(e.endBtn, n.leave), ne2(e.stopFollowBtn, n.stopFollowing), ne2(e.resumeFollowBtn, n.resumeFollowing), ne2(e.takeOverBtn, n.takeOver), n;
+  return ne(e.startBtn, n.start), ne(e.endBtn, n.leave), ne(e.stopFollowBtn, n.stopFollowing), ne(e.resumeFollowBtn, n.resumeFollowing), ne(e.takeOverBtn, n.takeOver), n;
 }
 function yt(e, n = {}) {
   var g;
@@ -3496,7 +3498,7 @@ var fr2 = {
   stopFollowing: "Arr\xEAter de suivre",
   resumeFollowing: "Reprendre le suivi"
 };
-var es2 = {
+var es = {
   dialogTitle: "Conferencia",
   close: "Cerrar",
   closeAria: "Cerrar",
@@ -4263,7 +4265,7 @@ var lt2 = {
   stopFollowing: "Nustoti sekti",
   resumeFollowing: "T\u0119sti sekim\u0105"
 };
-var ro2 = {
+var ro = {
   dialogTitle: "Conferin\u021B\u0103",
   close: "\xCEnchide",
   closeAria: "\xCEnchide",
@@ -4322,7 +4324,7 @@ var ro2 = {
   stopFollowing: "Opre\u0219te urm\u0103rirea",
   resumeFollowing: "Reia urm\u0103rirea"
 };
-var no2 = {
+var no = {
   dialogTitle: "Konferanse",
   close: "Lukk",
   closeAria: "Lukk",
@@ -4444,7 +4446,7 @@ var CONFERENCE_BY_LOCALE = {
   en: en2,
   ar: ar2,
   fr: fr2,
-  es: es2,
+  es,
   ca,
   de: de2,
   it: it2,
@@ -4458,8 +4460,8 @@ var CONFERENCE_BY_LOCALE = {
   lv,
   hu,
   lt: lt2,
-  ro: ro2,
-  no: no2
+  ro,
+  no
 };
 function conferenceStringsFor(locale) {
   const code = locale || resolveStoredLocale();
@@ -4506,7 +4508,7 @@ var fr3 = {
   sessionInfo: "Info session",
   language: "Langue"
 };
-var es3 = {
+var es2 = {
   reportingLabel: "Informes:",
   worklist: "Worklist",
   worklistTitle: "Abrir Worklist",
@@ -4675,7 +4677,7 @@ var lt3 = {
   sessionInfo: "Sesijos info",
   language: "Kalba"
 };
-var ro3 = {
+var ro2 = {
   reportingLabel: "Raportare:",
   worklist: "Worklist",
   worklistTitle: "Deschide Worklist",
@@ -4718,7 +4720,7 @@ var HEADER_BY_LOCALE = {
   en: en3,
   ar: ar3,
   fr: fr3,
-  es: es3,
+  es: es2,
   ca: ca2,
   de: de3,
   it: it3,
@@ -4732,7 +4734,7 @@ var HEADER_BY_LOCALE = {
   lv: lv2,
   hu: hu2,
   lt: lt3,
-  ro: ro3,
+  ro: ro2,
   no: noNb
 };
 function headerChromeFor(locale) {
@@ -4868,7 +4870,7 @@ var fr4 = {
   notConnectedToHub: "Non connect\xE9 au hub Hub",
   worklistNoOpenStudy: "La liste de travail a r\xE9pondu sans \xE9tude ouverte"
 };
-var es4 = {
+var es3 = {
   viewers: "Visores:",
   worklist: "Worklist",
   snapshots: "Capturas",
@@ -5323,7 +5325,7 @@ var lt4 = {
   notConnectedToHub: "N\u0117ra ry\u0161io su Slicer hub",
   worklistNoOpenStudy: "Darb\u0173 s\u0105ra\u0161as atsak\u0117 be atviro tyrimo"
 };
-var ro4 = {
+var ro3 = {
   viewers: "Vizualizatoare:",
   worklist: "Worklist",
   snapshots: "Capturi",
@@ -5432,7 +5434,7 @@ var REPORTING_BY_LOCALE = {
   en: en4,
   ar: ar4,
   fr: fr4,
-  es: es4,
+  es: es3,
   ca: ca3,
   de: de4,
   it: it4,
@@ -5446,7 +5448,7 @@ var REPORTING_BY_LOCALE = {
   lv: lv3,
   hu: hu3,
   lt: lt4,
-  ro: ro4,
+  ro: ro3,
   no: noRp
 };
 function reportingChromeFor(locale) {
@@ -5746,7 +5748,7 @@ async function translateViaHub(texts, target, hubOrigin, accessToken) {
   if (!res.ok) return texts.map(() => null);
   const data = await res.json();
   const list = Array.isArray(data.translations) ? data.translations : [];
-  return texts.map((_2, i) => {
+  return texts.map((_, i) => {
     const t = list[i];
     return typeof t === "string" && t.trim() ? t.trim() : null;
   });
@@ -5821,15 +5823,15 @@ var LOG_PREFIX = "[@slicer-hub/ihe-aira]";
 var PRODUCT_NAME = "AIRA";
 var REPORTING_ACTOR = "AIRA_CLIENT";
 var SUBSCRIBE_EVENTS = [
-  xi,
-  Fi,
+  Gi,
+  Xi,
   k("STATUS"),
-  Ki,
-  Be,
-  Vi,
-  zi,
-  Zi,
-  Bi
+  is,
+  Ve,
+  $i,
+  Ji,
+  rs,
+  zi
 ];
 var THEME_STORAGE_KEY = "pw46.aira.theme";
 var THEME_SLICERLIVE = "slicerlive";
@@ -7815,16 +7817,16 @@ function visibilityFromSceneDoc(doc) {
       segmentVisible[lv4] = s2.visible !== false;
       const fromField = Number(s2.opacity);
       const fromColor = Number(s2.color?.[3]);
-      const so2 = Number.isFinite(fromField) ? fromField : Number.isFinite(fromColor) ? fromColor : 1;
-      segmentOpacity[lv4] = Math.max(0, Math.min(1, so2));
+      const so = Number.isFinite(fromField) ? fromField : Number.isFinite(fromColor) ? fromColor : 1;
+      segmentOpacity[lv4] = Math.max(0, Math.min(1, so));
     }
   }
   const volId = primaryVolNodeId(doc);
   const volNode = doc?.nodes?.[volId];
   const vo = Number(volNode?.opacity);
   if (Number.isFinite(vo)) volumeOpacity = Math.max(0, Math.min(1, vo));
-  const vs = Number(volNode?.shift);
-  if (Number.isFinite(vs)) volumeShift = vs;
+  const vs2 = Number(volNode?.shift);
+  if (Number.isFinite(vs2)) volumeShift = vs2;
   const vr2 = Number(volNode?.shiftRange);
   if (Number.isFinite(vr2) && vr2 > 0) {
     volumeShiftRange = Math.max(vr2, Math.abs(volumeShift), 200);
@@ -7941,9 +7943,9 @@ var DCMJS_MIRRORS = [
   "https://unpkg.com/dcmjs@0.41.0/build/dcmjs.min.js"
 ];
 function loadDcmjs() {
-  const w = globalThis;
-  if (w.dcmjs) return Promise.resolve(w.dcmjs);
-  if (!w.document) {
+  const w2 = globalThis;
+  if (w2.dcmjs) return Promise.resolve(w2.dcmjs);
+  if (!w2.document) {
     return Promise.reject(new Error("dcmjs requires a browser document"));
   }
   if (!dcmjsPromise) {
@@ -7954,14 +7956,14 @@ function loadDcmjs() {
           reject(new Error("dcmjs: all CDN mirrors failed"));
           return;
         }
-        const s2 = w.document.createElement("script");
+        const s2 = w2.document.createElement("script");
         s2.src = DCMJS_MIRRORS[i++];
-        s2.onload = () => w.dcmjs ? resolve(w.dcmjs) : tryNext();
+        s2.onload = () => w2.dcmjs ? resolve(w2.dcmjs) : tryNext();
         s2.onerror = () => {
           s2.remove();
           tryNext();
         };
-        w.document.head.appendChild(s2);
+        w2.document.head.appendChild(s2);
       };
       tryNext();
     });
@@ -7977,10 +7979,10 @@ function codeMeaning(seq) {
   if (!c) return "";
   return String(c.CodeMeaning || c.codeMeaning || c.CodeValue || "");
 }
-function isSrDataset(ds) {
-  const mod = String(ds.Modality || "").toUpperCase();
+function isSrDataset(ds2) {
+  const mod = String(ds2.Modality || "").toUpperCase();
   if (mod === "SR") return true;
-  const sop = String(ds.SOPClassUID || "");
+  const sop = String(ds2.SOPClassUID || "");
   return sop.includes("1.2.840.10008.5.1.4.1.1.88");
 }
 function walkContent(items, into, groupState) {
@@ -8052,17 +8054,17 @@ async function parseTid1500FromBuffer(bytes) {
   try {
     const dcmjs = await loadDcmjs();
     const buf = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength ? bytes.buffer : bytes.slice().buffer;
-    const ds = dcmjs.data.DicomMetaDictionary.naturalizeDataset(
+    const ds2 = dcmjs.data.DicomMetaDictionary.naturalizeDataset(
       dcmjs.data.DicomMessage.readFile(buf).dict
     );
-    if (!isSrDataset(ds)) {
+    if (!isSrDataset(ds2)) {
       return {
         ok: false,
-        error: `Not an SR (Modality=${String(ds.Modality || "?")})`
+        error: `Not an SR (Modality=${String(ds2.Modality || "?")})`
       };
     }
     const measurements = [];
-    walkContent(asSeq(ds.ContentSequence), measurements, {
+    walkContent(asSeq(ds2.ContentSequence), measurements, {
       trackingIdentifier: "",
       segmentNumber: null,
       segmentationSOPInstanceUID: "",
@@ -8071,7 +8073,7 @@ async function parseTid1500FromBuffer(bytes) {
     return {
       ok: true,
       measurements,
-      sopInstanceUID: String(ds.SOPInstanceUID || "")
+      sopInstanceUID: String(ds2.SOPInstanceUID || "")
     };
   } catch (err) {
     return {
@@ -8087,7 +8089,7 @@ var onStudyChange = null;
 function createInitialState() {
   const hubs = getHubDefinitions();
   const pageInCloud = Qt();
-  const hubKey = Es(
+  const hubKey = ks(
     hubs,
     ["local", "cloud", "cloudOidc"],
     pageInCloud
@@ -8104,7 +8106,7 @@ function createInitialState() {
     client: null,
     hubKey: resolvedKey,
     topic: urlTopic,
-    subscriberName: Pe(PRODUCT_NAME),
+    subscriberName: Fe(PRODUCT_NAME),
     userName: urlUserName || getStoredUserName(),
     hubStartedAt: "",
     lastAuthCode: "",
@@ -8187,7 +8189,7 @@ async function syncConferenceView(state) {
     return;
   }
   try {
-    const view = await As(
+    const view = await Rs(
       hubEndpoint(state),
       state.topic,
       state.subscriberName,
@@ -8203,7 +8205,7 @@ function handleConferenceHubEvent(state, message) {
     return true;
   }
   const event = message?.event;
-  const hubEvent = te(event);
+  const hubEvent = re(event);
   if (hubEvent === "conference-start") {
     void syncConferenceView(state);
     return true;
@@ -8283,14 +8285,14 @@ var IMAGE_DISPLAY_ACTOR = "ID";
 async function requestStatus(state, targetActor = "*") {
   const subscriber = state.subscriberName || state.client?.getSessionConfig?.()?.subscriberName?.trim() || "";
   if (!state.client || !subscriber) return [];
-  const result = await It(state.client, {
+  const result = await Nt(state.client, {
     subscriberName: subscriber,
     subscriberProductName: PRODUCT_NAME,
     subscriberActor: REPORTING_ACTOR,
     topic: state.topic || void 0,
     targetActor
   });
-  const { responses } = de(
+  const { responses } = be(
     result?.data ?? result
   );
   return responses;
@@ -8322,13 +8324,13 @@ function isReportingStatusRow(row) {
 }
 function isIdStatusRow(row) {
   if (statusRowActor(row) === IMAGE_DISPLAY_ACTOR) return true;
-  return Ts(statusRowProduct(row), "ira");
+  return vs(statusRowProduct(row), "ira");
 }
 function isIraStatusRow(row) {
-  return Ts(statusRowProduct(row), "ira");
+  return vs(statusRowProduct(row), "ira");
 }
 function isIraPeer(productName, actor, subscriber = "") {
-  if (Ts(productName, "ira")) return true;
+  if (vs(productName, "ira")) return true;
   const sub = String(subscriber || "").trim().toUpperCase();
   if (sub.startsWith("IRA-") || sub.startsWith("SLICERLIVE-IRA")) return true;
   const actorKey = String(actor || "").trim().toUpperCase();
@@ -8353,10 +8355,10 @@ function syncPresenceFlags(state) {
   state.worklistOnline = worklistOnline;
 }
 function markConnectedAppFromMessage(state, message) {
-  const subscriber = io(message);
+  const subscriber = lo(message);
   if (!subscriber) return;
-  const productName = so(message);
-  const actor = oo(message);
+  const productName = fo(message);
+  const actor = ho(message);
   if (!isIraPeer(productName, actor, subscriber) && !isWorklistPeer(productName, actor)) {
     return;
   }
@@ -8405,10 +8407,10 @@ function clearConnectedApps(state) {
 }
 function handleSubscriptionRemoved(state, message) {
   const event = message?.event;
-  if (!event || te(event) !== "subscription-removed") {
+  if (!event || re(event) !== "subscription-removed") {
     return false;
   }
-  const subscriber = io(message);
+  const subscriber = lo(message);
   if (!subscriber || !state.connectedApps.has(subscriber)) return false;
   state.connectedApps.delete(subscriber);
   syncPresenceFlags(state);
@@ -8439,7 +8441,7 @@ function parseStatusResponses(responses) {
       const payload2 = data;
       const ctx2 = payload2.context;
       if (payload2["context.type"] === "ImagingStudy" && Array.isArray(ctx2) && ctx2.length > 0 && !worklistImagingContext) {
-        worklistImagingContext = no(ctx2);
+        worklistImagingContext = ao(ctx2);
       }
       continue;
     }
@@ -8454,7 +8456,7 @@ function parseStatusResponses(responses) {
     }
     const payload = data;
     const ctx = payload.context;
-    const imaging = payload["context.type"] === "ImagingStudy" && Array.isArray(ctx) && ctx.length > 0 ? no(ctx) : null;
+    const imaging = payload["context.type"] === "ImagingStudy" && Array.isArray(ctx) && ctx.length > 0 ? ao(ctx) : null;
     const parsedCat = segCatalogFromContext(ctx);
     if (parsedCat && !catalog) {
       catalog = parsedCat;
@@ -8896,7 +8898,7 @@ function setVolumeRoiVisible(state, on2) {
 }
 function adoptImagingStudyContext(state, context) {
   if (!context?.length) return false;
-  state.lastImagingStudyOpenContext = no(context);
+  state.lastImagingStudyOpenContext = ao(context);
   state.openStudy = studyInfoFromContext(context);
   return true;
 }
@@ -9130,7 +9132,7 @@ async function requestPngFullSize(state) {
       }
     });
     const body = result?.data ?? result;
-    const { responses, timedOut, missing } = de(body);
+    const { responses, timedOut, missing } = be(body);
     const parsed = parsePngFullSizeResponse(responses);
     if (parsed) {
       return { ok: true, ...parsed };
@@ -9157,7 +9159,7 @@ function uint8ToBase64(bytes) {
 var seenPngSendMessageIds = /* @__PURE__ */ new Set();
 async function handlePngSend(state, message) {
   const event = message?.event;
-  if (te(event) !== "png-send") return false;
+  if (re(event) !== "png-send") return false;
   if (!state.client) return true;
   const ctx = event?.context && typeof event.context === "object" && !Array.isArray(event.context) ? event.context : {};
   const messageId = String(ctx.messageId || "").trim();
@@ -9170,7 +9172,7 @@ async function handlePngSend(state, message) {
     }
   }
   try {
-    const resolved = await yo(
+    const resolved = await No(
       state.client,
       message
     );
@@ -9326,10 +9328,10 @@ function openSnapshotFullView(state, snapshotId) {
 }
 async function handleDicomSendMessage(state, message) {
   const event = message?.event;
-  if (te(event) !== "dicom-send") return false;
+  if (re(event) !== "dicom-send") return false;
   if (!state.client) return true;
   try {
-    const resolved = await yo(
+    const resolved = await No(
       state.client,
       message
     );
@@ -9386,14 +9388,14 @@ function hubEndpoint(state) {
   return hubDef(state).hubEndpoint;
 }
 function studyInfoFromContext(context) {
-  const normalized = Ce(context);
-  const files = P(normalized);
+  const normalized = Ne(context);
+  const files = F(normalized);
   return {
-    sampleId: G(normalized) || "",
+    sampleId: X(normalized) || "",
     openMode: un(normalized) || "",
-    studyUid: A(normalized) || "",
-    seriesUid: I(normalized) || "",
-    dicomwebRoot: Ve(normalized) || "",
+    studyUid: T(normalized) || "",
+    seriesUid: E(normalized) || "",
+    dicomwebRoot: Ge(normalized) || "",
     fileCount: files.length,
     fileNames: files.map((f) => f.fileName || f.label || "").filter(Boolean).slice(0, 8)
   };
@@ -9418,7 +9420,7 @@ function extractActorKeywords(actor) {
 }
 function handleIncomingStatusRequest(state, message) {
   const event = message?.event;
-  if (!event || !es(te(event))) return false;
+  if (!event || !os(re(event))) return false;
   const context = event.context && typeof event.context === "object" ? event.context : {};
   const correlationId = context.id;
   if (typeof correlationId !== "string" || !correlationId) return false;
@@ -9431,7 +9433,7 @@ function handleIncomingStatusRequest(state, message) {
   notifyStatus(state);
   const responseData = state.lastImagingStudyOpenContext.length ? {
     "context.type": "ImagingStudy",
-    context: no(state.lastImagingStudyOpenContext)
+    context: ao(state.lastImagingStudyOpenContext)
   } : {
     source: "status",
     product: PRODUCT_NAME,
@@ -9471,7 +9473,7 @@ function clearOpenStudyLocal(state) {
 }
 function handleImagingStudyMessage(state, message) {
   const event = message?.event;
-  const name = te(event);
+  const name = re(event);
   if (name === "imagingstudy-close") {
     clearOpenStudyLocal(state);
     console.info(`${LOG_PREFIX} ImagingStudy-close`);
@@ -9482,7 +9484,7 @@ function handleImagingStudyMessage(state, message) {
   if (state.conference && !state.conferenceFollowHost && state.conference.selfRole !== "leading") {
     return true;
   }
-  const context = no(ro(message));
+  const context = ao(uo(message));
   state.lastImagingStudyOpenContext = context;
   state.openStudy = studyInfoFromContext(context);
   console.info(
@@ -9503,9 +9505,9 @@ function countCatalogSegments(catalog) {
 }
 function handleStructureReportUpdate(state, message) {
   const event = message?.event;
-  if (te(event) !== Zi) return false;
+  if (re(event) !== rs) return false;
   const prevCount = countCatalogSegments(state.segCatalog);
-  const context = no(ro(message));
+  const context = ao(uo(message));
   const catalog = segCatalogFromContext(context) ?? EMPTY_SEG_CATALOG;
   state.segCatalog = catalog;
   applyCatalogMeasurements(state);
@@ -9513,7 +9515,7 @@ function handleStructureReportUpdate(state, message) {
   const n = countCatalogSegments(catalog);
   state.segLoadDetail = withResponderName(
     n > 0 ? `Updated ${n} segment${n === 1 ? "" : "s"} from Image Display` : "Image Display has no segmentation loaded",
-    io(message)
+    lo(message)
   );
   console.info(`${LOG_PREFIX} StructureReport-update segments=`, n);
   notifyStudy(state);
@@ -9566,7 +9568,7 @@ function ensureClient(state, recreate = false, opts) {
   if (!state.client || recreate) {
     state.client?.close();
     const hub = hubDef(state);
-    state.client = new fe(
+    state.client = new he(
       {
         name: "demo",
         version: "1.0",
@@ -9640,8 +9642,8 @@ async function publishImagingStudyClose(state) {
     console.warn(`${LOG_PREFIX} close study: no open context`);
     return false;
   }
-  const context = no(state.lastImagingStudyOpenContext);
-  const payload = buildPublishPayload(state, Fi, context);
+  const context = ao(state.lastImagingStudyOpenContext);
+  const payload = buildPublishPayload(state, Xi, context);
   try {
     const res = await state.client.publish(payload);
     if (res && res.ok) {
@@ -9717,16 +9719,16 @@ async function requestStatusFromHostWorklist(state, hostTopic) {
       );
       return;
     }
-    const context = no(chosen.context);
+    const context = ao(chosen.context);
     if (!context.length) {
       console.info(`${LOG_PREFIX} host STATUS: ImagingStudy context empty`);
       return;
     }
-    if (Ps(context, state.lastImagingStudyOpenContext)) {
+    if (xs(context, state.lastImagingStudyOpenContext)) {
       console.info(
         `${LOG_PREFIX} host STATUS: same study already open \u2014 skip refresh`
       );
-      yt(Os);
+      yt(Bs);
       return;
     }
     state.lastImagingStudyOpenContext = context;
@@ -9784,7 +9786,7 @@ async function rebindSessionUserName(state, userName) {
   }
 }
 async function autoConnect(state) {
-  await Ns();
+  await Ps();
   const params = new URLSearchParams(window.location.search);
   const urlToken = params.get("id-token")?.trim() || "";
   if (params.get("topic")?.trim()) {
@@ -10216,7 +10218,7 @@ function paintVrPresetThumbnail(canvas, preset) {
   if (!ctx) return;
   const colorTF = preset.colorTF || VR_PRESET_DEFAULT.colorTF;
   const opacityTF = preset.opacityTF || VR_PRESET_DEFAULT.opacityTF;
-  const lo = colorTF[0][0];
+  const lo2 = colorTF[0][0];
   const hi2 = colorTF[colorTF.length - 1][0];
   const img = ctx.createImageData(size, size);
   const cx = (size - 1) / 2;
@@ -10236,7 +10238,7 @@ function paintVrPresetThumbnail(canvas, preset) {
         continue;
       }
       const depth = 1 - r / rMax;
-      const hu4 = lo + (hi2 - lo) * (0.15 + 0.75 * depth);
+      const hu4 = lo2 + (hi2 - lo2) * (0.15 + 0.75 * depth);
       const [cr2, cg, cb] = sampleTf(colorTF, hu4, 3);
       const [a] = sampleTf(opacityTF, hu4, 1);
       const shade = 0.55 + 0.45 * Math.max(0, (dx * 0.35 - dy * 0.55) / rMax + 0.35);
@@ -11153,7 +11155,7 @@ var TITLE_IRA_OFFLINE = "Open SlicerLive (no IRA responded on this topic)";
 var TITLE_WORKLIST = "Open Worklist";
 var TITLE_WORKLIST_ONLINE = "Worklist is connected on this topic";
 var TITLE_WORKLIST_OFFLINE = "Open Worklist (no worklist responded on this topic)";
-var WORKLIST_WINDOW_NAME = ls;
+var WORKLIST_WINDOW_NAME = gs;
 var worklistWindow = null;
 var iraWindow = null;
 function sessionToken(state) {
@@ -11731,7 +11733,7 @@ function boot() {
       const s2 = conferenceStringsFor(resolveStoredLocale());
       endBtn.textContent = hostAction ? s2.ending : s2.leaving;
     }
-    void Cs(
+    void Us(
       hubEndpoint(state),
       view.hostTopic,
       hostAction ? void 0 : state.topic,

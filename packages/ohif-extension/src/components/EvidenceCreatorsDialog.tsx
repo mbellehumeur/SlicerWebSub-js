@@ -14,11 +14,13 @@ import {
 } from '@ohif/ui-next';
 import {
   HUB_INFERENCE_SERVERS,
+  formatProductInstanceLabel,
   inferenceProbeAvailabilityLabel,
   isLocalCapableInferenceServer,
   renderInferenceServerInfoCardHtml,
   type CastProductStatusProbe,
   type HubInferenceServerDef,
+  type HubProductInstance,
 } from '@slicer-hub/client';
 import {
   evidenceCreatorModalityGate,
@@ -35,6 +37,8 @@ import {
   normalizeStudyModality,
   orderEvidenceCreatorProbeRows,
   preferredEvidenceCreatorId,
+  rememberProductSubscriber,
+  resolveSelectedProductSubscriber,
   taskSupportsFast,
 } from '@slicer-hub/websub-worker-clients';
 import { useSystem } from '@ohif/core';
@@ -63,6 +67,8 @@ type ProbeRow = {
   server: HubInferenceServerDef;
   probe: CastProductStatusProbe | null;
   probing: boolean;
+  instances: HubProductInstance[];
+  selectedSubscriberName: string | null;
 };
 
 type EvidenceCreatorsDialogProps = {
@@ -77,13 +83,13 @@ type EvidenceCreatorsDialogProps = {
   studyDescription?: string;
 };
 
-/** Scoped styles mirroring IRA Evidence Creators layout. */
+/** Scoped styles mirroring shared Evidence Creators layout + size tokens. */
 const EC_STYLES = `
 .hub-ec-layout {
   display: grid;
   grid-template-columns: minmax(10rem, 0.85fr) minmax(14rem, 1.2fr);
   gap: 10px;
-  min-height: 20rem;
+  min-height: var(--hub-ec-layout-min-height, 0);
 }
 .hub-ec-toolbar { margin-bottom: 8px; }
 .hub-ec-refresh {
@@ -101,7 +107,7 @@ const EC_STYLES = `
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: min(65vh, 28rem);
+  max-height: var(--hub-ec-list-max-height, min(40vh, 18rem));
   overflow: auto;
 }
 .hub-ec-row {
@@ -142,6 +148,16 @@ const EC_STYLES = `
 .hub-ec-avail.is-offline { color: #f87171; }
 .hub-ec-avail.is-inapplicable { color: #60a5fa; }
 .hub-ec-location { color: hsl(var(--muted-foreground)); }
+.hub-ec-instance {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hub-ec-instance label {
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
 .hub-ec-detail, .hub-ec-log {
   margin: 0;
   padding: 10px 12px;
@@ -162,7 +178,7 @@ const EC_STYLES = `
 }
 .hub-ec-log {
   margin-top: 10px;
-  max-height: 16rem;
+  max-height: var(--hub-ec-log-max-height, 10rem);
   min-height: 7rem;
   overflow: auto;
   color: hsl(var(--muted-foreground));
@@ -325,6 +341,12 @@ const EC_STYLES = `
   display: block;
   font-weight: 600;
 }
+.hub-ec-model-picker-model-mods {
+  margin-left: 6px;
+  font-weight: 500;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+}
 .hub-ec-model-picker-model-desc {
   display: block;
   margin-top: 2px;
@@ -365,7 +387,7 @@ const EC_STYLES = `
 .hub-inference-info-summary { margin: 0; color: hsl(var(--muted-foreground)); }
 .hub-inference-info-citation { margin: 0; font-size: 12px; color: hsl(var(--muted-foreground)); }
 .hub-inference-info-license { margin: 0; font-size: 12px; color: hsl(var(--muted-foreground)); }
-.hub-inference-info-restriction { font-weight: 700; color: hsl(var(--foreground)); }
+.hub-inference-info-restriction { font-weight: 400; color: hsl(var(--muted-foreground)); }
 .hub-inference-info-license-link { color: hsl(var(--primary)); }
 .hub-inference-info-links {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
@@ -378,12 +400,18 @@ const EC_STYLES = `
   color: hsl(var(--primary));
   text-decoration: none; font-size: 12px; font-weight: 600;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .hub-ec-layout { grid-template-columns: 1fr; }
 }
 .hub-ec-dialog {
-  width: min(760px, calc(100vw - 24px)) !important;
-  max-width: min(760px, calc(100vw - 24px)) !important;
+  --hub-ec-width: min(700px, calc(100vw - 24px));
+  --hub-ec-max-height: min(72vh, 640px);
+  --hub-ec-list-max-height: min(40vh, 18rem);
+  --hub-ec-log-max-height: 10rem;
+  width: var(--hub-ec-width) !important;
+  max-width: min(var(--hub-ec-width), calc(100vw - 16px)) !important;
+  max-height: min(var(--hub-ec-max-height), calc(100vh - 16px)) !important;
+  overflow: auto;
 }
 .hub-ec-dialog .drag-handle {
   cursor: grab;
@@ -467,6 +495,8 @@ function EvidenceCreatorsDialog({
       server,
       probe: null,
       probing: false,
+      instances: [],
+      selectedSubscriberName: null,
     }))
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -510,6 +540,11 @@ function EvidenceCreatorsDialog({
   const isEucaim = selectedServer?.id === 'eucaim';
   const isMhub = selectedServer?.id === 'mhub';
   const selectedLocalCapable = isLocalCapableInferenceServer(selectedServer);
+  const selectedInstances = selectedRow?.instances ?? [];
+  const selectedSubscriberName = selectedRow?.selectedSubscriberName ?? null;
+  const needsInstancePin =
+    Boolean(selectedServer) &&
+    (!selectedLocalCapable || selectedInstances.length > 0);
 
   const rowAvailability = (row: ProbeRow) => {
     if (isLocalCapableInferenceServer(row.server)) {
@@ -558,9 +593,11 @@ function EvidenceCreatorsDialog({
         HUB_INFERENCE_SERVERS.map(server => ({
           server,
           probe: isLocalCapableInferenceServer(server)
-            ? { online: true, items: [] }
-            : { online: false, items: [], error: 'Not connected' },
+            ? { online: true, items: [], instances: [] }
+            : { online: false, items: [], error: 'Not connected', instances: [] },
           probing: false,
+          instances: [],
+          selectedSubscriberName: null,
         }))
       );
       appendLog('Not connected — cannot probe remote inference servers.');
@@ -570,20 +607,58 @@ function EvidenceCreatorsDialog({
     setRows(prev =>
       prev.map(row =>
         isLocalCapableInferenceServer(row.server)
-          ? { ...row, probe: { online: true, items: [] }, probing: false }
+          ? {
+              ...row,
+              probe: { online: true, items: [], instances: [] },
+              probing: false,
+              instances: [],
+              selectedSubscriberName: null,
+            }
           : { ...row, probing: true }
       )
     );
     try {
       const probed = await hubService.probeInferenceServers();
-      setRows(
-        probed.map(({ server, probe }) => ({
-          server,
-          probe: isLocalCapableInferenceServer(server)
-            ? { online: true, items: probe?.items || [] }
-            : probe,
-          probing: false,
-        }))
+      setRows(prev =>
+        probed.map(({ server, probe, instances: probedInstances }) => {
+          const prevRow = prev.find(r => r.server.id === server.id);
+          if (isLocalCapableInferenceServer(server)) {
+            const instances =
+              (probedInstances?.length
+                ? probedInstances
+                : probe?.instances) || [];
+            return {
+              server,
+              probe: {
+                online: true,
+                items: probe?.items || [],
+                instances,
+              },
+              probing: false,
+              instances,
+              selectedSubscriberName: resolveSelectedProductSubscriber(
+                instances,
+                server.product,
+                prevRow?.selectedSubscriberName ?? null
+              ),
+            };
+          }
+          const instances =
+            (probedInstances?.length
+              ? probedInstances
+              : probe?.instances) || [];
+          return {
+            server,
+            probe: probe ? { ...probe, instances } : { online: false, items: [], instances },
+            probing: false,
+            instances,
+            selectedSubscriberName: resolveSelectedProductSubscriber(
+              instances,
+              server.product,
+              prevRow?.selectedSubscriberName ?? null
+            ),
+          };
+        })
       );
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
@@ -591,9 +666,11 @@ function EvidenceCreatorsDialog({
         HUB_INFERENCE_SERVERS.map(server => ({
           server,
           probe: isLocalCapableInferenceServer(server)
-            ? { online: true, items: [] }
-            : { online: false, items: [], error: detail },
+            ? { online: true, items: [], instances: [] }
+            : { online: false, items: [], error: detail, instances: [] },
           probing: false,
+          instances: [],
+          selectedSubscriberName: null,
         }))
       );
       setSendError(detail);
@@ -609,6 +686,8 @@ function EvidenceCreatorsDialog({
   const modalityGate = selectedServer
     ? evidenceCreatorModalityGate(selectedServer.id, modalityNorm)
     : { ok: true, reason: '' };
+  // Inapplicable selection browses like no study context; Run stays gated.
+  const browseModality = modalityGate.ok ? modalityNorm : '';
   const selectedFlexrayChoice =
     flexrayChoices.find(c => c.id === flexrayModelId) ??
     flexrayChoices[0] ??
@@ -763,12 +842,22 @@ function EvidenceCreatorsDialog({
     (activeModelPicker.state.filteredCount > 0 &&
       activeModelPicker.state.selectedAllowed.length > 0);
 
+  const instancePinOk =
+    isFlexray ||
+    !needsInstancePin ||
+    (Boolean(selectedSubscriberName) &&
+      selectedInstances.some(
+        inst =>
+          inst.subscriberName === selectedSubscriberName && inst.online
+      ));
+
   const canRun =
     hasOpenStudy &&
     !sending &&
     Boolean(selectedServer) &&
     modalityGate.ok &&
     modelPickerReady &&
+    instancePinOk &&
     (isFlexray
       ? true
       : wsConnected && selectedOnline && !probing);
@@ -786,6 +875,9 @@ function EvidenceCreatorsDialog({
     if (!wsConnected) return 'Connect to the Slicer WebSub to run inference.';
     if (probing) return 'Checking server status…';
     if (!selectedOnline) return 'Selected server is offline.';
+    if (needsInstancePin && !instancePinOk) {
+      return 'Select a worker instance (or refresh status).';
+    }
     if (activeModelPicker) {
       const { brand, state } = activeModelPicker;
       if (!state.modalityModelsCount) {
@@ -817,6 +909,9 @@ function EvidenceCreatorsDialog({
     if (probing) return 'Checking server status…';
     if (!selectedServer) return 'Select an Evidence Creator';
     if (!selectedOnline) return 'Selected server is offline';
+    if (needsInstancePin && !instancePinOk) {
+      return 'Select a worker instance';
+    }
     if (activeModelPicker) {
       const { brand, state } = activeModelPicker;
       if (!state.filteredCount) {
@@ -883,6 +978,10 @@ function EvidenceCreatorsDialog({
       }
 
       keepOpenAfterJobRef.current = false;
+      const pin = String(selectedSubscriberName || '').trim();
+      if (!pin) {
+        throw new Error('No worker instance selected — refresh status.');
+      }
       appendLog(`Running ${selectedServer.title} (${selectedServer.product})…`);
       const modelIds = activeModelPicker?.state.selectedAllowed ?? [];
       if (activeModelPicker && modelIds.length) {
@@ -890,11 +989,14 @@ function EvidenceCreatorsDialog({
       }
       const response = await hubService.publishInferenceServerSend(
         selectedServer,
-        isTotalSeg
-          ? { totalSegmentator: totalSegForm }
-          : isEucaim || isMhub
-            ? { models: modelIds }
-            : {}
+        {
+          ...(isTotalSeg
+            ? { totalSegmentator: totalSegForm }
+            : isEucaim || isMhub
+              ? { models: modelIds }
+              : {}),
+          targetSubscriberName: pin,
+        }
       );
       if (!response) {
         setSendError('Failed to publish job');
@@ -907,7 +1009,8 @@ function EvidenceCreatorsDialog({
         appendLog(detail);
         return;
       }
-      appendLog(`Published → ${selectedServer.product}`);
+      rememberProductSubscriber(selectedServer.product, pin);
+      appendLog(`Published → ${selectedServer.product} (${pin})`);
       appendLog('Watch this log for status-update lines from the server.');
     } catch (err) {
       const detail =
@@ -1016,7 +1119,11 @@ function EvidenceCreatorsDialog({
                         ? 'Needs MR'
                         : row.server.id === 'totalseg'
                           ? 'Needs CT/MR'
-                          : label;
+                          : row.server.id === 'eucaim'
+                            ? 'Needs CT/MR/PT'
+                            : row.server.id === 'mhub'
+                              ? 'Needs CT/MR/PT/CR/SM'
+                              : label;
                 const availClass = !rowModality.ok
                   ? online
                     ? ' is-inapplicable'
@@ -1050,7 +1157,16 @@ function EvidenceCreatorsDialog({
                       <span className={`hub-ec-avail${availClass}`}>
                         {availLabel}
                       </span>
-                      {row.server.location ? (
+                      {(row.instances || []).filter(inst => inst.online)
+                        .length > 1 ? (
+                        <span className="hub-ec-location">
+                          {
+                            (row.instances || []).filter(inst => inst.online)
+                              .length
+                          }{' '}
+                          instances
+                        </span>
+                      ) : row.server.location ? (
                         <span className="hub-ec-location">
                           {row.server.location}
                         </span>
@@ -1077,9 +1193,44 @@ function EvidenceCreatorsDialog({
 
             <p className="hub-ec-note">{noteText}</p>
 
+            {!isFlexray && selectedInstances.length ? (
+              <div className="hub-ec-instance">
+                <Label htmlFor="ec-instance">Instance</Label>
+                <Select
+                  value={selectedSubscriberName || undefined}
+                  onValueChange={value => {
+                    if (!selectedServer) return;
+                    setRows(prev =>
+                      prev.map(row =>
+                        row.server.id === selectedServer.id
+                          ? { ...row, selectedSubscriberName: value }
+                          : row
+                      )
+                    );
+                  }}
+                  disabled={sending}
+                >
+                  <SelectTrigger id="ec-instance">
+                    <SelectValue placeholder="Select instance" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {selectedInstances.map(inst => (
+                      <SelectItem
+                        key={inst.subscriberName}
+                        value={inst.subscriberName}
+                        disabled={!inst.online}
+                      >
+                        {formatProductInstanceLabel(inst)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
+
             {isTotalSeg ? (
               <HubTotalSegPanel
-                modality={modalityNorm}
+                modality={browseModality}
                 task={totalSegForm.task}
                 onTaskChange={onTotalSegTaskChange}
                 disabled={sending}
@@ -1091,7 +1242,8 @@ function EvidenceCreatorsDialog({
                 key={`eucaim-${open ? 'open' : 'closed'}`}
                 brandLabel="EUCAIM"
                 idPrefix="ec-eucaim"
-                modality={modalityNorm}
+                modality={browseModality}
+                modalitySummary="CT/MR/PT"
                 studyDescription={studyDescription}
                 listForModality={listEucaimModelsForModality}
                 listBodyParts={listEucaimBodyPartsForModels}
@@ -1109,7 +1261,8 @@ function EvidenceCreatorsDialog({
                 key={`mhub-${open ? 'open' : 'closed'}`}
                 brandLabel="MHub"
                 idPrefix="ec-mhub"
-                modality={modalityNorm}
+                modality={browseModality}
+                modalitySummary="CT/MR/PT/CR/SM"
                 studyDescription={studyDescription}
                 listForModality={listMhubModelsForModality}
                 listBodyParts={listMhubBodyPartsForModels}

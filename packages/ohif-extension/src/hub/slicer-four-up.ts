@@ -84,12 +84,12 @@ export function hangingProtocolIdForVolumeModalities(
   return undefined;
 }
 
-/** MR ImagingStudy context → OHIF segmentation mode route. */
+/** CT / MR ImagingStudy context → OHIF segmentation mode route. */
 export function ohifModeForImagingStudyContext(
   context: unknown
 ): string | undefined {
   const codes = modalitiesFromImagingStudyContext(context);
-  if (codes.some(m => m === 'MR')) {
+  if (codes.some(m => m === 'MR' || m === 'CT')) {
     return HUB_SEGMENTATION_MODE_ROUTE;
   }
   return undefined;

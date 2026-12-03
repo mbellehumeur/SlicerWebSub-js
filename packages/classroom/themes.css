@@ -1314,8 +1314,8 @@ button {
 }
 
 .hub-inference-info-restriction {
-  font-weight: 700;
-  color: var(--rp-fg);
+  font-weight: 400;
+  color: var(--rp-fg-muted);
 }
 
 .hub-inference-info-license-link {

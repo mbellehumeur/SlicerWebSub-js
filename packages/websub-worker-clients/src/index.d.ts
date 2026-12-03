@@ -1,6 +1,7 @@
 import type {
   CastProductStatusProbe,
   HubInferenceServerDef,
+  HubProductInstance,
 } from '@slicer-hub/client';
 
 export function codingModality(value: unknown): string;
@@ -13,6 +14,8 @@ export function isFlexrayEligibleModality(modality: unknown): boolean;
 export function isDentalEligibleModality(modality: unknown): boolean;
 export function isVox2seglamEligibleModality(modality: unknown): boolean;
 export function isTotalSegEligibleModality(modality: unknown): boolean;
+export function isEucaimEligibleModality(modality: unknown): boolean;
+export function isMhubEligibleModality(modality: unknown): boolean;
 export function modalityFromImagingStudyContext(context: unknown): string;
 export function modalityEligibilityForServer(
   serverId: string,
@@ -23,6 +26,8 @@ export type EvidenceCreatorRow = {
   server: HubInferenceServerDef;
   probe: CastProductStatusProbe | null;
   probing: boolean;
+  instances: HubProductInstance[];
+  selectedSubscriberName: string | null;
 };
 
 export type EvidenceCreatorsState = {
@@ -33,6 +38,27 @@ export type EvidenceCreatorsState = {
   wsConnected: boolean;
   hasOpenStudy: boolean;
 };
+
+export function getRememberedProductSubscriber(product: string): string;
+export function rememberProductSubscriber(
+  product: string,
+  subscriberName: string
+): void;
+export function resolveSelectedProductSubscriber(
+  instances: HubProductInstance[] | null | undefined,
+  product?: string,
+  currentSelection?: string | null
+): string | null;
+export function selectEvidenceCreatorInstance(
+  state: EvidenceCreatorsState,
+  serverId: string,
+  subscriberName: string
+): EvidenceCreatorsState;
+export function formatProductInstanceLabel(inst: HubProductInstance): string;
+export function pickDefaultProductInstance(
+  instances: HubProductInstance[],
+  rememberedSubscriberName?: string
+): HubProductInstance | null;
 
 export function createEvidenceCreatorsState(): EvidenceCreatorsState;
 export function orderEvidenceCreatorProbeRows<
@@ -80,7 +106,11 @@ export function evidenceCreatorRunEligibility(
 ): { canRun: boolean; reason: string; modalityOk: boolean };
 export function applyEvidenceCreatorProbes(
   state: EvidenceCreatorsState,
-  probed: Array<{ server: HubInferenceServerDef; probe: CastProductStatusProbe }>
+  probed: Array<{
+    server: HubInferenceServerDef;
+    probe: CastProductStatusProbe;
+    instances?: HubProductInstance[];
+  }>
 ): EvidenceCreatorsState;
 
 export type EvidenceCreatorsSession = {
@@ -100,6 +130,8 @@ export type EvidenceCreatorsPublishJobArgs = {
   hubEvent: string;
   files: EvidenceCreatorsVolumeFile[];
   contextExtras: Record<string, unknown>;
+  /** Required pin for remote workers (multi-instance safe). */
+  targetSubscriberName: string;
 };
 
 export type EvidenceCreatorsFlexrayChoice = {
@@ -180,6 +212,9 @@ export type MhubModelDef = {
 };
 
 export const MHUB_MODELS: readonly MhubModelDef[];
+export function formatModelModalities(
+  modalities: readonly string[] | null | undefined
+): string;
 export function listMhubModelsForModality(
   modality: string | null | undefined
 ): MhubModelDef[];

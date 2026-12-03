@@ -20,6 +20,21 @@ import {
 } from './statusProtocol.js';
 
 /**
+ * @typedef {object} HubProductInstance
+ * @property {string} subscriberName
+ * @property {string} displayName
+ * @property {string} [location]
+ * @property {number} priority
+ * @property {string} [role]
+ * @property {string} [instanceId]
+ * @property {string} availability
+ * @property {boolean} online
+ * @property {unknown[]} items
+ * @property {string} [productName]
+ * @property {string} [job]
+ */
+
+/**
  * @typedef {object} CastProductStatusProbe
  * @property {boolean} online
  * @property {unknown[]} items
@@ -27,7 +42,10 @@ import {
  * @property {string} [error]
  * @property {unknown} [raw]
  * @property {string} [productName]
+ * @property {HubProductInstance[]} [instances]
  */
+
+const DEFAULT_INSTANCE_PRIORITY = 100;
 
 /**
  * @param {unknown} data
@@ -48,6 +66,109 @@ function probeFromStatusData(data, productName, raw) {
     raw,
     ...(productName ? { productName } : {}),
   };
+}
+
+/**
+ * Parse one collated STATUS response row into a product instance (for pinning).
+ * Prefers status ``items`` keys from contact.md; falls back to envelope ``subscriber``.
+ * @param {Record<string, unknown>} item
+ * @returns {HubProductInstance | null}
+ */
+export function productInstanceFromStatusResponseItem(item) {
+  if (!item || typeof item !== 'object') return null;
+  const data = item.data;
+  const items =
+    data && typeof data === 'object' && Array.isArray(/** @type {{ items?: unknown }} */ (data).items)
+      ? /** @type {{ items: unknown[] }} */ (data).items
+      : [];
+  const envelopeSub = String(item.subscriber ?? '').trim();
+  const subscriberName =
+    statusItemValue(items, 'subscriber_name') || envelopeSub;
+  if (!subscriberName) return null;
+
+  const productName =
+    productNameFromStatusResponseItem(item) ||
+    (data && typeof data === 'object'
+      ? String(/** @type {{ product?: unknown }} */ (data).product || '').trim()
+      : '') ||
+    undefined;
+  const availabilityRaw = statusItemValue(items, 'availability');
+  const onlineFromPayload =
+    data && typeof data === 'object' ? isStatusPayloadOnline(data) : false;
+  const availability = (
+    availabilityRaw || (onlineFromPayload ? 'online' : 'offline')
+  ).toLowerCase();
+  const online = availability === 'online' || onlineFromPayload;
+  const priorityRaw = statusItemValue(items, 'priority');
+  const priorityNum = Number(priorityRaw);
+  const priority =
+    Number.isFinite(priorityNum) && priorityNum >= 0
+      ? priorityNum
+      : DEFAULT_INSTANCE_PRIORITY;
+  const displayName =
+    statusItemValue(items, 'display_name') || subscriberName;
+  const location = statusItemValue(items, 'location') || undefined;
+  const role = statusItemValue(items, 'role') || undefined;
+  const instanceId = statusItemValue(items, 'instance_id') || undefined;
+  const job = statusItemValue(items, 'job') || undefined;
+
+  return {
+    subscriberName,
+    displayName,
+    ...(location ? { location } : {}),
+    priority,
+    ...(role ? { role } : {}),
+    ...(instanceId ? { instanceId } : {}),
+    availability,
+    online,
+    items,
+    ...(productName ? { productName } : {}),
+    ...(job ? { job } : {}),
+  };
+}
+
+/**
+ * Default instance among online replies: lowest priority, then remembered name, then name.
+ * @param {HubProductInstance[]} instances
+ * @param {string} [rememberedSubscriberName]
+ * @returns {HubProductInstance | null}
+ */
+export function pickDefaultProductInstance(
+  instances,
+  rememberedSubscriberName
+) {
+  const list = (Array.isArray(instances) ? instances : []).filter(
+    (inst) => inst && inst.online && String(inst.subscriberName || '').trim()
+  );
+  if (!list.length) return null;
+  const remembered = String(rememberedSubscriberName || '').trim();
+  list.sort((a, b) => {
+    if (a.priority !== b.priority) return a.priority - b.priority;
+    if (remembered) {
+      const aHit = a.subscriberName === remembered ? 0 : 1;
+      const bHit = b.subscriberName === remembered ? 0 : 1;
+      if (aHit !== bHit) return aHit - bHit;
+    }
+    return a.subscriberName.localeCompare(b.subscriberName);
+  });
+  return list[0] || null;
+}
+
+/**
+ * Human label for an instance picker option.
+ * @param {HubProductInstance} inst
+ * @returns {string}
+ */
+export function formatProductInstanceLabel(inst) {
+  if (!inst) return '';
+  const parts = [inst.displayName || inst.subscriberName];
+  if (inst.role) parts.push(inst.role);
+  if (inst.location && inst.location !== inst.displayName) {
+    parts.push(inst.location);
+  }
+  const avail = inst.online ? 'online' : inst.availability || 'offline';
+  parts.push(avail);
+  return parts.filter(Boolean).join(' · ');
 }
 
 /**
@@ -95,6 +216,7 @@ export function parseProductStatusProbe(requestResult) {
  *   topic?: string,
  *   targetActor?: string,
  *   targetProductName?: string,
+ *   timeoutSeconds?: number,
  * }} opts
  * @returns {Promise<unknown>}
  */
@@ -111,6 +233,9 @@ export async function requestHubStatus(client, opts) {
   const subscriberActor = String(opts?.subscriberActor || '').trim();
   const targetActor = String(opts?.targetActor || '*').trim() || '*';
   const targetProductName = String(opts?.targetProductName || '').trim();
+  const timeoutRaw = Number(opts?.timeoutSeconds);
+  const timeoutSeconds =
+    Number.isFinite(timeoutRaw) && timeoutRaw > 0 ? timeoutRaw : undefined;
   return client.request({
     'subscriber.name': subscriberName,
     ...(subscriberProductName
@@ -122,7 +247,10 @@ export async function requestHubStatus(client, opts) {
     event: {
       'hub.event': requestEventFor('STATUS'),
       ...(topic ? { 'hub.topic': topic } : {}),
-      context: { dataType: 'STATUS' },
+      context: {
+        dataType: 'STATUS',
+        ...(timeoutSeconds != null ? { timeoutSeconds } : {}),
+      },
     },
   });
 }
@@ -383,15 +511,68 @@ function productMatchesInferenceServer(productName, server) {
 }
 
 /**
+ * Collect every collated STATUS reply for one catalog server (multi-instance).
+ * @param {unknown[]} responses
+ * @param {(typeof HUB_INFERENCE_SERVERS)[number]} server
+ * @returns {HubProductInstance[]}
+ */
+function collectInstancesForServer(responses, server) {
+  /** @type {Map<string, HubProductInstance>} */
+  const byName = new Map();
+  for (const item of responses) {
+    if (!item || typeof item !== 'object') continue;
+    const row = /** @type {Record<string, unknown>} */ (item);
+    const productName = productNameFromStatusResponseItem(row);
+    if (!productMatchesInferenceServer(productName, server)) continue;
+    const inst = productInstanceFromStatusResponseItem(row);
+    if (!inst) continue;
+    byName.set(inst.subscriberName, inst);
+  }
+  return [...byName.values()].sort((a, b) => {
+    if (a.priority !== b.priority) return a.priority - b.priority;
+    return a.subscriberName.localeCompare(b.subscriberName);
+  });
+}
+
+/**
+ * Build a summary probe from collected instances (any online ⇒ online).
+ * @param {HubProductInstance[]} instances
+ * @param {string} productFallback
+ * @param {unknown} raw
+ * @param {string} [error]
+ * @returns {CastProductStatusProbe}
+ */
+function probeFromInstances(instances, productFallback, raw, error) {
+  const online = instances.some((inst) => inst.online);
+  const primary = pickDefaultProductInstance(instances) || instances[0] || null;
+  return {
+    online,
+    items: primary?.items || [],
+    ...(primary?.job ? { job: primary.job } : {}),
+    raw,
+    productName: primary?.productName || productFallback,
+    instances,
+    ...(error ? { error } : {}),
+  };
+}
+
+/**
  * Map a collated STATUS request result onto HUB_INFERENCE_SERVERS.
+ * Collects **all** matching replies per product (multi-server instances).
  * @param {unknown} requestResult
- * @returns {Array<{ server: (typeof HUB_INFERENCE_SERVERS)[number], probe: CastProductStatusProbe }>}
+ * @returns {Array<{ server: (typeof HUB_INFERENCE_SERVERS)[number], probe: CastProductStatusProbe, instances: HubProductInstance[] }>}
  */
 export function mapInferenceServersFromStatusResult(requestResult) {
   if (!requestResult || typeof requestResult !== 'object') {
     return HUB_INFERENCE_SERVERS.map((server) => ({
       server,
-      probe: { online: false, items: [], error: 'Empty STATUS result' },
+      probe: {
+        online: false,
+        items: [],
+        error: 'Empty STATUS result',
+        instances: [],
+      },
+      instances: [],
     }));
   }
   const result = /** @type {{ ok?: boolean, status?: number, data?: unknown }} */ (
@@ -401,27 +582,23 @@ export function mapInferenceServersFromStatusResult(requestResult) {
     const error = `HTTP ${result.status ?? '?'}`;
     return HUB_INFERENCE_SERVERS.map((server) => ({
       server,
-      probe: { online: false, items: [], error, raw: result.data },
+      probe: {
+        online: false,
+        items: [],
+        error,
+        raw: result.data,
+        instances: [],
+      },
+      instances: [],
     }));
   }
   const { responses } = parseCollatedRequestResult(result.data);
   return HUB_INFERENCE_SERVERS.map((server) => {
-    for (const item of responses) {
-      const productName = productNameFromStatusResponseItem(item);
-      if (!productMatchesInferenceServer(productName, server)) continue;
-      const data = item.data;
-      return {
-        server,
-        probe: probeFromStatusData(
-          data,
-          productName || server.product,
-          result.data
-        ),
-      };
-    }
+    const instances = collectInstancesForServer(responses, server);
     return {
       server,
-      probe: { online: false, items: [], raw: result.data },
+      probe: probeFromInstances(instances, server.product, result.data),
+      instances,
     };
   });
 }
@@ -429,14 +606,16 @@ export function mapInferenceServersFromStatusResult(requestResult) {
 /**
  * Probe all known Hub inference servers with one general STATUS request.
  * Hub fans out and collates; this maps responses[] onto the catalog.
+ * Uses a ~2s fan-out wait so multi-server instances can all reply.
  * @param {{ request: (args: Record<string, unknown>) => Promise<unknown> }} client
  * @param {{
  *   subscriberName: string,
  *   subscriberProductName?: string,
  *   subscriberActor?: string,
  *   topic?: string,
+ *   timeoutSeconds?: number,
  * }} opts
- * @returns {Promise<Array<{ server: (typeof HUB_INFERENCE_SERVERS)[number], probe: CastProductStatusProbe }>>}
+ * @returns {Promise<Array<{ server: (typeof HUB_INFERENCE_SERVERS)[number], probe: CastProductStatusProbe, instances: HubProductInstance[] }>>}
  */
 export async function probeCastInferenceServers(client, opts) {
   const subscriberName = String(opts?.subscriberName || '').trim();
@@ -447,32 +626,41 @@ export async function probeCastInferenceServers(client, opts) {
         online: false,
         items: [],
         error: !client?.request ? 'No Hub client' : 'No subscriber name',
+        instances: [],
       },
+      instances: [],
     }));
   }
   try {
+    const timeoutRaw = Number(opts?.timeoutSeconds);
+    const timeoutSeconds =
+      Number.isFinite(timeoutRaw) && timeoutRaw > 0 ? timeoutRaw : 2;
     const result = await requestHubStatus(client, {
       subscriberName,
       subscriberProductName: opts?.subscriberProductName,
       subscriberActor: opts?.subscriberActor,
       topic: opts?.topic,
       targetActor: '*',
+      timeoutSeconds,
     });
     return mapInferenceServersFromStatusResult(result);
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
     return HUB_INFERENCE_SERVERS.map((server) => ({
       server,
-      probe: { online: false, items: [], error },
+      probe: { online: false, items: [], error, instances: [] },
+      instances: [],
     }));
   }
 }
 
 /**
- * Publish a URL-file job (dicom-send / nifti-send) to a target product.
+ * Publish a URL-file job (dicom-send / nifti-send) to a pinned product instance.
+ * Requires ``targetSubscriberName`` so multi-server products do not fan out.
  * @param {{ publish: (args: Record<string, unknown>) => Promise<unknown> }} client
  * @param {{
  *   targetProductName: string,
+ *   targetSubscriberName: string,
  *   hubEvent: string,
  *   files: Array<{ url: string, fileName?: string }>,
  *   subscriberName: string,
@@ -485,6 +673,7 @@ export async function probeCastInferenceServers(client, opts) {
  */
 export async function publishCastUrlSend(client, opts) {
   const targetProductName = String(opts?.targetProductName || '').trim();
+  const targetSubscriberName = String(opts?.targetSubscriberName || '').trim();
   const hubEvent = String(opts?.hubEvent || '').trim();
   const subscriberName = String(opts?.subscriberName || '').trim();
   const topic = String(opts?.topic || '').trim();
@@ -500,6 +689,12 @@ export async function publishCastUrlSend(client, opts) {
   }
   if (!targetProductName) {
     return { ok: false, detail: 'No target product' };
+  }
+  if (!targetSubscriberName) {
+    return {
+      ok: false,
+      detail: 'No target.subscriber.name — refuse product-only fan-out',
+    };
   }
   if (!hubEvent) {
     return { ok: false, detail: 'No hub.event' };
@@ -521,6 +716,7 @@ export async function publishCastUrlSend(client, opts) {
         : {}),
       ...(subscriberActor ? { 'subscriber.actor': subscriberActor } : {}),
       'target.product.name': targetProductName,
+      'target.subscriber.name': targetSubscriberName,
       event: {
         'hub.topic': topic,
         'hub.event': hubEvent,

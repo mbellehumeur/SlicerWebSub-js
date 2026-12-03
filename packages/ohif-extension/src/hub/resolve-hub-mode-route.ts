@@ -44,9 +44,14 @@ export function studyHasMrModality(studyInstanceUID: string): boolean {
   return studyHasModality(studyInstanceUID, 'MR');
 }
 
+/** True when any series (or its first instance) in the study is Modality CT. */
+export function studyHasCtModality(studyInstanceUID: string): boolean {
+  return studyHasModality(studyInstanceUID, 'CT');
+}
+
 /**
  * Pick OHIF mode route segment: explicit Hub `ohifMode` wins; else US →
- * usAnnotation, MR → segmentation, otherwise basic viewer.
+ * usAnnotation, CT/MR → segmentation, otherwise basic viewer.
  */
 export function resolveHubModeRoute(
   studyUIDs: string[],
@@ -61,7 +66,10 @@ export function resolveHubModeRoute(
   if (studyUIDs.some(studyHasUltrasoundModality)) {
     return HUB_US_ANNOTATION_MODE_ROUTE;
   }
-  if (studyUIDs.some(studyHasMrModality)) {
+  if (
+    studyUIDs.some(studyHasMrModality) ||
+    studyUIDs.some(studyHasCtModality)
+  ) {
     return HUB_SEGMENTATION_MODE_ROUTE;
   }
   return 'viewer';

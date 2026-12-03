@@ -636,12 +636,35 @@ export function buildLocalDicomImagingStudyOpenContext({
 }
 
 /**
+ * First path segment of an IDC prefix URL = CRDC series UUID.
+ *
+ * @param {string} urlStr
+ * @returns {string}
+ */
+function crdcPrefixFromIdcUrl(urlStr) {
+  try {
+    const path = new URL(String(urlStr || '').trim()).pathname.replace(
+      /^\/+|\/+$/g,
+      ''
+    );
+    return path.split('/')[0]?.trim() || '';
+  } catch {
+    return '';
+  }
+}
+
+/**
  * Build FHIRcast ImagingStudy-open context for IDC direct bucket load.
+ *
+ * ``seriesInstanceUID`` is the DICOM SeriesInstanceUID (series resource only).
+ * ``crdcSeriesUuid`` is the IDC storage prefix (``identifier`` system ``idc``).
+ * Do not pass a CRDC UUID as ``seriesInstanceUID`` — that poisons worker cache keys.
  *
  * @param {object} params
  * @param {string} params.id
  * @param {string} params.studyInstanceUID
- * @param {string} [params.seriesInstanceUID]
+ * @param {string} [params.seriesInstanceUID] DICOM SeriesInstanceUID
+ * @param {string} [params.crdcSeriesUuid] IDC CRDC series UUID (storage prefix)
  * @param {'aws' | 'gcs'} [params.sourceBucket]
  * @param {Array<{ url: string, fileName?: string, mimeType?: string, role?: string, label?: string }>} params.files
  * @param {string} [params.patientReference]
@@ -652,6 +675,7 @@ export function buildIdcImagingStudyOpenContext({
   id,
   studyInstanceUID,
   seriesInstanceUID,
+  crdcSeriesUuid,
   sourceBucket,
   files,
   patientReference,
@@ -671,6 +695,19 @@ export function buildIdcImagingStudyOpenContext({
     .map((entry) => normalizeFileEntry(entry))
     .filter((entry) => entry !== null);
 
+  let crdc = normalizeUid(crdcSeriesUuid);
+  if (!crdc) {
+    for (const file of normalizedFiles) {
+      const role = String(file.role || '').toLowerCase();
+      if (role === 'seg') continue;
+      crdc = crdcPrefixFromIdcUrl(file.url);
+      if (crdc) break;
+    }
+  }
+  if (!crdc && normalizedFiles.length) {
+    crdc = crdcPrefixFromIdcUrl(normalizedFiles[0].url);
+  }
+
   const identifiers = [
     { system: HUB_OPEN_MODE, value: HUB_OPEN_MODE_IDC },
     { system: HUB_IDENTIFIER_DICOM_UID, value: studyUid },
@@ -684,8 +721,8 @@ export function buildIdcImagingStudyOpenContext({
     },
     { system: HUB_IDENTIFIER_IDC_SOURCE_BUCKET, value: bucket },
   ];
-  if (seriesUid) {
-    identifiers.push({ system: HUB_IDENTIFIER_IDC, value: seriesUid });
+  if (crdc) {
+    identifiers.push({ system: HUB_IDENTIFIER_IDC, value: crdc });
   }
   const ohifModeValue = String(ohifMode || '').trim();
   if (ohifModeValue) {

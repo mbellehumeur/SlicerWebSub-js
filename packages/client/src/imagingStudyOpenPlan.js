@@ -75,10 +75,9 @@ export function resolveImagingStudyOpenPlan(context) {
     if (files.length > 0) {
       plan.idcFallback = {
         studyInstanceUID,
-        seriesInstanceUID:
-          extractIdcSeriesUid(normalized) ||
-          extractDicomSeriesUid(normalized) ||
-          undefined,
+        // DICOM SeriesInstanceUID only — CRDC lives in files[] / extractIdcSeriesUid.
+        seriesInstanceUID: extractDicomSeriesUid(normalized) || undefined,
+        crdcSeriesUuid: extractIdcSeriesUid(normalized) || undefined,
         sourceBucket: extractIdcSourceBucket(normalized),
         files,
       };
@@ -114,10 +113,9 @@ export function resolveImagingStudyOpenPlan(context) {
       mode: 'idc',
       studyId,
       studyInstanceUID,
-      seriesInstanceUID:
-        extractIdcSeriesUid(normalized) ||
-        extractDicomSeriesUid(normalized) ||
-        undefined,
+      // DICOM SeriesInstanceUID only — never the CRDC storage UUID.
+      seriesInstanceUID: extractDicomSeriesUid(normalized) || undefined,
+      crdcSeriesUuid: extractIdcSeriesUid(normalized) || undefined,
       sourceBucket: extractIdcSourceBucket(normalized),
       files,
       ohifMode,
@@ -208,10 +206,8 @@ export async function enrichImagingStudyOpenPlanWithSlimIndex(
   try {
     const resolved = await resolveIdcSeriesFromSlimIndex({
       studyInstanceUID,
-      seriesInstanceUID:
-        extractIdcSeriesUid(normalized) ||
-        extractDicomSeriesUid(normalized) ||
-        undefined,
+      // Slim index filters by DICOM SeriesInstanceUID, not CRDC UUID.
+      seriesInstanceUID: extractDicomSeriesUid(normalized) || undefined,
       indexBase: options.indexBase,
       onStatus: options.onStatus,
     });
@@ -226,6 +222,7 @@ export async function enrichImagingStudyOpenPlanWithSlimIndex(
       studyId,
       studyInstanceUID: resolved.studyInstanceUID,
       seriesInstanceUID: resolved.seriesInstanceUID || undefined,
+      crdcSeriesUuid: resolved.crdcSeriesUuid || undefined,
       sourceBucket: 'aws',
       files,
       ohifMode: extractOhifMode(normalized) || plan?.ohifMode || undefined,

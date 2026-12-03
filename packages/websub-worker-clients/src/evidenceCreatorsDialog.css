@@ -1,4 +1,8 @@
-/* Shared Evidence Creators floating dialog (hub-ec-*) */
+/* Shared Evidence Creators floating dialog (hub-ec-*)
+ * Size tokens (override per host): --hub-ec-width, --hub-ec-max-height,
+ * --hub-ec-min-width, --hub-ec-min-height, --hub-ec-layout-min-height,
+ * --hub-ec-list-max-height, --hub-ec-log-max-height
+ */
 .hub-ec-root {
   position: fixed;
   inset: auto;
@@ -18,8 +22,15 @@
 }
 .hub-ec-panel {
   pointer-events: auto;
-  width: min(760px, calc(100vw - 24px));
-  max-height: min(95vh, 936px);
+  width: var(--hub-ec-width, min(560px, calc(100vw - 24px)));
+  min-width: var(--hub-ec-min-width, 280px);
+  min-height: var(--hub-ec-min-height, 200px);
+  max-width: calc(100vw - 16px);
+  /* Keep resize within the viewport even if host raises --hub-ec-max-height */
+  max-height: min(
+    var(--hub-ec-max-height, min(72vh, 640px)),
+    calc(100vh - 16px)
+  );
   overflow: auto;
   resize: both;
   background: var(--hub-ec-surface, #1e1e24);
@@ -29,7 +40,8 @@
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
 .hub-ec-panel.is-minimized {
-  width: min(640px, calc(100vw - 24px));
+  width: var(--hub-ec-width, min(560px, calc(100vw - 24px)));
+  min-height: 0;
   max-height: none;
   height: auto !important;
   overflow: hidden;
@@ -101,7 +113,7 @@
   display: grid;
   grid-template-columns: minmax(10rem, 0.85fr) minmax(14rem, 1.2fr);
   gap: 10px;
-  min-height: 20rem;
+  min-height: var(--hub-ec-layout-min-height, 0);
 }
 .hub-ec-toolbar {
   margin-bottom: 8px;
@@ -127,7 +139,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: min(65vh, 28rem);
+  max-height: var(--hub-ec-list-max-height, min(40vh, 18rem));
   overflow: auto;
 }
 .hub-ec-row {
@@ -259,7 +271,7 @@
 }
 .hub-ec-log {
   margin-top: 10px;
-  max-height: 16rem;
+  max-height: var(--hub-ec-log-max-height, 10rem);
   overflow: auto;
   color: var(--hub-ec-muted, #a1a1aa);
   white-space: pre;
@@ -280,6 +292,29 @@
   width: 14px;
   height: 14px;
   margin-top: 1px;
+}
+.hub-ec-instance {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hub-ec-instance[hidden] {
+  display: none !important;
+}
+.hub-ec-instance label {
+  font-size: 12px;
+  color: var(--hub-ec-muted, #a1a1aa);
+}
+.hub-ec-instance select {
+  width: 100%;
+  border: 1px solid var(--hub-ec-border, #3f3f46);
+  border-radius: 6px;
+  background: var(--hub-ec-surface-2, #2a2a32);
+  color: var(--hub-ec-fg, #f4f4f5);
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12px;
 }
 .hub-ec-note:empty {
   display: none;
@@ -427,8 +462,8 @@
   color: var(--hub-ec-muted, #a1a1aa);
 }
 .hub-inference-info-restriction {
-  font-weight: 700;
-  color: var(--hub-ec-fg, #f4f4f5);
+  font-weight: 400;
+  color: var(--hub-ec-muted, #a1a1aa);
 }
 .hub-inference-info-license-link,
 .hub-inference-info-link,
@@ -444,7 +479,7 @@
   gap: 8px;
   align-items: center;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .hub-ec-layout {
     grid-template-columns: 1fr;
   }

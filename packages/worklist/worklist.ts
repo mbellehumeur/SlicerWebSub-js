@@ -91,7 +91,6 @@ import {
   parseMyWorklistFile,
 } from './samples';
 import {
-  closeMenus,
   renderConferenceRoster,
   renderWorklistContext,
   renderWorklistTable,
@@ -108,30 +107,12 @@ function applyTheme(): void {
 
 const MODAL_ANCHORED = 'wl-modal-backdrop-anchored';
 
-function wireMenus(state: AppState): void {
+function wireMenus(): void {
   const helpBtn = document.getElementById(
     'castHelpBtn'
   ) as HTMLButtonElement | null;
-  const helpMenu = document.getElementById('castHelpMenu') as HTMLElement | null;
-  const spaSubmenuBtn = document.getElementById(
-    'castSpaSubmenuBtn'
-  ) as HTMLButtonElement | null;
-  const spaSubmenu = document.getElementById(
-    'castSpaSubmenu'
-  ) as HTMLElement | null;
   const helpModal = document.getElementById('helpModal') as HTMLElement;
   const helpDialog = helpModal.querySelector('.wl-modal') as HTMLElement | null;
-
-  const closeSpaSubmenu = () => {
-    if (spaSubmenu) closeMenus(spaSubmenu);
-    spaSubmenuBtn?.setAttribute('aria-expanded', 'false');
-  };
-
-  const closeHelpMenu = () => {
-    closeSpaSubmenu();
-    if (helpMenu) closeMenus(helpMenu);
-    helpBtn?.setAttribute('aria-expanded', 'false');
-  };
 
   const closeHelpModal = () => {
     helpModal.hidden = true;
@@ -149,58 +130,26 @@ function wireMenus(state: AppState): void {
     });
   };
 
-  const openHelpMenu = () => {
-    if (!helpMenu) return;
-    helpMenu.hidden = false;
-    helpBtn?.setAttribute('aria-expanded', 'true');
-  };
-
   helpBtn?.addEventListener('click', (ev) => {
     ev.stopPropagation();
-    if (!helpMenu) {
+    if (helpModal.hidden) {
       openHelpModal();
       return;
     }
-    const opening = helpMenu.hidden;
-    if (opening) {
-      openHelpModal();
-      openHelpMenu();
-      return;
-    }
-    closeHelpMenu();
-  });
-
-  document.addEventListener('click', () => {
-    closeHelpMenu();
-  });
-
-  helpMenu?.addEventListener('click', (ev) => ev.stopPropagation());
-
-  spaSubmenuBtn?.addEventListener('click', (ev) => {
-    ev.stopPropagation();
-    if (!spaSubmenu) return;
-    const opening = spaSubmenu.hidden;
-    closeSpaSubmenu();
-    if (opening) {
-      spaSubmenu.hidden = false;
-      spaSubmenuBtn.setAttribute('aria-expanded', 'true');
-    }
+    closeHelpModal();
   });
 
   document.querySelectorAll('[data-close-modal]').forEach((el) => {
     el.addEventListener('click', () => {
       closeHelpModal();
-      closeHelpMenu();
     });
   });
 
   helpModal.addEventListener('click', (ev) => {
     if (ev.target === helpModal) {
       closeHelpModal();
-      closeHelpMenu();
     }
   });
-
 }
 
 function wireViewerButtons(state: AppState, onWorklistChanged: () => void): void {
@@ -678,7 +627,7 @@ async function boot(): Promise<void> {
     setLocale,
   });
   applyChromeLabels();
-  wireMenus(state);
+  wireMenus();
   wireViewerButtons(state, refreshTable);
   wireInferenceInfoButtons(state);
   updateConnectionStatusUi(statusWrap, state);

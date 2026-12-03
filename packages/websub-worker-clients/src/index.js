@@ -7,6 +7,8 @@ export {
   isDentalEligibleModality,
   isVox2seglamEligibleModality,
   isTotalSegEligibleModality,
+  isEucaimEligibleModality,
+  isMhubEligibleModality,
   modalityFromImagingStudyContext,
   modalityEligibilityForServer,
 } from './modality.js';
@@ -17,12 +19,18 @@ export {
   orderedEvidenceCreatorRows,
   selectedEvidenceCreatorRow,
   selectEvidenceCreator,
+  selectEvidenceCreatorInstance,
   setEvidenceCreatorsStudyModality,
   setEvidenceCreatorsSession,
   evidenceCreatorModalityGate,
   preferredEvidenceCreatorId,
   evidenceCreatorRunEligibility,
   applyEvidenceCreatorProbes,
+  getRememberedProductSubscriber,
+  rememberProductSubscriber,
+  resolveSelectedProductSubscriber,
+  formatProductInstanceLabel,
+  pickDefaultProductInstance,
 } from './evidenceCreatorsController.js';
 
 export {
@@ -32,6 +40,7 @@ export {
 
 export {
   MHUB_MODELS,
+  formatModelModalities,
   listMhubModelsForModality,
   listMhubBodyPartsForModels,
   listMhubModelsForBodyPart,

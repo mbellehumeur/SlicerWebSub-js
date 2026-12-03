@@ -95,6 +95,17 @@ function idcBucketPrefixUrl(bucket: string, crdc: string): string {
   return `https://${b}.s3.amazonaws.com/${crdc}/`;
 }
 
+/** DICOM UIDs are dotted numeric; CRDC series ids are UUID hex with dashes. */
+function looksLikeDicomUid(value: string): boolean {
+  const text = String(value || '').trim();
+  return /^[0-9]+(\.[0-9]+)+$/.test(text) && text.length <= 64;
+}
+
+function dicomSeriesUidOrUndefined(value: unknown): string | undefined {
+  const text = String(value || '').trim();
+  return looksLikeDicomUid(text) ? text : undefined;
+}
+
 /** Put FHIR ImagingStudy.description on the study context item. */
 export function attachImagingStudyDescription(
   context: unknown[],
@@ -222,12 +233,18 @@ export function buildIdcDirectImagingStudyOpenContext(
       role: 'seg',
     });
   }
+  const dicomSeriesUid = dicomSeriesUidOrUndefined(
+    (entry.ctIdx as { SeriesInstanceUID?: unknown } | undefined)
+      ?.SeriesInstanceUID || entry.u
+  );
   return attachImagingStudyModality(
     attachImagingStudyDescription(
       buildIdcImagingStudyOpenContext({
         id: sampleId,
         studyInstanceUID: entry.st || `urn:segroulette:${entry.c}`,
-        seriesInstanceUID: entry.c,
+        // entry.c is CRDC storage UUID — never DICOM SeriesInstanceUID.
+        ...(dicomSeriesUid ? { seriesInstanceUID: dicomSeriesUid } : {}),
+        crdcSeriesUuid: entry.c,
         sourceBucket: 'aws',
         patientReference: PATIENT_REFERENCE,
         files,
@@ -281,7 +298,11 @@ export function worklistSampleFromSegrouletteEntry(
     idcCategory: category,
     modalities,
     studyInstanceUID: entry.st,
-    seriesInstanceUID: entry.c,
+    // Prefer real DICOM SeriesInstanceUID when enrichment has it; never store CRDC here.
+    seriesInstanceUID: dicomSeriesUidOrUndefined(
+      (entry.ctIdx as { SeriesInstanceUID?: unknown } | undefined)
+        ?.SeriesInstanceUID || entry.u
+    ),
     openMode: HUB_OPEN_MODE_IDC,
     ctCrdc: entry.c,
     segCrdc: entry.s,
@@ -813,9 +834,10 @@ export async function loadTxrvStudies(): Promise<WorklistSample[]> {
   for (const entry of rows) {
     const id = String(entry?.id || '').trim();
     const studyInstanceUID = String(entry?.studyInstanceUID || '').trim();
-    const seriesInstanceUID = String(entry?.seriesInstanceUID || '').trim();
+    const seriesRaw = String(entry?.seriesInstanceUID || '').trim();
     const ctCrdc =
-      String(entry?.ctCrdc || '').trim() || seriesInstanceUID;
+      String(entry?.ctCrdc || '').trim() ||
+      (!looksLikeDicomUid(seriesRaw) ? seriesRaw : '');
     if (!id || !ctCrdc) continue;
     const modalities = Array.isArray(entry.modalities)
       ? entry.modalities.map((m) => String(m).toUpperCase()).filter(Boolean)
@@ -833,7 +855,7 @@ export async function loadTxrvStudies(): Promise<WorklistSample[]> {
       organization: WORKLIST_ORG_TXRV,
       modalities,
       studyInstanceUID: studyInstanceUID || undefined,
-      seriesInstanceUID: seriesInstanceUID || undefined,
+      seriesInstanceUID: dicomSeriesUidOrUndefined(seriesRaw),
       openMode:
         String(entry.openMode || HUB_OPEN_MODE_IDC).trim() ||
         HUB_OPEN_MODE_IDC,
@@ -887,9 +909,10 @@ export async function loadFlexrayStudies(): Promise<WorklistSample[]> {
   for (const entry of rows) {
     const id = String(entry?.id || '').trim();
     const studyInstanceUID = String(entry?.studyInstanceUID || '').trim();
-    const seriesInstanceUID = String(entry?.seriesInstanceUID || '').trim();
+    const seriesRaw = String(entry?.seriesInstanceUID || '').trim();
     const ctCrdc =
-      String(entry?.ctCrdc || '').trim() || seriesInstanceUID;
+      String(entry?.ctCrdc || '').trim() ||
+      (!looksLikeDicomUid(seriesRaw) ? seriesRaw : '');
     if (!id || !ctCrdc) continue;
     const modalities = Array.isArray(entry.modalities)
       ? entry.modalities.map((m) => String(m).toUpperCase()).filter(Boolean)
@@ -907,7 +930,7 @@ export async function loadFlexrayStudies(): Promise<WorklistSample[]> {
       organization: WORKLIST_ORG_FLEXRAY,
       modalities,
       studyInstanceUID: studyInstanceUID || undefined,
-      seriesInstanceUID: seriesInstanceUID || undefined,
+      seriesInstanceUID: dicomSeriesUidOrUndefined(seriesRaw),
       openMode:
         String(entry.openMode || HUB_OPEN_MODE_IDC).trim() ||
         HUB_OPEN_MODE_IDC,
@@ -961,9 +984,10 @@ export async function loadVox2SegLamStudies(): Promise<WorklistSample[]> {
   for (const entry of rows) {
     const id = String(entry?.id || '').trim();
     const studyInstanceUID = String(entry?.studyInstanceUID || '').trim();
-    const seriesInstanceUID = String(entry?.seriesInstanceUID || '').trim();
+    const seriesRaw = String(entry?.seriesInstanceUID || '').trim();
     const ctCrdc =
-      String(entry?.ctCrdc || '').trim() || seriesInstanceUID;
+      String(entry?.ctCrdc || '').trim() ||
+      (!looksLikeDicomUid(seriesRaw) ? seriesRaw : '');
     if (!id || !ctCrdc) continue;
     const modalities = Array.isArray(entry.modalities)
       ? entry.modalities.map((m) => String(m).toUpperCase()).filter(Boolean)
@@ -981,7 +1005,7 @@ export async function loadVox2SegLamStudies(): Promise<WorklistSample[]> {
       organization: WORKLIST_ORG_VOX2SEGLAM,
       modalities,
       studyInstanceUID: studyInstanceUID || undefined,
-      seriesInstanceUID: seriesInstanceUID || undefined,
+      seriesInstanceUID: dicomSeriesUidOrUndefined(seriesRaw),
       openMode:
         String(entry.openMode || HUB_OPEN_MODE_IDC).trim() ||
         HUB_OPEN_MODE_IDC,

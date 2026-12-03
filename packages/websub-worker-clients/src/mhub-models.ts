@@ -827,6 +827,22 @@ function modalityTokens(entry: string): string[] {
     .map((t) => (t === "MRI" ? "MR" : t === "PET" ? "PT" : t));
 }
 
+/** Normalize and join model modality codes for picker labels (e.g. ``CT · PT``). */
+export function formatModelModalities(
+  modalities: readonly string[] | null | undefined,
+): string {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const entry of modalities || []) {
+    for (const token of modalityTokens(entry)) {
+      if (seen.has(token)) continue;
+      seen.add(token);
+      out.push(token);
+    }
+  }
+  return out.join(" · ");
+}
+
 function modelMatchesModality(model: MhubModelDef, modality: string): boolean {
   const want = modality.trim().toUpperCase();
   if (!want) return true;

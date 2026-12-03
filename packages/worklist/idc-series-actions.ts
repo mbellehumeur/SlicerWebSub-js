@@ -160,7 +160,8 @@ export function worklistSampleFromIdcCrdc(
     organization,
     modalities: [modality],
     studyInstanceUID: pending.studyInstanceUID || undefined,
-    seriesInstanceUID: pending.seriesInstanceUID || crdc,
+    // DICOM SeriesInstanceUID only — CRDC belongs in ctCrdc / files[].
+    seriesInstanceUID: pending.seriesInstanceUID || undefined,
     openMode: HUB_OPEN_MODE_IDC,
     ctCrdc: crdc,
     bucket,

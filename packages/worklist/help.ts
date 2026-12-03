@@ -1,5 +1,6 @@
-/** Worklist Help modal (? button) — how-to bullets + link to preserved About. */
+/** Worklist Help modal (? button) — how-to bullets + banner + SPA / About footer. */
 
+import { aboutBannerSrc } from './about-content';
 import { t } from './i18n';
 
 const HOWTO_COUNT = 8;
@@ -17,6 +18,14 @@ function withHelpImgCacheBust(html: string): string {
   );
 }
 
+function escapeHtmlAttr(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 export function helpModalHtml(): string {
   const items: string[] = [];
   for (let i = 0; i < HOWTO_COUNT; i++) {
@@ -31,23 +40,35 @@ export function helpModalHtml(): string {
       `<li><details class="wl-help-details"><summary class="wl-help-item-title">${title}</summary>${body}</details></li>`
     );
   }
+  const bannerSrc = escapeHtmlAttr(aboutBannerSrc());
   return `
     <details class="wl-help-details wl-help-intro-details">
       <summary class="wl-help-item-title">${t('help:aboutSummary')}</summary>
       <div class="wl-help-item-body wl-help-intro">
+        <div class="about-banner-wrap wl-help-banner-wrap">
+          <img class="about-banner wl-help-banner" src="${bannerSrc}" alt="">
+        </div>
         ${t('help:introHtml')}
       </div>
     </details>
     <ol class="wl-help-howto">
       ${items.join('\n')}
     </ol>
-    <p class="wl-help-about-link">
-      <a href="./about.html">${t('help:aboutLinkLabel')}</a> ${t('help:aboutLinkSuffix')}
-    </p>
   `;
 }
 
-/** Open the Help modal with how-to bullets and a link to about.html. */
+function applyHelpFooterLabels(helpModal: HTMLElement): void {
+  const link = helpModal.querySelector(
+    '#helpAboutLinkLabel'
+  ) as HTMLAnchorElement | null;
+  const suffix = helpModal.querySelector(
+    '#helpAboutLinkSuffix'
+  ) as HTMLElement | null;
+  if (link) link.textContent = t('help:aboutLinkLabel');
+  if (suffix) suffix.textContent = ` ${t('help:aboutLinkSuffix')}`;
+}
+
+/** Open the Help modal with how-to bullets; SPA / About live in the static footer. */
 export function showHelp(helpModal: HTMLElement): void {
   const content = helpModal.querySelector(
     '#helpModalContent'
@@ -65,6 +86,7 @@ export function showHelp(helpModal: HTMLElement): void {
     quickStartEl.innerHTML = `<strong>${t('help:quickStartTitle')}</strong> ${body}`;
   }
   if (content) content.innerHTML = helpModalHtml();
+  applyHelpFooterLabels(helpModal);
   helpModal.hidden = false;
 }
 

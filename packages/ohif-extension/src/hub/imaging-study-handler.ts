@@ -3,7 +3,8 @@ import {
   deleteUsPleuraBLineAnnotations,
   importUsPleuraBLineAnnotations,
 } from './import-us-annotations';
-import { navigateToHubEmptyViewer, navigateToHubViewer } from './hub-navigate';
+import { clearHubViewerStudy } from './clear-hub-viewer-study';
+import { navigateToHubViewer } from './hub-navigate';
 import { HUB_DICOMWEB_DATA_SOURCE, HUB_LOCAL_DATA_SOURCE, LOG_PREFIX } from './constants';
 import {
   isAlreadyOnHubStudyViewer,
@@ -31,7 +32,7 @@ import {
   ohifModeForImagingStudyContext,
   resolveImagingStudyHangingProtocolId,
 } from './slicer-four-up';
-import type { HubEvent } from './types';
+import type { HubEvent, ServicesManagerLike } from './types';
 
 type DicomIngestCallbacks = {
   scheduleHubDicomSendLayer: (meta: {
@@ -50,6 +51,7 @@ type ImagingStudyHandlerOptions = DicomIngestCallbacks & {
   applyDicomwebRoot?: (root: string) => Promise<void>;
   /** Pull local-dicom studies from Slicer Image Display via dicom-request. */
   requestLocalDicom?: RequestLocalDicomFn;
+  servicesManager?: ServicesManagerLike | null;
 };
 
 function looksLikeDicomUid(value: string): boolean {
@@ -81,10 +83,12 @@ export function navigateToStudy(
 export class ImagingStudyHandler {
   private applyDicomwebRoot: (root: string) => Promise<void>;
   private requestLocalDicom?: RequestLocalDicomFn;
+  private servicesManager?: ServicesManagerLike | null;
 
   constructor(private dicomCallbacks: DicomIngestCallbacks, options?: ImagingStudyHandlerOptions) {
     this.applyDicomwebRoot = options?.applyDicomwebRoot ?? applyHubDicomwebRoot;
     this.requestLocalDicom = options?.requestLocalDicom;
+    this.servicesManager = options?.servicesManager ?? null;
   }
 
   async handleOpen(
@@ -287,7 +291,7 @@ export class ImagingStudyHandler {
   }
 
   handleClose(): void {
-    navigateToHubEmptyViewer({ replace: true });
+    void clearHubViewerStudy(this.servicesManager);
   }
 }
 

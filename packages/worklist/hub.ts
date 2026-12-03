@@ -1930,9 +1930,16 @@ function sampleIsSlicerScene(sample: ViewerSampleHint): boolean {
   return format === 'livescene' || format === 'live scene';
 }
 
+function sampleIsNifti(sample: ViewerSampleHint): boolean {
+  const format = String(sample.format || '')
+    .trim()
+    .toLowerCase();
+  return format === 'nifti' || format.startsWith('nifti');
+}
+
 /**
  * Auto-open after ImagingStudy-open:
- * Slicer scenes → SlicerLive; CT/MR/PT → defaultViewer preference; else → OHIF.
+ * Slicer scenes / NIfTI → SlicerLive; CT/MR/PT → defaultViewer preference; else → OHIF.
  */
 function ensureViewerAfterOpen(
   state: AppState,
@@ -1947,17 +1954,14 @@ function ensureViewerAfterOpen(
       );
       return ensureSlicerLiveViewer(state, opts);
     }
-    if (isVolumeModality(sampleModalities(sampleOrModality))) {
-      if (getDefaultViewer() === 'slicerlive') {
-        console.info(
-          `${LOG_PREFIX} ensure SlicerLive (${reason}): CT/MR/PT + defaultViewer=slicerlive`
-        );
-        return ensureSlicerLiveViewer(state, opts);
-      }
+    if (sampleIsNifti(sampleOrModality)) {
       console.info(
-        `${LOG_PREFIX} ensure OHIF (${reason}): CT/MR/PT + defaultViewer=ohif`
+        `${LOG_PREFIX} ensure SlicerLive (${reason}): NIfTI → SlicerLive`
       );
-      return openHubViewer(state, 'ohif');
+      return ensureSlicerLiveViewer(state, opts);
+    }
+    if (isVolumeModality(sampleModalities(sampleOrModality))) {
+      return openDefaultVolumeViewer(state, reason, opts);
     }
     console.info(
       `${LOG_PREFIX} ensure OHIF (${reason}): non-volume modality → OHIF`
@@ -1965,19 +1969,34 @@ function ensureViewerAfterOpen(
     return openHubViewer(state, 'ohif');
   }
   if (isVolumeModality(sampleOrModality)) {
-    if (getDefaultViewer() === 'slicerlive') {
-      console.info(
-        `${LOG_PREFIX} ensure SlicerLive (${reason}): CT/MR/PT + defaultViewer=slicerlive`
-      );
-      return ensureSlicerLiveViewer(state, opts);
-    }
-    console.info(
-      `${LOG_PREFIX} ensure OHIF (${reason}): CT/MR/PT + defaultViewer=ohif`
-    );
-    return openHubViewer(state, 'ohif');
+    return openDefaultVolumeViewer(state, reason, opts);
   }
   console.info(
     `${LOG_PREFIX} ensure OHIF (${reason}): non-volume modality → OHIF`
+  );
+  return openHubViewer(state, 'ohif');
+}
+
+function openDefaultVolumeViewer(
+  state: AppState,
+  reason: string,
+  opts?: { reason?: string }
+): boolean {
+  const preferred = getDefaultViewer();
+  if (preferred === 'slicerlive') {
+    console.info(
+      `${LOG_PREFIX} ensure SlicerLive (${reason}): CT/MR/PT + defaultViewer=slicerlive`
+    );
+    return ensureSlicerLiveViewer(state, opts);
+  }
+  if (preferred === 'slim') {
+    console.info(
+      `${LOG_PREFIX} ensure Slim (${reason}): CT/MR/PT + defaultViewer=slim`
+    );
+    return openHubViewer(state, 'slim');
+  }
+  console.info(
+    `${LOG_PREFIX} ensure OHIF (${reason}): CT/MR/PT + defaultViewer=ohif`
   );
   return openHubViewer(state, 'ohif');
 }
@@ -1997,7 +2016,6 @@ export function setViewerButtonsEnabled(
     infoServers.map((server) => server.worklistButtonId)
   );
   const buttons: Array<{ id: string; title: string }> = [
-    { id: 'openEvidenceCreatorsBtn', title: 'Evidence Creators' },
     { id: 'openReportingBtn', title: VIEWER_OPEN_TITLE_REPORTING },
     { id: 'openAiraBtn', title: VIEWER_OPEN_TITLE_AIRA },
     { id: 'openSt444Btn', title: t('chrome:anatomicalPlanes') },
@@ -2014,6 +2032,10 @@ export function setViewerButtonsEnabled(
     { id: 'openSegrouletteBtn', title: VIEWER_OPEN_TITLE_SEGROULETTE },
     { id: 'endConferenceBtn', title: conferenceStrings().endConference },
     { id: 'startConferenceBtn', title: conferenceStrings().conferencing },
+    {
+      id: 'openEvidenceCreatorsIconBtn',
+      title: 'Evidence Creators',
+    },
   ];
   const unavailable: Array<{ id: string; title: string }> = [
     { id: 'openFhirDrBtn', title: 'Not available yet' },
@@ -2036,14 +2058,14 @@ export function setViewerButtonsEnabled(
     }
     const btn = document.getElementById(id) as HTMLButtonElement | null;
     if (!btn) continue;
-    if (id === 'openEvidenceCreatorsBtn' || inferenceButtonIds.has(id)) {
+    if (
+      id === 'openEvidenceCreatorsIconBtn' ||
+      inferenceButtonIds.has(id)
+    ) {
       // Info dialog only — always clickable (status lives in tooltip / modal chrome).
       btn.disabled = false;
       btn.removeAttribute('disabled');
       btn.title = title;
-      if (id === 'openEvidenceCreatorsBtn') {
-        btn.classList.add('wl-viewer-btn-connected');
-      }
       continue;
     }
     if (id === 'openOhifBtn') {
@@ -2806,7 +2828,9 @@ export async function handleWorklistSampleOpen(
     // Prefer CRDC/IDC for IRA (rejects per-.dcm dicom-url contexts).
     context = buildIdcDirectImagingStudyOpenContext(
       {
-        c: sample.ctCrdc || sample.seriesInstanceUID || '',
+        // c is CRDC storage prefix; DICOM SeriesInstanceUID goes in u when known.
+        c: sample.ctCrdc || '',
+        u: sample.seriesInstanceUID,
         s: sample.segCrdc,
         m: String(sample.modalities?.[0] || 'CT'),
         col: sample.organization,

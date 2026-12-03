@@ -497,7 +497,10 @@ export function buildLocalDicomImagingStudyOpenContext(params: {
 export function buildIdcImagingStudyOpenContext(params: {
   id: string;
   studyInstanceUID: string;
+  /** DICOM SeriesInstanceUID (series resource). Do not pass a CRDC UUID here. */
   seriesInstanceUID?: string;
+  /** IDC CRDC series UUID for storage / ``identifier`` system ``idc``. */
+  crdcSeriesUuid?: string;
   sourceBucket?: 'aws' | 'gcs';
   files: CastImagingStudyFileEntry[];
   patientReference?: string;
@@ -647,6 +650,20 @@ export function matchesHubProduct(
   kind: CastProductMatcherKind
 ): boolean;
 
+export interface HubProductInstance {
+  subscriberName: string;
+  displayName: string;
+  location?: string;
+  priority: number;
+  role?: string;
+  instanceId?: string;
+  availability: string;
+  online: boolean;
+  items: unknown[];
+  productName?: string;
+  job?: string;
+}
+
 export interface CastProductStatusProbe {
   online: boolean;
   items: unknown[];
@@ -654,7 +671,18 @@ export interface CastProductStatusProbe {
   error?: string;
   raw?: unknown;
   productName?: string;
+  /** All STATUS replies for this product (multi-server). */
+  instances?: HubProductInstance[];
 }
+
+export function productInstanceFromStatusResponseItem(
+  item: Record<string, unknown>
+): HubProductInstance | null;
+export function pickDefaultProductInstance(
+  instances: HubProductInstance[],
+  rememberedSubscriberName?: string
+): HubProductInstance | null;
+export function formatProductInstanceLabel(inst: HubProductInstance): string;
 
 export function parseProductStatusProbe(
   requestResult: unknown
@@ -668,6 +696,7 @@ export function requestHubStatus(
     topic?: string;
     targetActor?: string;
     targetProductName?: string;
+    timeoutSeconds?: number;
   }
 ): Promise<unknown>;
 export function requestHubLiveScene(
@@ -733,7 +762,11 @@ export function requestHubProductStatus(
 ): Promise<CastProductStatusProbe>;
 export function mapInferenceServersFromStatusResult(
   requestResult: unknown
-): Array<{ server: HubInferenceServerDef; probe: CastProductStatusProbe }>;
+): Array<{
+  server: HubInferenceServerDef;
+  probe: CastProductStatusProbe;
+  instances: HubProductInstance[];
+}>;
 export function probeCastInferenceServers(
   client: { request: (args: Record<string, unknown>) => Promise<unknown> },
   opts: {
@@ -741,14 +774,21 @@ export function probeCastInferenceServers(
     subscriberProductName?: string;
     subscriberActor?: string;
     topic?: string;
+    timeoutSeconds?: number;
   }
 ): Promise<
-  Array<{ server: HubInferenceServerDef; probe: CastProductStatusProbe }>
+  Array<{
+    server: HubInferenceServerDef;
+    probe: CastProductStatusProbe;
+    instances: HubProductInstance[];
+  }>
 >;
 export function publishCastUrlSend(
   client: { publish: (args: Record<string, unknown>) => Promise<unknown> },
   opts: {
     targetProductName: string;
+    /** Required pin — refuse product-only fan-out. */
+    targetSubscriberName: string;
     hubEvent: string;
     files: Array<{ url: string; fileName?: string }>;
     subscriberName: string;
@@ -764,6 +804,8 @@ export interface CastPublishEnvelopeFields {
   subscriberActor: string;
   targetActor: string;
   targetProductName: string;
+  /** Empty = unset (omit ``target.subscriber.name``). */
+  targetSubscriberName: string;
 }
 
 export interface CastConferenceRecord {
@@ -1290,6 +1332,9 @@ declare const HubClientLegacy: {
   matchesHubProduct: typeof matchesHubProduct;
   normalizeHubProductName: typeof normalizeHubProductName;
   parseProductStatusProbe: typeof parseProductStatusProbe;
+  productInstanceFromStatusResponseItem: typeof productInstanceFromStatusResponseItem;
+  pickDefaultProductInstance: typeof pickDefaultProductInstance;
+  formatProductInstanceLabel: typeof formatProductInstanceLabel;
   publishCastUrlSend: typeof publishCastUrlSend;
   requestHubDicom: typeof requestHubDicom;
   requestHubSlicerWorklist: typeof requestHubSlicerWorklist;

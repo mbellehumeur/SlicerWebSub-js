@@ -122,6 +122,28 @@ export function isTotalSegEligibleModality(modality) {
 }
 
 /**
+ * EUCAIM nnU-Net: CT / MR / PT (catalog modalities).
+ * @param {unknown} modality
+ * @returns {boolean}
+ */
+export function isEucaimEligibleModality(modality) {
+  const m = normalizeStudyModality(modality);
+  return m === 'CT' || m === 'MR' || m === 'PT';
+}
+
+/**
+ * MHub: CT / MR / PT / CR / SM (catalog imaging modalities; SEG is co-input only).
+ * @param {unknown} modality
+ * @returns {boolean}
+ */
+export function isMhubEligibleModality(modality) {
+  const m = normalizeStudyModality(modality);
+  return (
+    m === 'CT' || m === 'MR' || m === 'PT' || m === 'CR' || m === 'SM'
+  );
+}
+
+/**
  * Extract a modality code from ImagingStudy-open style context arrays.
  * Prefer study/series coding; fall back to volume file labels (worklist IDC).
  * @param {unknown} context
@@ -224,9 +246,16 @@ export function modalityEligibilityForServer(serverId, modality) {
     };
   }
   if (id === 'totalseg') {
-    // Empty study modality: panel assumes CT — keep status eligible.
-    if (!m || isTotalSegEligibleModality(m)) return { ok: true, reason: '' };
+    if (isTotalSegEligibleModality(m)) return { ok: true, reason: '' };
     return { ok: false, reason: 'Needs CT/MR' };
+  }
+  if (id === 'eucaim') {
+    if (isEucaimEligibleModality(m)) return { ok: true, reason: '' };
+    return { ok: false, reason: 'Needs CT/MR/PT' };
+  }
+  if (id === 'mhub') {
+    if (isMhubEligibleModality(m)) return { ok: true, reason: '' };
+    return { ok: false, reason: 'Needs CT/MR/PT/CR/SM' };
   }
   return { ok: true, reason: '' };
 }

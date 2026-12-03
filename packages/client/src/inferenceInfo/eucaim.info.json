@@ -6,9 +6,8 @@
   "summary": "MIC-DKFZ EUCAIM nnU-Net Docker tasks — DICOM series in, DICOM SEG out.",
   "githubUrl": "https://github.com/MIC-DKFZ/nnunet-eucaim-docker",
   "websiteUrl": "https://cancerimage.eu/",
-  "license": "Apache-2.0",
   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
-  "licenseRestriction": "Please make sure that your usage of this code is in compliance with its license. The EUCAIM nnU-Net project is supported by EUCAIM grant number 101100633.",
+  "licenseRestriction": "Copyright (c) German Cancer Research Center (DKFZ). All rights reserved. Please make sure that your usage of this code is in compliance with its license. The EUCAIM nnU-Net project is supported by EUCAIM grant number 101100633.",
   "hubEvent": "dicom-send",
   "enabled": true,
   "iconUrl": "https://github.com/MIC-DKFZ.png"

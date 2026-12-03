@@ -49,6 +49,25 @@
       <div class="wl-header-actions">
         <button
           type="button"
+          id="openEvidenceCreatorsIconBtn"
+          class="wl-icon-btn"
+          title="Evidence Creators"
+          aria-label="Evidence Creators"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 4V2" />
+            <path d="M15 16v-2" />
+            <path d="M8 9h2" />
+            <path d="M20 9h2" />
+            <path d="M17.8 11.8 19 13" />
+            <path d="M15 9h0" />
+            <path d="M17.8 6.2 19 5" />
+            <path d="m3 21 9-9" />
+            <path d="M12.2 6.2 11 5" />
+          </svg>
+        </button>
+        <button
+          type="button"
           id="startConferenceBtn"
           class="wl-icon-btn"
           title="Subscribe to the hub first"
@@ -117,59 +136,10 @@
             class="wl-icon-btn"
             aria-label="Help"
             title="Help"
-            aria-haspopup="menu"
-            aria-expanded="false"
+            aria-haspopup="dialog"
           >
             ?
           </button>
-          <div id="castHelpMenu" class="wl-menu" role="menu" hidden>
-            <div class="wl-menu-submenu" data-submenu="spa">
-              <button
-                type="button"
-                id="castSpaSubmenuBtn"
-                class="wl-menu-item wl-menu-submenu-trigger"
-                role="menuitem"
-                aria-haspopup="menu"
-                aria-expanded="false"
-              >
-                SPA
-                <span class="wl-menu-submenu-caret" aria-hidden="true">▸</span>
-              </button>
-              <div
-                id="castSpaSubmenu"
-                class="wl-menu wl-menu-submenu-panel"
-                role="menu"
-                hidden
-              >
-                <label
-                  class="wl-spa-source wl-spa-source-menu"
-                  title="Open viewers via Auto, local Dev ports, or Hub mounts"
-                >
-                  <span class="wl-viewer-label">SPA:</span>
-                  <select
-                    id="spaSourceSelect"
-                    class="wl-org-select"
-                    aria-label="SPA URL source"
-                  >
-                    <option value="auto">Auto</option>
-                    <option value="dev">Dev ports</option>
-                    <option value="hub">Hub mounts</option>
-                  </select>
-                </label>
-                <div class="wl-menu-sep" role="separator"></div>
-                <button
-                  type="button"
-                  id="openSceneviewsBtn"
-                  class="wl-menu-item"
-                  role="menuitem"
-                  title="Subscribe to the hub first"
-                  disabled
-                >
-                  Scene Views
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </header>
@@ -243,14 +213,6 @@
           >
             EUCAIM
           </button>
-          <button
-            type="button"
-            id="openEvidenceCreatorsBtn"
-            class="wl-viewer-btn wl-viewer-btn-connected wl-viewer-btn-end"
-            title="Evidence Creators"
-          >
-            Evidence Creators
-          </button>
         </div>
       </section>
       <section class="wl-panel" aria-labelledby="worklistTitle">
@@ -285,6 +247,38 @@
           </button>
           <div class="wl-panel-header-end">
             <h1 id="worklistTitle" data-i18n="chrome:worklist">Worklist:</h1>
+            <button
+              type="button"
+              id="downloadWorklistBtn"
+              class="wl-icon-btn"
+              data-i18n-aria="chrome:saveWorklistTitle"
+              data-i18n-title="chrome:saveWorklistTitle"
+              aria-label="Save My Worklist as JSON"
+              title="Save My Worklist as JSON"
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path
+                  fill="currentColor"
+                  d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 12a.75.75 0 0 0 0 1.5h10.5a.75.75 0 0 0 0-1.5H2.75Z"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="uploadWorklistBtn"
+              class="wl-icon-btn"
+              data-i18n-aria="chrome:loadWorklistTitle"
+              data-i18n-title="chrome:loadWorklistTitle"
+              aria-label="Load My Worklist from JSON"
+              title="Load My Worklist from JSON"
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path
+                  fill="currentColor"
+                  d="M8 14.5a.75.75 0 0 1-.75-.75V7.56L5.03 9.78a.75.75 0 1 1-1.06-1.06l3.5-3.5a.75.75 0 0 1 1.06 0l3.5 3.5a.75.75 0 1 1-1.06 1.06L8.75 7.56v6.19a.75.75 0 0 1-.75.75ZM2.75 2.5a.75.75 0 0 0 0 1.5h10.5a.75.75 0 0 0 0-1.5H2.75Z"
+                />
+              </svg>
+            </button>
             <select
               id="worklistOrgSelect"
               class="wl-org-select"
@@ -319,40 +313,6 @@
               <option value="idc-category:PROSTATE">IDC · PROSTATE</option>
               <option value="idc-category:WHOLEBODY">IDC · WHOLEBODY</option>
             </select>
-            <button
-              type="button"
-              id="downloadWorklistBtn"
-              class="wl-icon-btn wl-icon-btn-labeled"
-              data-i18n-aria="chrome:saveWorklistTitle"
-              data-i18n-title="chrome:saveWorklistTitle"
-              aria-label="Save My Worklist as JSON"
-              title="Save My Worklist as JSON"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path
-                  fill="currentColor"
-                  d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 12a.75.75 0 0 0 0 1.5h10.5a.75.75 0 0 0 0-1.5H2.75Z"
-                />
-              </svg>
-              <span data-i18n="chrome:saveWorklist">Save</span>
-            </button>
-            <button
-              type="button"
-              id="uploadWorklistBtn"
-              class="wl-icon-btn wl-icon-btn-labeled"
-              data-i18n-aria="chrome:loadWorklistTitle"
-              data-i18n-title="chrome:loadWorklistTitle"
-              aria-label="Load My Worklist from JSON"
-              title="Load My Worklist from JSON"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path
-                  fill="currentColor"
-                  d="M8 14.5a.75.75 0 0 1-.75-.75V7.56L5.03 9.78a.75.75 0 1 1-1.06-1.06l3.5-3.5a.75.75 0 0 1 1.06 0l3.5 3.5a.75.75 0 1 1-1.06 1.06L8.75 7.56v6.19a.75.75 0 0 1-.75.75ZM2.75 2.5a.75.75 0 0 0 0 1.5h10.5a.75.75 0 0 0 0-1.5H2.75Z"
-                />
-              </svg>
-              <span data-i18n="chrome:loadWorklist">Load</span>
-            </button>
           </div>
         </div>
         <div id="worklistNormalPanel" class="wl-table-wrap">
@@ -378,6 +338,7 @@
                     class="wl-spa-source wl-th-default-viewer-label"
                     title="Default viewer for CT / MR / PT studies"
                   >
+                    <span class="wl-viewer-label">Viewer:</span>
                     <select
                       id="defaultViewerSelect"
                       class="wl-org-select"
@@ -385,6 +346,7 @@
                     >
                       <option value="slicerlive">SlicerLive</option>
                       <option value="ohif">OHIF</option>
+                      <option value="slim">Slim</option>
                     </select>
                   </label>
                 </th>
@@ -469,6 +431,36 @@
         <button type="button" class="wl-modal-close" data-close-modal aria-label="Close">×</button>
       </div>
       <div id="helpModalContent" class="wl-modal-body wl-help-body"></div>
+      <div class="wl-help-footer">
+        <label
+          class="wl-spa-source wl-spa-source-help"
+          title="Open viewers via Auto, local Dev ports, or Hub mounts"
+        >
+          <span class="wl-viewer-label">SPA:</span>
+          <select
+            id="spaSourceSelect"
+            class="wl-org-select"
+            aria-label="SPA URL source"
+          >
+            <option value="auto">Auto</option>
+            <option value="dev">Dev ports</option>
+            <option value="hub">Hub mounts</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          id="openSceneviewsBtn"
+          class="wl-menu-item wl-help-sceneviews-btn"
+          title="Subscribe to the hub first"
+          disabled
+        >
+          Scene Views
+        </button>
+        <p class="wl-help-about-link">
+          <a href="./about.html" id="helpAboutLinkLabel">About</a>
+          <span id="helpAboutLinkSuffix">— licenses, acknowledgements, and trademarks.</span>
+        </p>
+      </div>
     </div>
   </div>
 

@@ -243,7 +243,8 @@ async function openIdcStudyInIra(
   let context = buildIdcImagingStudyOpenContext({
     id: meta.id,
     studyInstanceUID: meta.st || `urn:segroulette:${meta.c}`,
-    seriesInstanceUID: meta.c,
+    // meta.c is CRDC — keep it out of seriesInstanceUID / series resource.
+    crdcSeriesUuid: meta.c,
     sourceBucket: 'aws',
     patientReference: PATIENT_REFERENCE,
     files,

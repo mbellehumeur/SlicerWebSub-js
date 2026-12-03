@@ -75,6 +75,12 @@ export type ServicesManagerLike = {
         SeriesInstanceUID?: string;
         StudyInstanceUID?: string;
       }>;
+      getActiveDisplaySets?: () => Array<{
+        displaySetInstanceUID: string;
+        SeriesInstanceUID?: string;
+        StudyInstanceUID?: string;
+      }>;
+      deleteDisplaySet?: (displaySetInstanceUID: string) => void;
     };
     viewportGridService: {
       getActiveViewportId: () => string | undefined;
@@ -89,6 +95,12 @@ export type ServicesManagerLike = {
         >;
       };
       getDisplaySetsUIDsForViewport: (viewportId: string) => string[];
+      setDisplaySetsForViewports?: (
+        viewportsToUpdate: Array<{
+          viewportId: string;
+          displaySetInstanceUIDs: string[];
+        }>
+      ) => void | Promise<void>;
     };
     cornerstoneViewportService?: {
       getViewportInfo: (viewportId: string) => unknown;
@@ -141,6 +153,10 @@ export type ServicesManagerLike = {
         segmentIndex: number,
         label: string
       ) => void;
+      removeAllSegmentations?: () => void;
+    };
+    measurementService?: {
+      clearMeasurements?: () => void;
     };
   };
 };

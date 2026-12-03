@@ -7,7 +7,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ohif/ui-next';
-import type { MhubModelDef } from '@slicer-hub/websub-worker-clients';
+import {
+  formatModelModalities,
+  type MhubModelDef,
+} from '@slicer-hub/websub-worker-clients';
 
 export type HubModelPickerModel = MhubModelDef;
 
@@ -23,6 +26,8 @@ export type HubModelPickerPanelProps = {
   /** Prefix for control ids (``ec-mhub``, ``ec-eucaim``). */
   idPrefix: string;
   modality: string;
+  /** Catalog modalities for empty-study copy, e.g. ``CT/MR/PT/CR/SM``. */
+  modalitySummary?: string;
   studyDescription?: string;
   listForModality: (modality: string | null | undefined) => HubModelPickerModel[];
   listBodyParts: (models: HubModelPickerModel[]) => string[];
@@ -48,6 +53,7 @@ function HubModelPickerPanel({
   brandLabel,
   idPrefix,
   modality,
+  modalitySummary = '',
   studyDescription = '',
   listForModality,
   listBodyParts,
@@ -165,7 +171,13 @@ function HubModelPickerPanel({
     <div className="hub-ec-model-picker">
       <div className="hub-ec-model-picker-filters">
         <span className="hub-ec-model-picker-filter">
-          Study modality: <strong>{modality || 'unknown'}</strong>
+          Study modality:{' '}
+          <strong>
+            {modality ||
+              (modalitySummary
+                ? `none (showing all · ${modalitySummary})`
+                : 'none (showing all)')}
+          </strong>
         </span>
         <span className="hub-ec-model-picker-filter">
           <Label htmlFor={bodyPartId}>Body part examined</Label>
@@ -237,6 +249,7 @@ function HubModelPickerPanel({
             const cite = String(model.cite || '').trim();
             const citeUrl = String(model.citeUrl || '').trim();
             const desc = String(model.description || '').trim();
+            const mods = formatModelModalities(model.modalities);
             return (
               <label key={model.name} className="hub-ec-model-picker-model">
                 <input
@@ -261,6 +274,11 @@ function HubModelPickerPanel({
                 <span className="hub-ec-model-picker-model-body">
                   <span className="hub-ec-model-picker-model-label">
                     {model.label}
+                    {mods ? (
+                      <span className="hub-ec-model-picker-model-mods">
+                        {mods}
+                      </span>
+                    ) : null}
                   </span>
                   {desc ? (
                     <span className="hub-ec-model-picker-model-desc">{desc}</span>

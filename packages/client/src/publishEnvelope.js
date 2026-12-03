@@ -9,6 +9,8 @@ export const DEFAULT_CAST_PUBLISH_ENVELOPE_FIELDS = {
   subscriberActor: HUB_DEFAULT_SUBSCRIBER_ACTOR,
   targetActor: HUB_ENVELOPE_ANY,
   targetProductName: HUB_ENVELOPE_ANY,
+  /** Empty = unset (do not publish ``target.subscriber.name``). */
+  targetSubscriberName: '',
 };
 
 export function normalizeOptionalEnvelopeField(value) {
@@ -18,12 +20,16 @@ export function normalizeOptionalEnvelopeField(value) {
 
 export function resolveHubPublishEnvelopeFields(fields, defaults) {
   const name = (fields.subscriberName ?? '').trim();
+  const pin = String(
+    fields.targetSubscriberName ?? defaults.targetSubscriberName ?? ''
+  ).trim();
   return {
     subscriberName: name || defaults.subscriberName || HUB_ENVELOPE_ANY,
     subscriberActor:
       (fields.subscriberActor ?? '').trim() || HUB_DEFAULT_SUBSCRIBER_ACTOR,
     targetActor: normalizeOptionalEnvelopeField(fields.targetActor),
     targetProductName: normalizeOptionalEnvelopeField(fields.targetProductName),
+    targetSubscriberName: pin,
   };
 }
 
@@ -36,4 +42,10 @@ export function applyCastPublishEnvelopeFields(message, fields) {
   message['target.product.name'] = normalizeOptionalEnvelopeField(
     fields.targetProductName
   );
+  const pin = String(fields.targetSubscriberName || '').trim();
+  if (pin && pin !== HUB_ENVELOPE_ANY) {
+    message['target.subscriber.name'] = pin;
+  } else {
+    delete message['target.subscriber.name'];
+  }
 }

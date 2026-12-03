@@ -4,6 +4,7 @@ import HubClient, {
   type HubConfig,
   type HubInferenceServerDef,
   type CastProductStatusProbe,
+  type HubProductInstance,
   applyCastPublishEnvelopeFields,
   buildInferenceRunContextExtras,
   cloneContextArray,
@@ -15,9 +16,12 @@ import HubClient, {
   isStatusRequestDataType,
   normalizeConferenceParticipants,
   normalizeImagingStudyContext,
+  pickDefaultProductInstance,
   probeCastInferenceServers,
+  productInstanceFromStatusResponseItem,
   requestEventFor,
   requestHubDicom,
+  requestHubStatus,
   deleteHubConference,
   resolveHubConferenceView,
   resolveHubFileMessage,
@@ -74,6 +78,10 @@ import {
   buildHubUrlSendManifestFromActiveSeries,
   type HubUrlSendManifest,
 } from '../../hub/publish/build-dicom-send-url-manifest';
+import {
+  getRememberedProductSubscriber,
+  rememberProductSubscriber,
+} from '@slicer-hub/websub-worker-clients';
 
 /** Study/series UIDs for worker result-cache keys (event.context). */
 function studySeriesContextFields(manifest: HubUrlSendManifest): {
@@ -219,6 +227,8 @@ export default class HubService extends PubSubService {
     STATUS_CHANGED: 'event::HubService:statusChanged',
     /** Inbound hub ``status-update`` lines for Evidence Creators / job logs. */
     INFERENCE_STATUS_UPDATE: 'event::HubService:inferenceStatusUpdate',
+    /** Hub study session open/cleared — drives left seriesList empty/remount. */
+    STUDY_SESSION_CHANGED: 'event::HubService:studySessionChanged',
   };
 
   public static REGISTRATION = {
@@ -264,6 +274,14 @@ export default class HubService extends PubSubService {
   private _unwireSegmentLabelI18n: (() => void) | null = null;
   /** Last ImagingStudy-open context (for STATUS replies to worklist). */
   private _lastImagingStudyOpenContext: unknown[] = [];
+  /**
+   * Remount key for Hub seriesList. Null after imagingstudy-close until the
+   * next open/load. Refresh with StudyInstanceUIDs still shows the browser
+   * until an explicit clear (`_viewerStudyCleared`).
+   */
+  private _studySessionId: string | null = null;
+  /** True after imagingstudy-close until the next study open/load. */
+  private _viewerStudyCleared = false;
 
   constructor(
     extensionManager: ExtensionManagerLike,
@@ -328,6 +346,7 @@ export default class HubService extends PubSubService {
       },
       {
         requestLocalDicom: args => this._requestLocalDicomFromImageDisplay(args),
+        servicesManager: this._servicesManager,
       }
     );
 
@@ -393,6 +412,37 @@ export default class HubService extends PubSubService {
     this._client.setTopic(topic);
     this._writeStoredTopic(topic);
     this._broadcastHubStatus();
+  }
+
+  /** Remount key for Hub seriesList; null when cleared. */
+  public getStudySessionId(): string | null {
+    return this._studySessionId;
+  }
+
+  /** True after imagingstudy-close until the next open/load. */
+  public isViewerStudyCleared(): boolean {
+    return this._viewerStudyCleared;
+  }
+
+  /** Mark a new Hub study session (open/load) so the left panel remounts. */
+  public beginStudySession(): void {
+    this._viewerStudyCleared = false;
+    this._studySessionId = `hub-study-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    this._broadcastStudySessionChanged();
+  }
+
+  /** Clear Hub study session after imagingstudy-close (hide left study list). */
+  public clearStudySession(): void {
+    this._viewerStudyCleared = true;
+    this._studySessionId = null;
+    this._broadcastStudySessionChanged();
+  }
+
+  private _broadcastStudySessionChanged(): void {
+    this._broadcastEvent(HubService.EVENTS.STUDY_SESSION_CHANGED, {
+      studySessionId: this._studySessionId,
+      cleared: this._viewerStudyCleared,
+    });
   }
 
   public getHubHeaderStatus() {
@@ -713,7 +763,11 @@ export default class HubService extends PubSubService {
    * Probe all enabled catalog Evidence Creators with one collated STATUS request.
    */
   public async probeInferenceServers(): Promise<
-    Array<{ server: HubInferenceServerDef; probe: CastProductStatusProbe }>
+    Array<{
+      server: HubInferenceServerDef;
+      probe: CastProductStatusProbe;
+      instances: HubProductInstance[];
+    }>
   > {
     const session = this._client.getSessionConfig();
     const subscriberName =
@@ -755,6 +809,8 @@ export default class HubService extends PubSubService {
     options: {
       totalSegmentator?: Partial<TotalSegmentatorOptions>;
       models?: string[];
+      /** Required pin — refuse product-only fan-out. */
+      targetSubscriberName?: string;
     } = {}
   ): Promise<Response | null> {
     const topic = this._client.getSessionConfig().topic?.trim() ?? '';
@@ -764,6 +820,14 @@ export default class HubService extends PubSubService {
     const product = String(server?.product || '').trim();
     if (!product) {
       throw new Error('Inference server has no product name');
+    }
+    const targetSubscriberName = String(
+      options.targetSubscriberName || ''
+    ).trim();
+    if (!targetSubscriberName) {
+      throw new Error(
+        'target.subscriber.name is required (refuse product-only fan-out)'
+      );
     }
 
     const manifest = buildHubUrlSendManifestFromActiveSeries(this._servicesManager);
@@ -800,8 +864,65 @@ export default class HubService extends PubSubService {
       {
         targetActor: DEFAULT_TARGET_ACTOR_KEYWORD,
         targetProductName: product,
+        targetSubscriberName,
       }
     );
+  }
+
+  /**
+   * Discover online instances for a product and return a pin
+   * (``target.subscriber.name``). Remembers the choice per product.
+   */
+  public async resolveProductInstancePin(
+    productName: string
+  ): Promise<string> {
+    const product = String(productName || '').trim();
+    if (!product) {
+      throw new Error('No target product for instance pin');
+    }
+    const session = this._client.getSessionConfig();
+    const subscriberName =
+      this._subscriberName.trim() || session.subscriberName?.trim() || '';
+    if (!subscriberName) {
+      throw new Error('No subscriber name for instance pin');
+    }
+    const result = await requestHubStatus(this._client, {
+      subscriberName,
+      subscriberProductName: session.productName,
+      subscriberActor: this._publishEnvelopeFields.subscriberActor,
+      topic: session.topic,
+      targetProductName: product,
+      timeoutSeconds: 2,
+    });
+    const envelope =
+      result &&
+      typeof result === 'object' &&
+      (result as { data?: unknown }).data &&
+      typeof (result as { data?: unknown }).data === 'object'
+        ? ((result as { data: Record<string, unknown> }).data as {
+            responses?: unknown[];
+          })
+        : {};
+    const responses = Array.isArray(envelope.responses)
+      ? envelope.responses
+      : [];
+    const instances: HubProductInstance[] = [];
+    for (const item of responses) {
+      if (!item || typeof item !== 'object') continue;
+      const inst = productInstanceFromStatusResponseItem(
+        item as Record<string, unknown>
+      );
+      if (inst) instances.push(inst);
+    }
+    const remembered = getRememberedProductSubscriber(product);
+    const picked = pickDefaultProductInstance(instances, remembered);
+    if (!picked?.subscriberName) {
+      throw new Error(
+        `No online ${product} instance to pin — refresh status or start a worker`
+      );
+    }
+    rememberProductSubscriber(product, picked.subscriberName);
+    return picked.subscriberName;
   }
 
   /**
@@ -817,6 +938,9 @@ export default class HubService extends PubSubService {
 
     const manifest = buildHubUrlSendManifestFromActiveSeries(this._servicesManager);
     const totalSegmentator = normalizeTotalSegmentatorOptions(options);
+    const targetSubscriberName = await this.resolveProductInstancePin(
+      TOTAL_SEGMENTATOR_PRODUCT_NAME
+    );
 
     return this.hubPublish(
       {
@@ -830,7 +954,11 @@ export default class HubService extends PubSubService {
           },
         },
       },
-      { targetActor: DEFAULT_TARGET_ACTOR_KEYWORD }
+      {
+        targetActor: DEFAULT_TARGET_ACTOR_KEYWORD,
+        targetProductName: TOTAL_SEGMENTATOR_PRODUCT_NAME,
+        targetSubscriberName,
+      }
     );
   }
 
@@ -856,6 +984,9 @@ export default class HubService extends PubSubService {
     }
 
     const manifest = buildHubUrlSendManifestFromActiveSeries(this._servicesManager);
+    const targetSubscriberName = await this.resolveProductInstancePin(
+      LUNG_SCREENING_PRODUCT_NAME
+    );
 
     return this.hubPublish(
       {
@@ -871,6 +1002,7 @@ export default class HubService extends PubSubService {
       {
         targetActor: DEFAULT_TARGET_ACTOR_KEYWORD,
         targetProductName: LUNG_SCREENING_PRODUCT_NAME,
+        targetSubscriberName,
       }
     );
   }
@@ -897,6 +1029,9 @@ export default class HubService extends PubSubService {
     }
 
     const manifest = buildHubUrlSendManifestFromActiveSeries(this._servicesManager);
+    const targetSubscriberName = await this.resolveProductInstancePin(
+      NEURO_SEG_PRODUCT_NAME
+    );
 
     return this.hubPublish(
       {
@@ -912,6 +1047,7 @@ export default class HubService extends PubSubService {
       {
         targetActor: DEFAULT_TARGET_ACTOR_KEYWORD,
         targetProductName: NEURO_SEG_PRODUCT_NAME,
+        targetSubscriberName,
       }
     );
   }
@@ -966,6 +1102,7 @@ export default class HubService extends PubSubService {
       }
       if (hubEvent === 'imagingstudy-close') {
         this._lastImagingStudyOpenContext = [];
+        this.clearStudySession();
         this._imagingStudyHandler.handleClose();
         return;
       }
@@ -1092,6 +1229,10 @@ export default class HubService extends PubSubService {
         `${LOG_PREFIX} imagingstudy-open skipped: same study already open`
       );
       this._rememberImagingStudyOpenContext(incoming);
+      // Re-open after an in-place clear still needs a visible study browser.
+      if (this._viewerStudyCleared) {
+        this.beginStudySession();
+      }
       const uiNotificationService =
         this._servicesManager?.services?.uiNotificationService;
       uiNotificationService?.show?.({
@@ -1106,6 +1247,7 @@ export default class HubService extends PubSubService {
     }
     await this._imagingStudyHandler.handleOpen(event, resolved);
     this._rememberImagingStudyOpenContext(event.context);
+    this.beginStudySession();
     tryApplyPendingUsAnnotations(this._servicesManager);
     return { event, message: resolved };
   }
@@ -1132,6 +1274,7 @@ export default class HubService extends PubSubService {
       } else {
         await handleNiftiSendMessage(resolved);
       }
+      this.beginStudySession();
     } catch (err) {
       console.error(`${LOG_PREFIX} ${kind} payload fetch failed`, err);
     }
@@ -1374,6 +1517,7 @@ export default class HubService extends PubSubService {
     };
     await this._imagingStudyHandler.handleOpen(event, message);
     this._rememberImagingStudyOpenContext(event.context);
+    this.beginStudySession();
     tryApplyPendingUsAnnotations(this._servicesManager);
     return { event, message };
   }

@@ -40,7 +40,7 @@ export const en = {
     aboutLinkSuffix: '— licenses, acknowledgements, and trademarks.',
     quickStartTitle: 'Quick Start:',
     quickStartBody:
-      'Click one of the {{open}} buttons on the right to open a CR and use the magic wand icon {{magicWand}} to run FleXray.',
+      'Click one of the {{open}} buttons on the right to open a CR and use the magic wand icon {{magicWand}} (evidence creator) to run FleXray or another inference model.',
     introHtml: `
         <p>
           This application uses the

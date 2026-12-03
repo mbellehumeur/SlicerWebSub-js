@@ -65,7 +65,13 @@ function ensureDialog(state: AppState): EvidenceCreatorsDialog | null {
       }
       return out;
     },
-    publishJob: async ({ product, hubEvent, files, contextExtras }) => {
+    publishJob: async ({
+      product,
+      hubEvent,
+      files,
+      contextExtras,
+      targetSubscriberName,
+    }) => {
       const client = state.client;
       if (!client) return { ok: false, detail: 'No Hub client' };
       const subscriberName =
@@ -74,6 +80,7 @@ function ensureDialog(state: AppState): EvidenceCreatorsDialog | null {
         '';
       return publishCastUrlSend(client, {
         targetProductName: product,
+        targetSubscriberName,
         hubEvent,
         files,
         subscriberName,
@@ -91,15 +98,16 @@ export function closeInferenceInfoDialog(): void {
   dialog?.close();
 }
 
-/** Wire `#openEvidenceCreatorsBtn` to the shared Evidence Creators dialog. */
+/** Wire Evidence Creators launchers to the shared dialog. */
 export function wireInferenceInfoButtons(state: AppState): void {
+  const open = (ev: Event) => {
+    const d = ensureDialog(state);
+    if (!d) return;
+    const anchor =
+      ev.currentTarget instanceof HTMLElement ? ev.currentTarget : null;
+    d.open(anchor);
+  };
   document
-    .getElementById('openEvidenceCreatorsBtn')
-    ?.addEventListener('click', (ev) => {
-      const d = ensureDialog(state);
-      if (!d) return;
-      const anchor =
-        ev.currentTarget instanceof HTMLElement ? ev.currentTarget : null;
-      d.open(anchor);
-    });
+    .getElementById('openEvidenceCreatorsIconBtn')
+    ?.addEventListener('click', open);
 }

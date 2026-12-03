@@ -17,6 +17,7 @@ import dentalInfo from './inferenceInfo/dental_segmentator.info.json';
 import txrvInfo from './inferenceInfo/torchxrayvision.info.json';
 import flexrayInfo from './inferenceInfo/flexray.info.json';
 import coffeeCupIconUrl from './assets/buy-me-a-coffee-cup.svg?url';
+import vox2seglamIconUrl from './assets/NeuroIcon.png?url';
 
 export {
   DENTAL_SEG_PRODUCT_ALIASES,
@@ -94,13 +95,13 @@ function isEnabledInfo(raw) {
 /** @type {readonly HubInferenceServerDef[]} */
 export const HUB_INFERENCE_SERVERS = Object.freeze(
   [
-    vox2seglamInfo,
+    { ...vox2seglamInfo, iconUrl: vox2seglamIconUrl },
+    eucaimInfo,
     mhubInfo,
     totalsegInfo,
     dentalInfo,
     txrvInfo,
     flexrayInfo,
-    eucaimInfo,
   ]
     .filter(isEnabledInfo)
     .map(normalizeInfo)

@@ -416,10 +416,11 @@ export function setSpaSource(
 
 /** Default auto-open viewer for CT / MR / PT (OHIF for everything else). */
 export const DEFAULT_VIEWER_KEY = 'pw46.hub.defaultViewer';
-export type DefaultViewer = 'ohif' | 'slicerlive';
+export type DefaultViewer = 'ohif' | 'slicerlive' | 'slim';
 export const DEFAULT_VIEWERS: readonly DefaultViewer[] = [
   'slicerlive',
   'ohif',
+  'slim',
 ];
 
 export function normalizeDefaultViewer(

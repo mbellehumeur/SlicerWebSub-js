@@ -109,9 +109,9 @@ async function fetchAboutMeta(origin: string | null): Promise<AboutMeta> {
   return meta;
 }
 
-function aboutBannerSrc(origin: string | null): string {
-  const base = origin || '';
-  return `${base}/static/images/banner.jpg`;
+/** Worklist-packaged banner (copy of docs/images/banner.jpg). */
+export function aboutBannerSrc(_origin?: string | null): string {
+  return './banner.jpg';
 }
 
 function renderAboutContent(

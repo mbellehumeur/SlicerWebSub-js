@@ -4,13 +4,16 @@
  */
 import {
   HUB_INFERENCE_SERVERS,
+  formatProductInstanceLabel,
   isLocalCapableInferenceServer,
+  pickDefaultProductInstance,
 } from '@slicer-hub/client';
 import { modalityEligibilityForServer, normalizeStudyModality } from './modality.js';
 
 /**
  * @typedef {import('@slicer-hub/client').HubInferenceServerDef} HubInferenceServerDef
  * @typedef {import('@slicer-hub/client').CastProductStatusProbe} CastProductStatusProbe
+ * @typedef {import('@slicer-hub/client').HubProductInstance} HubProductInstance
  */
 
 /**
@@ -18,6 +21,8 @@ import { modalityEligibilityForServer, normalizeStudyModality } from './modality
  *   server: HubInferenceServerDef,
  *   probe: CastProductStatusProbe | null,
  *   probing: boolean,
+ *   instances: HubProductInstance[],
+ *   selectedSubscriberName: string | null,
  * }} EvidenceCreatorRow
  */
 
@@ -32,6 +37,68 @@ import { modalityEligibilityForServer, normalizeStudyModality } from './modality
  * }} EvidenceCreatorsState
  */
 
+const LAST_SUBSCRIBER_PREFIX = 'hub-ec-last-subscriber:';
+
+/**
+ * @param {string} product
+ * @returns {string}
+ */
+function lastSubscriberStorageKey(product) {
+  return `${LAST_SUBSCRIBER_PREFIX}${String(product || '').trim().toUpperCase()}`;
+}
+
+/**
+ * @param {string} product
+ * @returns {string}
+ */
+export function getRememberedProductSubscriber(product) {
+  const productKey = String(product || '').trim();
+  if (!productKey || typeof localStorage === 'undefined') return '';
+  try {
+    return String(
+      localStorage.getItem(lastSubscriberStorageKey(productKey)) || ''
+    ).trim();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * @param {string} product
+ * @param {string} subscriberName
+ */
+export function rememberProductSubscriber(product, subscriberName) {
+  const name = String(subscriberName || '').trim();
+  const productKey = String(product || '').trim();
+  if (!name || !productKey || typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(lastSubscriberStorageKey(productKey), name);
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
+
+/**
+ * @param {HubProductInstance[] | null | undefined} instances
+ * @param {string} [product]
+ * @param {string | null} [currentSelection]
+ * @returns {string | null}
+ */
+export function resolveSelectedProductSubscriber(
+  instances,
+  product = '',
+  currentSelection = null
+) {
+  const list = Array.isArray(instances) ? instances : [];
+  const current = String(currentSelection || '').trim();
+  if (current && list.some((inst) => inst.online && inst.subscriberName === current)) {
+    return current;
+  }
+  const remembered = getRememberedProductSubscriber(product);
+  const picked = pickDefaultProductInstance(list, remembered);
+  return picked?.subscriberName || null;
+}
+
 /**
  * @returns {EvidenceCreatorsState}
  */
@@ -42,6 +109,8 @@ export function createEvidenceCreatorsState() {
       server,
       probe: null,
       probing: false,
+      instances: [],
+      selectedSubscriberName: null,
     })),
     probing: false,
     studyModality: '',
@@ -121,6 +190,23 @@ export function selectEvidenceCreator(state, serverId) {
 
 /**
  * @param {EvidenceCreatorsState} state
+ * @param {string} serverId
+ * @param {string} subscriberName
+ * @returns {EvidenceCreatorsState}
+ */
+export function selectEvidenceCreatorInstance(state, serverId, subscriberName) {
+  const id = String(serverId || '').trim();
+  const pin = String(subscriberName || '').trim() || null;
+  return {
+    ...state,
+    rows: state.rows.map((row) =>
+      row.server.id === id ? { ...row, selectedSubscriberName: pin } : row
+    ),
+  };
+}
+
+/**
+ * @param {EvidenceCreatorsState} state
  * @param {unknown} modality
  * @returns {EvidenceCreatorsState}
  */
@@ -158,7 +244,9 @@ export function evidenceCreatorModalityGate(serverId, studyModality) {
 
 /**
  * Auto-select among available (online / local-capable) servers.
- * Prefer a modality-eligible pick; never default to an ineligible server
+ * Keep an explicit selection while it remains available (even if modality-
+ * ineligible, so users can browse details). When auto-picking, prefer a
+ * modality-eligible id and never default to an ineligible server
  * (e.g. FleXray on CT) just because it is always Available.
  *
  * @param {readonly string[]} availableIds ordered available server ids
@@ -176,18 +264,18 @@ export function preferredEvidenceCreatorId(
     .filter(Boolean);
   if (!ids.length) return null;
 
-  const modality = studyModality || '';
-  const eligible = (id) => evidenceCreatorModalityGate(id, modality).ok;
-
-  if (selectedId && ids.includes(selectedId) && eligible(selectedId)) {
+  if (selectedId && ids.includes(selectedId)) {
     return selectedId;
   }
+
+  const modality = studyModality || '';
+  const eligible = (id) => evidenceCreatorModalityGate(id, modality).ok;
   const hit = ids.find(eligible);
   return hit ?? null;
 }
 
 /**
- * Whether the selected server can run given connection / probe / modality.
+ * Whether the selected server can run given connection / probe / modality / pin.
  * @param {EvidenceCreatorsState} state
  * @param {{ filesReady?: boolean, extraReason?: string }} [opts]
  * @returns {{ canRun: boolean, reason: string, modalityOk: boolean }}
@@ -224,6 +312,31 @@ export function evidenceCreatorRunEligibility(state, opts = {}) {
       modalityOk: true,
     };
   }
+  // Remote products always pin. Local-capable (e.g. FleXray) pin when a
+  // remote instance answered STATUS — hub publish must not product-fan-out.
+  const instances = row.instances || [];
+  const needsInstancePin =
+    !isLocalCapableInferenceServer(row.server) || instances.length > 0;
+  if (needsInstancePin) {
+    const pin = String(row.selectedSubscriberName || '').trim();
+    if (!pin) {
+      return {
+        canRun: false,
+        reason: 'Select a worker instance (or refresh status).',
+        modalityOk: true,
+      };
+    }
+    const instOnline = instances.some(
+      (inst) => inst.subscriberName === pin && inst.online
+    );
+    if (!instOnline) {
+      return {
+        canRun: false,
+        reason: 'Selected instance is offline — pick another or refresh.',
+        modalityOk: true,
+      };
+    }
+  }
   if (!state.hasOpenStudy || opts.filesReady === false) {
     return {
       canRun: false,
@@ -239,8 +352,9 @@ export function evidenceCreatorRunEligibility(state, opts = {}) {
 
 /**
  * Apply probe results from hubService.probeInferenceServers / probeCastInferenceServers.
+ * Preserves a still-online instance selection; otherwise defaults by priority + prefs.
  * @param {EvidenceCreatorsState} state
- * @param {Array<{ server: HubInferenceServerDef, probe: CastProductStatusProbe }>} probed
+ * @param {Array<{ server: HubInferenceServerDef, probe: CastProductStatusProbe, instances?: HubProductInstance[] }>} probed
  * @returns {EvidenceCreatorsState}
  */
 export function applyEvidenceCreatorProbes(state, probed) {
@@ -250,18 +364,37 @@ export function applyEvidenceCreatorProbes(state, probed) {
     probing: false,
     rows: HUB_INFERENCE_SERVERS.map((server) => {
       const hit = byId.get(server.id);
+      const prev = state.rows.find((r) => r.server.id === server.id);
       if (isLocalCapableInferenceServer(server)) {
         return {
           server,
-          probe: { online: true, items: hit?.probe?.items || [] },
+          probe: { online: true, items: hit?.probe?.items || [], instances: [] },
           probing: false,
+          instances: [],
+          selectedSubscriberName: null,
         };
       }
+      const instances =
+        (Array.isArray(hit?.instances) && hit.instances.length
+          ? hit.instances
+          : hit?.probe?.instances) || [];
+      const probe = hit?.probe
+        ? { ...hit.probe, instances }
+        : { online: false, items: [], instances: [] };
+      const selectedSubscriberName = resolveSelectedProductSubscriber(
+        instances,
+        server.product,
+        prev?.selectedSubscriberName ?? null
+      );
       return {
         server,
-        probe: hit?.probe ?? { online: false, items: [] },
+        probe,
         probing: false,
+        instances,
+        selectedSubscriberName,
       };
     }),
   };
 }
+
+export { formatProductInstanceLabel, pickDefaultProductInstance };

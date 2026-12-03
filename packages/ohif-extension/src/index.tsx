@@ -3,6 +3,7 @@ import HubService from './services/HubService';
 import getCommandsModule from './commandsModule';
 import getDataSourcesModule from './getDataSourcesModule';
 import getCustomizationModule from './getCustomizationModule';
+import getPanelModule from './getPanelModule';
 
 const extension: Types.Extensions.Extension = {
   id: '@ohif/extension-hub',
@@ -14,6 +15,7 @@ const extension: Types.Extensions.Extension = {
   getCommandsModule,
   getDataSourcesModule,
   getCustomizationModule,
+  getPanelModule,
 };
 
 export default extension;

@@ -19,10 +19,13 @@ import {
   createEvidenceCreatorsState,
   evidenceCreatorModalityGate,
   evidenceCreatorRunEligibility,
+  formatProductInstanceLabel,
   orderedEvidenceCreatorRows,
   preferredEvidenceCreatorId,
+  rememberProductSubscriber,
   selectedEvidenceCreatorRow,
   selectEvidenceCreator,
+  selectEvidenceCreatorInstance,
   setEvidenceCreatorsSession,
   setEvidenceCreatorsStudyModality,
 } from './evidenceCreatorsController.js';
@@ -36,6 +39,7 @@ import {
 } from './eucaim-models.ts';
 import {
   findMhubModelsForAnatomy,
+  formatModelModalities,
   listMhubBodyPartsForModels,
   listMhubModelsForBodyPart,
   listMhubModelsForModality,
@@ -78,6 +82,7 @@ import {
  *   hubEvent: string,
  *   files: EvidenceCreatorsVolumeFile[],
  *   contextExtras: Record<string, unknown>,
+ *   targetSubscriberName: string,
  * }} EvidenceCreatorsPublishJobArgs
  */
 
@@ -108,7 +113,11 @@ import {
  * Keep in sync with `evidenceCreatorsDialog.css` (embedded as a string so the
  * Vite library build needs no CSS pipeline).
  */
-const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*) */
+const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*)
+ * Size tokens (override per host): --hub-ec-width, --hub-ec-max-height,
+ * --hub-ec-min-width, --hub-ec-min-height, --hub-ec-layout-min-height,
+ * --hub-ec-list-max-height, --hub-ec-log-max-height
+ */
 .hub-ec-root {
   position: fixed;
   inset: auto;
@@ -128,8 +137,14 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*) */
 }
 .hub-ec-panel {
   pointer-events: auto;
-  width: min(760px, calc(100vw - 24px));
-  max-height: min(95vh, 936px);
+  width: var(--hub-ec-width, min(560px, calc(100vw - 24px)));
+  min-width: var(--hub-ec-min-width, 280px);
+  min-height: var(--hub-ec-min-height, 200px);
+  max-width: calc(100vw - 16px);
+  max-height: min(
+    var(--hub-ec-max-height, min(72vh, 640px)),
+    calc(100vh - 16px)
+  );
   overflow: auto;
   resize: both;
   background: var(--hub-ec-surface, #1e1e24);
@@ -139,7 +154,8 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*) */
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
 .hub-ec-panel.is-minimized {
-  width: min(640px, calc(100vw - 24px));
+  width: var(--hub-ec-width, min(560px, calc(100vw - 24px)));
+  min-height: 0;
   max-height: none;
   height: auto !important;
   overflow: hidden;
@@ -211,7 +227,7 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*) */
   display: grid;
   grid-template-columns: minmax(10rem, 0.85fr) minmax(14rem, 1.2fr);
   gap: 10px;
-  min-height: 20rem;
+  min-height: var(--hub-ec-layout-min-height, 0);
 }
 .hub-ec-toolbar {
   margin-bottom: 8px;
@@ -237,7 +253,7 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*) */
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: min(65vh, 28rem);
+  max-height: var(--hub-ec-list-max-height, min(40vh, 18rem));
   overflow: auto;
 }
 .hub-ec-row {
@@ -307,6 +323,29 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*) */
   font: 13px/1.45 -apple-system, system-ui, sans-serif;
   white-space: normal;
 }
+.hub-ec-instance {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hub-ec-instance[hidden] {
+  display: none !important;
+}
+.hub-ec-instance label {
+  font-size: 12px;
+  color: var(--hub-ec-muted, #a1a1aa);
+}
+.hub-ec-instance select {
+  width: 100%;
+  border: 1px solid var(--hub-ec-border, #3f3f46);
+  border-radius: 6px;
+  background: var(--hub-ec-surface-2, #2a2a32);
+  color: var(--hub-ec-fg, #f4f4f5);
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12px;
+}
 .hub-ec-note {
   margin: 8px 0 0;
   font-size: 12px;
@@ -372,7 +411,7 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*) */
 }
 .hub-ec-log {
   margin-top: 10px;
-  max-height: 16rem;
+  max-height: var(--hub-ec-log-max-height, 10rem);
   overflow: auto;
   color: var(--hub-ec-muted, #a1a1aa);
   white-space: pre;
@@ -451,6 +490,12 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*) */
 }
 .hub-ec-model-label {
   font-weight: 600;
+}
+.hub-ec-model-mods {
+  margin-left: 6px;
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--hub-ec-muted, #a1a1aa);
 }
 .hub-ec-model-desc {
   margin-top: 2px;
@@ -540,8 +585,8 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*) */
   color: var(--hub-ec-muted, #a1a1aa);
 }
 .hub-inference-info-restriction {
-  font-weight: 700;
-  color: var(--hub-ec-fg, #f4f4f5);
+  font-weight: 400;
+  color: var(--hub-ec-muted, #a1a1aa);
 }
 .hub-inference-info-license-link,
 .hub-inference-info-link,
@@ -557,7 +602,7 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*) */
   gap: 8px;
   align-items: center;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .hub-ec-layout {
     grid-template-columns: 1fr;
   }
@@ -703,6 +748,8 @@ const MODALITY_BLOCK_LABELS = {
   dental: 'Needs CT/CBCT',
   vox2seglam: 'Needs MR',
   totalseg: 'Needs CT/MR',
+  eucaim: 'Needs CT/MR/PT',
+  mhub: 'Needs CT/MR/PT/CR/SM',
 };
 
 /**
@@ -907,6 +954,16 @@ export function createEvidenceCreatorsDialog(options) {
   const detailEl = h('div', `${c('detail')} is-card`, { ec: 'detail' });
   const noteEl = h('p', c('note'), { ec: 'note' });
 
+  // Multi-instance worker picker (contact.md).
+  const instancePanel = h('div', c('instance'), { ec: 'instance' });
+  instancePanel.hidden = true;
+  const instanceSelect = /** @type {HTMLSelectElement} */ (
+    h('select', '', { ec: 'instance-select' })
+  );
+  instancePanel.append(
+    optRow('Instance', instanceSelect, 'instance', 'instance-row')
+  );
+
   // TotalSegmentator options.
   const tsPanel = h('div', c('options'), { ec: 'totalseg' });
   tsPanel.hidden = true;
@@ -968,14 +1025,29 @@ export function createEvidenceCreatorsDialog(options) {
   });
 
   // Pickers are appended between the note and the run row below.
-  right.append(detailEl, noteEl, tsPanel);
+  right.append(detailEl, instancePanel, noteEl, tsPanel);
 
   // ------------------------------------------------------------ pickers ----
+  /**
+   * Browse UI modality: when the selected (or given) server is modality-
+   * inapplicable, treat as no study context so catalogs show in full.
+   * Run eligibility still uses the real study modality.
+   * @param {string} [serverId]
+   * @returns {string}
+   */
+  function browseStudyModality(serverId) {
+    const id = String(serverId || state.selectedId || '').trim();
+    const study = state.studyModality || '';
+    if (!id) return study;
+    return evidenceCreatorModalityGate(id, study).ok ? study : '';
+  }
+
   /**
    * MHub / EUCAIM share one panel implementation.
    * @param {{
    *   id: 'mhub' | 'eucaim',
    *   brand: string,
+   *   modalitySummary: string,
    *   listForModality: (m: string | null) => any[],
    *   listBodyParts: (models: any[]) => string[],
    *   listForBodyPart: (models: any[], bodyPart: string) => any[],
@@ -1053,7 +1125,7 @@ export function createEvidenceCreatorsDialog(options) {
 
     /** @param {boolean} [force] */
     function refresh(force) {
-      const modality = state.studyModality || '';
+      const modality = browseStudyModality(cfg.id);
       const hints = cfg.contextHints(studyContext);
       pk.autoBodyPart = hints?.bodyPart || '';
       const key = `${modality}|${pk.autoBodyPart}|${pk.bodyPart}|${pk.findQuery}`;
@@ -1064,8 +1136,8 @@ export function createEvidenceCreatorsDialog(options) {
         modalityEl.textContent = modality;
         pk.modalityNote = '';
       } else {
-        modalityEl.textContent = 'unknown';
-        pk.modalityNote = `Unknown modality — showing all ${cfg.brand} models.`;
+        modalityEl.textContent = `none (showing all · ${cfg.modalitySummary})`;
+        pk.modalityNote = `No open-study modality — showing all ${cfg.brand} models (${cfg.modalitySummary}).`;
       }
 
       const bodyParts = cfg.listBodyParts(modalityModels);
@@ -1149,7 +1221,15 @@ export function createEvidenceCreatorsDialog(options) {
         });
 
         const bodyEl = h('span', c('model-body'));
-        bodyEl.append(h('span', c('model-label'), { text: model.label }));
+        const labelRow = h('span', c('model-label'));
+        labelRow.append(doc.createTextNode(String(model.label || '')));
+        const mods = formatModelModalities(model.modalities);
+        if (mods) {
+          labelRow.append(
+            h('span', c('model-mods'), { text: mods })
+          );
+        }
+        bodyEl.append(labelRow);
         const desc = String(model.description || '').trim();
         if (desc) bodyEl.append(h('span', c('model-desc'), { text: desc }));
 
@@ -1207,6 +1287,7 @@ export function createEvidenceCreatorsDialog(options) {
   const mhub = createPicker({
     id: 'mhub',
     brand: 'MHub',
+    modalitySummary: 'CT/MR/PT/CR/SM',
     listForModality: listMhubModelsForModality,
     listBodyParts: listMhubBodyPartsForModels,
     listForBodyPart: listMhubModelsForBodyPart,
@@ -1216,6 +1297,7 @@ export function createEvidenceCreatorsDialog(options) {
   const eucaim = createPicker({
     id: 'eucaim',
     brand: 'EUCAIM',
+    modalitySummary: 'CT/MR/PT',
     listForModality: listEucaimModelsForModality,
     listBodyParts: listEucaimBodyPartsForModels,
     listForBodyPart: listEucaimModelsForBodyPart,
@@ -1240,7 +1322,8 @@ export function createEvidenceCreatorsDialog(options) {
   };
 
   function resolveTotalSegModality() {
-    const m = state.studyModality;
+    // Inapplicable selection browses like no context (CT assumed).
+    const m = browseStudyModality('totalseg');
     if (!m) return { modality: 'CT', assumed: true, reason: '' };
     if (m === 'CT' || m === 'CBCT') return { modality: 'CT', assumed: false, reason: '' };
     if (m === 'MR') return { modality: 'MR', assumed: false, reason: '' };
@@ -1471,8 +1554,9 @@ export function createEvidenceCreatorsDialog(options) {
   }
 
   /**
-   * Keep the current pick when available and modality-eligible; else the first
-   * available eligible server. Never defaults to an ineligible server.
+   * Keep the current pick when still available (browse-friendly, even if
+   * modality-ineligible); else the first available eligible server. Never
+   * defaults to an ineligible server.
    */
   function selectPreferredServer() {
     const available = orderedEvidenceCreatorRows(state)
@@ -1523,7 +1607,15 @@ export function createEvidenceCreatorsDialog(options) {
         status.textContent = availabilityLabel(server, row.probe, row.probing);
       }
       meta.append(status);
-      if (server.location) {
+      const instanceCount = (row.instances || []).filter((inst) => inst.online)
+        .length;
+      if (instanceCount > 1) {
+        meta.append(
+          h('span', c('location'), {
+            text: `${instanceCount} instances`,
+          })
+        );
+      } else if (server.location) {
         meta.append(h('span', c('location'), { text: server.location }));
       }
       btn.append(meta);
@@ -1619,9 +1711,37 @@ export function createEvidenceCreatorsDialog(options) {
     }
   }
 
+  /** Populate / show the multi-instance worker picker for the selected product. */
+  function syncInstancePanel() {
+    const row = selectedEvidenceCreatorRow(state);
+    const localCapable = row && isLocalCapableInferenceServer(row.server);
+    const instances = row?.instances || [];
+    if (!row || localCapable || !instances.length) {
+      instancePanel.hidden = true;
+      instanceSelect.replaceChildren();
+      return;
+    }
+    instancePanel.hidden = false;
+    const prev = String(row.selectedSubscriberName || '').trim();
+    instanceSelect.replaceChildren();
+    for (const inst of instances) {
+      const opt = doc.createElement('option');
+      opt.value = inst.subscriberName;
+      opt.textContent = formatProductInstanceLabel(inst);
+      opt.disabled = !inst.online;
+      instanceSelect.append(opt);
+    }
+    if (prev && instances.some((inst) => inst.subscriberName === prev)) {
+      instanceSelect.value = prev;
+    } else if (instances[0]) {
+      instanceSelect.value = instances[0].subscriberName;
+    }
+  }
+
   /** Show / hide per-server option panels and refresh their contents. */
   function syncOptionPanels() {
     const id = state.selectedId;
+    syncInstancePanel();
     tsPanel.hidden = id !== 'totalseg';
     if (id === 'totalseg') refreshTotalSegUi();
     for (const [key, picker] of Object.entries(pickers)) {
@@ -1883,14 +2003,28 @@ export function createEvidenceCreatorsDialog(options) {
         Object.assign(contextExtras, buildInferenceRunContextExtras(server, null));
       }
 
+      const targetSubscriberName = String(
+        row.selectedSubscriberName || ''
+      ).trim();
+      if (!isLocalCapableInferenceServer(server) && !targetSubscriberName) {
+        throw new Error('No worker instance selected — refresh status.');
+      }
       const result = await publishJob({
         product: server.product,
         hubEvent,
         files,
         contextExtras,
+        targetSubscriberName,
       });
       if (result?.ok) {
-        appendLog(`Published ${hubEvent} → ${server.product}`);
+        if (targetSubscriberName) {
+          rememberProductSubscriber(server.product, targetSubscriberName);
+        }
+        appendLog(
+          targetSubscriberName
+            ? `Published ${hubEvent} → ${server.product} (${targetSubscriberName})`
+            : `Published ${hubEvent} → ${server.product}`
+        );
         appendLog('Watch this log for status-update lines from the server.');
       } else {
         appendLog(`Publish failed: ${result?.detail || 'unknown error'}`);
@@ -1911,7 +2045,7 @@ export function createEvidenceCreatorsDialog(options) {
    */
   function clampPos(left, top) {
     const margin = 8;
-    const w = panel.offsetWidth || 480;
+    const w = panel.offsetWidth || 560;
     const hgt = panel.offsetHeight || 320;
     const maxL = Math.max(margin, win.innerWidth - w - margin);
     const maxT = Math.max(margin, win.innerHeight - hgt - margin);
@@ -1943,7 +2077,7 @@ export function createEvidenceCreatorsDialog(options) {
     if (!anchor || typeof anchor !== 'object') return null;
     if (typeof (/** @type {HTMLElement} */ (anchor).getBoundingClientRect) === 'function') {
       const r = /** @type {HTMLElement} */ (anchor).getBoundingClientRect();
-      const w = panel.offsetWidth || 760;
+      const w = panel.offsetWidth || 560;
       return { left: r.right - w, top: r.bottom + 6 };
     }
     const p = /** @type {{ left?: unknown, top?: unknown }} */ (anchor);
@@ -2015,6 +2149,17 @@ export function createEvidenceCreatorsDialog(options) {
 
   minimizeBtn.addEventListener('click', () => setMinimized(!minimized));
   closeBtn.addEventListener('click', () => close());
+  instanceSelect.addEventListener('change', () => {
+    const row = selectedEvidenceCreatorRow(state);
+    if (!row) return;
+    state = selectEvidenceCreatorInstance(
+      state,
+      row.server.id,
+      instanceSelect.value
+    );
+    updateRun();
+  });
+
   refreshBtn.addEventListener('click', () => {
     void probeAll();
   });
@@ -2036,7 +2181,16 @@ export function createEvidenceCreatorsDialog(options) {
     flexray.loading = false;
     setMinimized(false);
     rootEl.hidden = false;
-    applyPos(userPos || anchorPos(anchor));
+    const preferred = userPos || anchorPos(anchor);
+    if (preferred) {
+      applyPos(preferred);
+    } else {
+      // CSS default (top/right) can push the panel off-screen on narrow
+      // viewports once width ≈ 100vw — measure and clamp into view.
+      void panel.offsetWidth;
+      const rect = panel.getBoundingClientRect();
+      applyPos({ left: rect.left, top: rect.top });
+    }
     const wasOpen = opened;
     opened = true;
 
