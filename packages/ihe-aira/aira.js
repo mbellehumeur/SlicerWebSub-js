@@ -1,21 +1,21 @@
 // ../client/dist/hub-client.js
 var fe = "UNKNOWN";
-var Oe = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-function tt(e, t = fe) {
+var Fe = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+function nt(e, t = fe) {
   return String(e || t).trim().replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "") || t;
 }
-function Et(e) {
-  return `${tt(e)}-`;
+function Tt(e) {
+  return `${nt(e)}-`;
 }
 function W(e) {
   return typeof crypto < "u" && crypto.randomUUID ? e + crypto.randomUUID().replace(/-/g, "").slice(0, 16) : e + Math.random().toString(36).substring(2, 18);
 }
-function Fe(e = fe) {
-  const t = tt(e);
+function De(e = fe) {
+  const t = nt(e);
   let n = "";
   for (let r = 0; r < 6; r++) {
-    const i = Math.floor(Math.random() * Oe.length);
-    n += Oe[i];
+    const i = Math.floor(Math.random() * Fe.length);
+    n += Fe[i];
   }
   return `${t}-${n}`;
 }
@@ -29,7 +29,7 @@ var He = [
   "scene"
   // scene-update (LiveSync HubBlobs multipart)
 ];
-function K(e) {
+function $(e) {
   if (typeof e != "string") return false;
   const t = e.trim().toLowerCase();
   if (!t) return false;
@@ -40,13 +40,13 @@ function K(e) {
   }
   return false;
 }
-function Tt(e) {
+function Ut(e) {
   return typeof ArrayBuffer < "u" && ArrayBuffer.isView(e);
 }
-async function $(e) {
+async function K(e) {
   if (e instanceof ArrayBuffer)
     return e;
-  if (Tt(e)) {
+  if (Ut(e)) {
     const { buffer: t, byteOffset: n, byteLength: r } = e;
     return t.slice(n, n + r);
   }
@@ -56,7 +56,7 @@ async function $(e) {
     "HubClient: binary resource.data must be ArrayBuffer, TypedArray, DataView, Blob, or File"
   );
 }
-function D(e) {
+function H(e) {
   const t = e && e.context;
   if (!t || typeof t != "object" || Array.isArray(t))
     return [];
@@ -89,8 +89,8 @@ function de(e) {
   }
   return { payloadIds: [], chunkByteLengths: [] };
 }
-function Ut(e) {
-  const t = D(e);
+function _t(e) {
+  const t = H(e);
   for (let n = 0; n < t.length; n++) {
     const r = t[n];
     if (r.data == null) {
@@ -107,11 +107,11 @@ function Ut(e) {
   }
   return null;
 }
-function nt(e) {
-  return Ut(e);
+function rt(e) {
+  return _t(e);
 }
 function ae(e) {
-  return !!nt(e);
+  return !!rt(e);
 }
 function ue(e, t) {
   return (typeof e == "string" ? e.trim().toLowerCase() : "").startsWith("nifti") ? t === 0 ? "nifti-send.nii.gz" : `nifti-send-${t + 1}.nii.gz` : t === 0 ? "dicom-send.dcm" : `dicom-send-${t + 1}.dcm`;
@@ -121,7 +121,7 @@ function le(e) {
 }
 function se(e) {
   const t = e && e.event;
-  if (!t || !K(t["hub.event"]) || D(t).length)
+  if (!t || !$(t["hub.event"]) || H(t).length)
     return e;
   const n = t["hub.event"], r = t.context;
   let i = [];
@@ -147,7 +147,7 @@ function se(e) {
     }
   } : e;
 }
-function rt(e, t) {
+function it(e, t) {
   const n = e && e.event, r = n && n.context;
   let i = [];
   Array.isArray(r) ? i = r : r != null && (i = [r]);
@@ -173,22 +173,22 @@ function Z(e) {
   const n = t.toLowerCase();
   return n.startsWith("http://") || n.startsWith("https://");
 }
-function _t(e) {
+function Lt(e) {
   const t = [];
   for (let n = 0; n < e.length; n += 1)
     Z(e[n]) || t.push(n);
   return t;
 }
-function Lt(e) {
+function Rt(e) {
   const t = e && e.event;
-  if (!t || !K(t["hub.event"]))
+  if (!t || !$(t["hub.event"]))
     return false;
-  const n = D(t);
+  const n = H(t);
   return n.length ? n.some(
     (r) => r.data != null && !Z(r)
   ) : false;
 }
-async function Rt(e, t = "", n = 0) {
+async function kt(e, t = "", n = 0) {
   if (!e || typeof e != "object")
     throw new Error(
       "HubClient: binary batch publish files[] entries must be objects"
@@ -200,7 +200,7 @@ async function Rt(e, t = "", n = 0) {
       throw new Error(
         "HubClient: binary batch publish string payloads are not supported; pass binary input instead"
       );
-    i = (await $(e.data)).byteLength;
+    i = (await K(e.data)).byteLength;
   }
   if (i == null && r) {
     const o = { ...e };
@@ -213,11 +213,11 @@ async function Rt(e, t = "", n = 0) {
   const s2 = { ...e };
   return delete s2.data, delete s2.binaryTransfer, r || delete s2.url, delete s2.payloadId, delete s2.payloadIds, delete s2.chunkByteLengths, delete s2.expiresAt, s2.byteLength = i, (typeof s2.fileName != "string" || !s2.fileName.trim()) && (s2.fileName = ue(t, n)), (typeof s2.mimeType != "string" || !s2.mimeType.trim()) && (s2.mimeType = le(t)), s2;
 }
-async function kt(e) {
+async function vt(e) {
   if (!e.event || typeof e.event != "object")
     throw new Error("HubClient: binary batch publish requires event object");
   const t = e.event;
-  if (!K(t["hub.event"]))
+  if (!$(t["hub.event"]))
     return e;
   const n = t.context;
   if (!n || typeof n != "object" || Array.isArray(n))
@@ -231,7 +231,7 @@ async function kt(e) {
     );
   const i = t["hub.event"], s2 = await Promise.all(
     r.map(
-      (o, c) => Rt(o, i, c)
+      (o, c) => kt(o, i, c)
     )
   );
   return {
@@ -245,14 +245,14 @@ async function kt(e) {
     }
   };
 }
-async function De(e) {
+async function Me(e) {
   const t = e && e.event;
   if (!t)
     return [];
-  const r = D(t).filter(
+  const r = H(t).filter(
     (i) => i && typeof i == "object" && i.data != null && !Z(i)
   );
-  return Promise.all(r.map((i) => $(i.data)));
+  return Promise.all(r.map((i) => K(i.data)));
 }
 function Pt(e, t, n) {
   const r = new TextEncoder(), i = r.encode(`\r
@@ -276,15 +276,15 @@ Content-Type: ${u}\r
   return o(`--${e}--\r
 `), new Blob(s2);
 }
-async function vt({
+async function Ot({
   msg: e,
   fileBytesList: t,
   hub: n,
   messageIdPrefix: r
 }) {
-  const i = await kt(e), s2 = await Promise.all(
-    (t || []).map((f) => $(f))
-  ), o = D(i.event), c = _t(o);
+  const i = await vt(e), s2 = await Promise.all(
+    (t || []).map((f) => K(f))
+  ), o = H(i.event), c = Lt(o);
   if (s2.length !== c.length)
     throw new Error(
       `HubClient: binary batch publish expected ${c.length} file part(s), got ${s2.length}`
@@ -314,7 +314,7 @@ async function vt({
     return console.debug("HubClient:", h), null;
   }
 }
-function Ot() {
+function Ft() {
   return {
     name: "",
     friendlyName: "",
@@ -326,7 +326,7 @@ function Ot() {
     client_secret: ""
   };
 }
-function Ft() {
+function Dt() {
   return {
     subscriberName: "",
     productName: "",
@@ -353,7 +353,7 @@ function Ht(e) {
   if (!(!t || t === "*"))
     return t;
 }
-function Dt() {
+function Mt() {
   return {
     token: "",
     lastIdToken: "",
@@ -367,7 +367,7 @@ function Dt() {
     oidcSession: false
   };
 }
-function Mt() {
+function Bt() {
   if (typeof navigator > "u")
     return null;
   const e = {};
@@ -379,10 +379,10 @@ function Mt() {
   }
   return Object.keys(e).length ? e : null;
 }
-function Me(e) {
+function Be(e) {
   return e || (typeof window < "u" ? `${window.location.origin}/castCallback` : "");
 }
-function Be(e, t, n, r = "") {
+function xe(e, t, n, r = "") {
   const i = new URLSearchParams();
   i.append("hub.mode", e), i.append("hub.channel.type", "websocket"), i.append("hub.callback", n), i.append("hub.events", (t.events || []).toString()), i.append("hub.topic", t.topic || ""), i.append("hub.lease", String(t.lease || 999)), i.append("subscriber.name", t.subscriberName || ""), i.append("subscriber.product.name", t.productName || ""), i.append(
     "subscriber.product.version",
@@ -390,11 +390,11 @@ function Be(e, t, n, r = "") {
   );
   const s2 = (t.actors || []).map((c) => c.trim()).filter(Boolean);
   s2.length && i.append("subscriber.actors", JSON.stringify(s2));
-  const o = Mt();
+  const o = Bt();
   return o && i.append("subscriber.client_info", JSON.stringify(o)), i;
 }
 var R = 25;
-function Bt(e) {
+function xt(e) {
   try {
     const t = new URL(e);
     return t.hostname.toLowerCase() === "localhost" && (t.hostname = "127.0.0.1"), t.toString();
@@ -402,26 +402,26 @@ function Bt(e) {
     return e;
   }
 }
-function xt(e) {
+function Wt(e) {
   if (!(e instanceof Error))
     return false;
   const t = e.name || "";
   return t === "TypeError" || t === "NetworkError";
 }
-function Wt(e, t) {
+function Vt(e, t) {
   if (!e)
     return "";
   try {
     const n = `/api/hub/payloads/${encodeURIComponent(e)}`;
-    return Bt(new URL(n, t).toString());
+    return xt(new URL(n, t).toString());
   } catch (n) {
     return console.warn("HubClient: invalid payloadId url", e, n), "";
   }
 }
-function Vt(e) {
+function jt(e) {
   delete e.binaryTransfer, delete e.url, delete e.payloadId, delete e.payloadIds, delete e.chunkByteLengths, delete e.expiresAt;
 }
-function it(e, t) {
+function st(e, t) {
   const n = e.reduce((s2, o) => s2 + o.byteLength, 0);
   if (typeof t == "number" && t >= 0 && n !== t)
     throw new Error(
@@ -433,12 +433,12 @@ function it(e, t) {
     r.set(new Uint8Array(e[s2]), i), i += e[s2].byteLength;
   return r.buffer;
 }
-function xe(e, t, n) {
+function We(e, t, n) {
   const r = e && e.event, i = r && r.context, s2 = i && i.files, o = s2 && s2[t];
-  return !o || typeof o != "object" ? false : (Vt(o), o.data = n, o.byteLength = n.byteLength, true);
+  return !o || typeof o != "object" ? false : (jt(o), o.data = n, o.byteLength = n.byteLength, true);
 }
-async function st(e, t, { hubEndpoint: n, accessToken: r }) {
-  const i = Wt(e, n);
+async function ot(e, t, { hubEndpoint: n, accessToken: r }) {
+  const i = Vt(e, n);
   if (!i)
     throw new Error("HubClient.fetchPayload: missing or invalid payloadId");
   const s2 = {};
@@ -466,12 +466,12 @@ async function st(e, t, { hubEndpoint: n, accessToken: r }) {
   try {
     return await o();
   } catch (c) {
-    if (xt(c))
+    if (Wt(c))
       return o();
     throw c;
   }
 }
-async function jt(e, t) {
+async function qt(e, t) {
   const n = de(e);
   if (!n.payloadIds.length)
     throw new Error("HubClient.fetchPayload: no payloadIds on file entry");
@@ -485,17 +485,17 @@ async function jt(e, t) {
       i + R
     ), c = await Promise.all(
       s2.map(
-        (a, u) => st(a, o[u] ?? null, t)
+        (a, u) => ot(a, o[u] ?? null, t)
       )
     );
     r.push(...c);
   }
-  return it(
+  return st(
     r,
     typeof e.byteLength == "number" ? e.byteLength : null
   );
 }
-async function qt(e, t, n = R) {
+async function Gt(e, t, n = R) {
   if (!e.length)
     return [];
   const r = Math.max(1, n | 0), i = new Array(e.length);
@@ -503,7 +503,7 @@ async function qt(e, t, n = R) {
   async function o() {
     for (; s2 < e.length; ) {
       const a = s2++, u = e[a];
-      i[a] = await st(
+      i[a] = await ot(
         u.payloadId,
         u.expectedLength ?? null,
         t
@@ -516,10 +516,10 @@ async function qt(e, t, n = R) {
   );
   return await Promise.all(c), i;
 }
-function We(e) {
+function Ve(e) {
   return JSON.parse(JSON.stringify(e));
 }
-function Gt(e) {
+function Xt(e) {
   const t = () => e();
   return {
     hasPendingPayload(n) {
@@ -530,11 +530,11 @@ function Gt(e) {
       const r = n && n.event;
       if (!r || !ae(r))
         return n;
-      const i = nt(r);
+      const i = rt(r);
       if (!i)
         return n;
-      const s2 = typeof performance < "u" && performance.now ? performance.now() : Date.now(), o = r.context.files[i.index], c = await jt(o, t()), a = We(n);
-      if (!xe(a, i.index, c))
+      const s2 = typeof performance < "u" && performance.now ? performance.now() : Date.now(), o = r.context.files[i.index], c = await qt(o, t()), a = Ve(n);
+      if (!We(a, i.index, c))
         throw new Error("HubClient.fetchPayload: no payload slot on message");
       const l = (typeof performance < "u" && performance.now ? performance.now() : Date.now()) - s2;
       return console.debug(
@@ -559,7 +559,7 @@ function Gt(e) {
       }
       if (!o.length)
         return n;
-      const c = typeof performance < "u" && performance.now ? performance.now() : Date.now(), a = t(), u = await qt(
+      const c = typeof performance < "u" && performance.now ? performance.now() : Date.now(), a = t(), u = await Gt(
         o,
         a,
         R
@@ -569,10 +569,10 @@ function Gt(e) {
         let m = l.get(b);
         m || (m = [], l.set(b, m)), m[g] = u[d];
       }
-      const f = We(n);
+      const f = Ve(n);
       for (const [d, b] of l) {
-        const g = f.event.context.files[d], m = typeof g.byteLength == "number" ? g.byteLength : null, y = it(b, m);
-        if (!xe(f, d, y))
+        const g = f.event.context.files[d], m = typeof g.byteLength == "number" ? g.byteLength : null, y = st(b, m);
+        if (!We(f, d, y))
           throw new Error("HubClient.fetchAllPayloads: attach failed");
       }
       const h = (typeof performance < "u" && performance.now ? performance.now() : Date.now()) - c;
@@ -584,30 +584,30 @@ function Gt(e) {
 }
 var V = "-request";
 var j = "-response";
-var Gi = "imagingstudy-open";
-var Xi = "imagingstudy-close";
-var Ve = "status-update";
-var zi = "scene-update";
-var $i = "dicom-send";
-var Ji = "png-send";
-var rs = "dicomsr-update";
-var is = "subscription-removed";
-function ot(e) {
+var as = "imagingstudy-open";
+var us = "imagingstudy-close";
+var je = "status-update";
+var ls = "scene-update";
+var hs = "dicom-send";
+var ms = "png-send";
+var Cs = "dicomsr-update";
+var ws = "subscription-removed";
+function ct(e) {
   return typeof e != "string" ? "" : e.trim().toLowerCase();
 }
 function k(e) {
-  const t = ot(e);
+  const t = ct(e);
   return t ? `${t}${V}` : "";
 }
-function Xt(e) {
-  const t = ot(e);
+function zt(e) {
+  const t = ct(e);
   return t ? `${t}${j}` : "";
 }
-function os(e) {
+function Ns(e) {
   return typeof e != "string" ? false : e.endsWith(V);
 }
-var Yt = 1e4;
-var je = 5e3;
+var $t = 1e4;
+var qe = 5e3;
 var Kt = {
   hub: {},
   session: {},
@@ -621,20 +621,20 @@ var Kt = {
 var he = class _he {
   constructor(t = {}, n = {}, r = {}) {
     this._config = { ...Kt, ...r }, this._session = {
-      ...Ft(),
+      ...Dt(),
       ...n || {}
-    }, (!this._session.subscriberName || !String(this._session.subscriberName).trim()) && (this._session.subscriberName = Fe(
+    }, (!this._session.subscriberName || !String(this._session.subscriberName).trim()) && (this._session.subscriberName = De(
       this._session.productName || this._config.productName || "UNKNOWN"
     )), this._hub = {
-      ...Ot(),
+      ...Ft(),
       ...t || {},
-      ...Dt()
-    }, this._reconnectInterval = null, this._onMessageCallback = null, this._onConnectionStateChangeCallback = null, this._payloadFetchApi = Gt(() => ({
+      ...Mt()
+    }, this._reconnectInterval = null, this._onMessageCallback = null, this._onConnectionStateChangeCallback = null, this._payloadFetchApi = Xt(() => ({
       hubEndpoint: this._hub.hub_endpoint,
       accessToken: this._hub.token
     })), this._websocketClose = this._websocketClose.bind(this), this._checkWebsocket = this._checkWebsocket.bind(this), this._config.autoReconnect && (this._reconnectInterval = setInterval(
       this._checkWebsocket,
-      Yt
+      $t
     ));
   }
   static newInstance(t = {}) {
@@ -652,7 +652,7 @@ var he = class _he {
   }
   _messageIdPrefix() {
     const t = this._session.productName || this._config.productName || fe;
-    return Et(t);
+    return Tt(t);
   }
   _resolveHubOrigin() {
     try {
@@ -946,11 +946,11 @@ var he = class _he {
     const n = this._session.topic && this._session.topic.trim();
     if (!n)
       return console.warn("HubClient: Error. subscription not sent. No topic defined."), "error: topic not defined";
-    if ((!this._session.subscriberName || !String(this._session.subscriberName).trim()) && (this._session.subscriberName = Fe(
+    if ((!this._session.subscriberName || !String(this._session.subscriberName).trim()) && (this._session.subscriberName = De(
       this._session.productName || this._config.productName || "UNKNOWN"
     )), !this._hub.token)
       return console.warn("HubClient: Error. subscription not sent. No token available."), "error: no token";
-    const r = Me(this._config.callbackUrl), i = Be(
+    const r = Be(this._config.callbackUrl), i = xe(
       "subscribe",
       { ...this._session, topic: n, subscriberName: this._session.subscriberName },
       r,
@@ -965,7 +965,7 @@ var he = class _he {
           Authorization: `Bearer ${this._hub.token}`
         },
         body: i,
-        signal: typeof AbortSignal < "u" && AbortSignal.timeout ? AbortSignal.timeout(je) : void 0
+        signal: typeof AbortSignal < "u" && AbortSignal.timeout ? AbortSignal.timeout(qe) : void 0
       });
       if (s2.status === 202) {
         this._hub.resubscribeRequested = false;
@@ -1034,10 +1034,10 @@ var he = class _he {
   }
   async unsubscribe() {
     this._hub.subscribed = false, this._hub.resubscribeRequested = false;
-    const t = Be(
+    const t = xe(
       "unsubscribe",
       this._session,
-      Me(this._config.callbackUrl),
+      Be(this._config.callbackUrl),
       this._config.productVersion
     );
     try {
@@ -1048,7 +1048,7 @@ var he = class _he {
           Authorization: `Bearer ${this._hub.token}`
         },
         body: t,
-        signal: typeof AbortSignal < "u" && AbortSignal.timeout ? AbortSignal.timeout(je) : void 0
+        signal: typeof AbortSignal < "u" && AbortSignal.timeout ? AbortSignal.timeout(qe) : void 0
       })).status === 202 && console.debug("HubClient: Unsubscribe successfully from hub", this._hub.name);
     } catch (n) {
       console.warn(
@@ -1122,16 +1122,16 @@ var he = class _he {
   }
   async publishMultipart(t, n, r = this._hub) {
     let i = this._preparePublishMessage(t, r);
-    const s2 = await $(n);
+    const s2 = await K(n);
     i = se(i);
-    let o = await De(i);
+    let o = await Me(i);
     if (!o.length) {
       const a = (i.event && typeof i.event["hub.event"] == "string" ? i.event["hub.event"] : "") === "dicom-send" ? "dicom-send.dcm" : "nifti-send.nii.gz";
       i.event.context = {
         files: [
           {
             data: s2,
-            fileName: rt(i, a),
+            fileName: it(i, a),
             mimeType: "application/octet-stream",
             byteLength: s2.byteLength
           }
@@ -1143,7 +1143,7 @@ var he = class _he {
   async publishBinaryBatch(t, n, r = this._hub, i = false) {
     const s2 = se(
       this._preparePublishMessage(t, r)
-    ), o = await vt({
+    ), o = await Ot({
       msg: s2,
       fileBytesList: n,
       hub: r,
@@ -1153,8 +1153,8 @@ var he = class _he {
   }
   async publish(t, n = this._hub, r = false) {
     let i = this._preparePublishMessage(t, n);
-    if (i = se(i), Lt(i)) {
-      const s2 = await De(i);
+    if (i = se(i), Rt(i)) {
+      const s2 = await Me(i);
       if (s2.length)
         return this.publishBinaryBatch(i, s2, n, r);
     }
@@ -1246,7 +1246,7 @@ var he = class _he {
       "subscriber.product.name": this._session.productName || void 0,
       event: {
         "hub.topic": i || this._session.topic,
-        "hub.event": Xt(s2),
+        "hub.event": zt(s2),
         context: { id: t, dataType: s2, data: r }
       }
     };
@@ -1295,8 +1295,8 @@ function me(e) {
     return null;
   }
 }
-var gs = "hubViewer-worklist";
-var Ns = [
+var Ps = "hubViewer-worklist";
+var xs = [
   "Anatomy class",
   "Tumor Board",
   "Case discussion",
@@ -1306,7 +1306,7 @@ function M(e, t) {
   const n = me(e);
   return n ? new URL(t, n.origin).href : null;
 }
-function P(e, t = false) {
+function v(e, t = false) {
   const n = {};
   t && (n["Content-Type"] = "application/json");
   const r = String(e ?? "").trim();
@@ -1316,7 +1316,7 @@ function P(e, t = false) {
     );
   return n.Authorization = `Bearer ${r}`, n;
 }
-function ct(e) {
+function at(e) {
   if (!Array.isArray(e))
     return [];
   const t = /* @__PURE__ */ new Set();
@@ -1325,34 +1325,34 @@ function ct(e) {
 function J(e) {
   return String((e == null ? void 0 : e.hostTopic) ?? (e == null ? void 0 : e.user) ?? "").trim();
 }
-function at(e) {
+function ut(e) {
   const t = J(e);
   return String((e == null ? void 0 : e.sceneLeaderTopic) ?? "").trim() || t;
 }
-function $t(e, t) {
+function Zt(e, t) {
   const n = J(t), r = String(e ?? "").trim();
   return !r || !n ? false : r === n || r.toLowerCase() === n.toLowerCase();
 }
-function Zt(e, t) {
-  const n = at(t), r = String(e ?? "").trim();
+function Jt(e, t) {
+  const n = ut(t), r = String(e ?? "").trim();
   return !r || !n ? false : r === n || r.toLowerCase() === n.toLowerCase();
 }
-function ut(e, t, n) {
+function lt(e, t, n) {
   const r = String(e ?? "").trim(), i = String(t ?? "").trim(), s2 = J(n), o = Array.isArray(n == null ? void 0 : n.topics) ? n.topics.map((c) => String(c).trim()).filter(Boolean) : [];
   return !!(r && (r === s2 || o.includes(r)) || i && i === s2);
 }
-function lt(e, t, n) {
+function ft(e, t, n) {
   return n.find(
-    (r) => ut(e, t, r)
+    (r) => lt(e, t, r)
   ) || null;
 }
-async function As(e, t) {
+async function Ws(e, t) {
   const n = M(e, "/api/hub/conference-topics");
   if (!n)
     return [];
   try {
     const r = await fetch(n, {
-      headers: P(t)
+      headers: v(t)
     });
     if (!r.ok)
       return [];
@@ -1378,14 +1378,14 @@ async function As(e, t) {
     return [];
   }
 }
-async function ft(e, t) {
+async function dt(e, t) {
   const n = me(e);
   if (!n)
     return [];
   const r = new URL("/api/hub/conference", n.origin).href;
   try {
     const i = await fetch(r, {
-      headers: P(t)
+      headers: v(t)
     });
     if (!i.ok)
       return [];
@@ -1395,7 +1395,7 @@ async function ft(e, t) {
     return [];
   }
 }
-async function Es(e, t, n, r, i, s2) {
+async function Vs(e, t, n, r, i, s2) {
   const o = M(e, "/api/hub/conference");
   if (!o)
     throw new Error("Invalid hub endpoint");
@@ -1407,7 +1407,7 @@ async function Es(e, t, n, r, i, s2) {
   a && (c.hostUserName = a);
   const u = await fetch(o, {
     method: "POST",
-    headers: P(s2, true),
+    headers: v(s2, true),
     body: JSON.stringify(c)
   });
   if (!u.ok) {
@@ -1415,7 +1415,7 @@ async function Es(e, t, n, r, i, s2) {
     throw new Error(l || `HTTP ${u.status}`);
   }
 }
-async function Ts(e, t, n, r, i) {
+async function js(e, t, n, r, i) {
   const s2 = M(e, "/api/hub/conference/join");
   if (!s2)
     throw new Error("Invalid hub endpoint");
@@ -1426,7 +1426,7 @@ async function Ts(e, t, n, r, i) {
   c && (o.joinUserName = c);
   const a = await fetch(s2, {
     method: "PATCH",
-    headers: P(i, true),
+    headers: v(i, true),
     body: JSON.stringify(o)
   });
   if (!a.ok) {
@@ -1434,7 +1434,7 @@ async function Ts(e, t, n, r, i) {
     throw new Error(u || `HTTP ${a.status}`);
   }
 }
-async function Us(e, t, n, r) {
+async function qs(e, t, n, r) {
   const i = M(e, "/api/hub/conference");
   if (!i)
     throw new Error("Invalid hub endpoint");
@@ -1442,7 +1442,7 @@ async function Us(e, t, n, r) {
   o && (s2.leaveTopic = o);
   const c = await fetch(i, {
     method: "DELETE",
-    headers: P(r, true),
+    headers: v(r, true),
     body: JSON.stringify(s2)
   });
   if (!c.ok) {
@@ -1450,16 +1450,16 @@ async function Us(e, t, n, r) {
     throw new Error(a || `HTTP ${c.status}`);
   }
 }
-function Jt(e, t) {
+function Qt(e, t) {
   if (!t)
     return null;
   const n = String((e == null ? void 0 : e.topic) ?? "").trim(), r = String((e == null ? void 0 : e.subscriberName) ?? "").trim(), i = String((e == null ? void 0 : e.userName) ?? "").trim(), s2 = J(t);
-  if (!s2 || !ut(n, r, t))
+  if (!s2 || !lt(n, r, t))
     return null;
-  const o = Array.isArray(t.topics) ? t.topics.map((b) => String(b).trim()).filter(Boolean) : [], c = ct(t.participants), a = [], u = /* @__PURE__ */ new Set();
+  const o = Array.isArray(t.topics) ? t.topics.map((b) => String(b).trim()).filter(Boolean) : [], c = at(t.participants), a = [], u = /* @__PURE__ */ new Set();
   for (const b of [n, s2, ...o])
     !b || u.has(b) || (u.add(b), a.push(b));
-  const l = at(t), f = $t(n, t), h = Zt(n, t) ? "leading" : "following", d = a.map((b) => {
+  const l = ut(t), f = Zt(n, t), h = Jt(n, t) ? "leading" : "following", d = a.map((b) => {
     const g = !!n && (b === n || b.toLowerCase() === n.toLowerCase()), m = b === l || b.toLowerCase() === l.toLowerCase(), y = m && h === "following";
     let p = "";
     return g ? p = h === "leading" ? "(You) \xB7 leading" : "(You)" : y ? p = "Following" : h === "leading" && (p = "Following you"), {
@@ -1484,42 +1484,42 @@ function Jt(e, t) {
     participants: c
   };
 }
-async function Rs(e, t, n, r, i) {
-  const s2 = await ft(e, i), o = lt(t, n, s2);
-  return Jt({ topic: t, subscriberName: n, userName: r }, o);
+async function zs(e, t, n, r, i) {
+  const s2 = await dt(e, i), o = ft(t, n, s2);
+  return Qt({ topic: t, subscriberName: n, userName: r }, o);
 }
-function dt(e, t) {
+function ht(e, t) {
   if (t === "file:")
     return true;
   const n = String(e || "").toLowerCase();
   return !!(n === "localhost" || n === "127.0.0.1" || n === "[::1]" || /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(n) || /^192\.168\.\d{1,3}\.\d{1,3}$/.test(n) || /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(n));
 }
-function Qt(e = typeof window < "u" ? window.location : null) {
-  return e ? !dt(e.hostname, e.protocol) : false;
+function en(e = typeof window < "u" ? window.location : null) {
+  return e ? !ht(e.hostname, e.protocol) : false;
 }
-function en(e) {
+function tn(e) {
   try {
     const t = new URL(e);
-    return !dt(t.hostname, t.protocol);
+    return !ht(t.hostname, t.protocol);
   } catch {
     return false;
   }
 }
-function ks(e, t, n = Qt()) {
+function Ys(e, t, n = en()) {
   const r = t.find((s2) => {
     var c;
     const o = (c = e[s2]) == null ? void 0 : c.hubEndpoint;
-    return o && en(o) === n;
+    return o && tn(o) === n;
   });
   if (r)
     return r;
   const i = n ? "cloud" : "local";
   return e[i] ? i : t[0];
 }
-function Ps() {
-  return typeof document > "u" ? Promise.resolve() : tn().then(nn);
+function $s() {
+  return typeof document > "u" ? Promise.resolve() : nn().then(rn);
 }
-function tn() {
+function nn() {
   return document.prerendering ? new Promise((e) => {
     const t = () => {
       document.prerendering || (document.removeEventListener("prerenderingchange", t), e());
@@ -1527,7 +1527,7 @@ function tn() {
     document.addEventListener("prerenderingchange", t);
   }) : Promise.resolve();
 }
-function nn() {
+function rn() {
   return document.visibilityState === "visible" ? Promise.resolve() : new Promise((e) => {
     const t = () => {
       document.visibilityState === "visible" && (document.removeEventListener("visibilitychange", t), e());
@@ -1535,10 +1535,10 @@ function nn() {
     document.addEventListener("visibilitychange", t);
   });
 }
-function rn(e) {
+function sn(e) {
   return String(e || "").trim().toUpperCase();
 }
-var sn = Object.freeze({
+var on = Object.freeze({
   ira: (e) => e === "SLICERLIVE-IRA" || e.startsWith("SLICERLIVE-IRA"),
   ohif: (e) => e === "OHIF" || e.startsWith("OHIF"),
   volview: (e) => e === "VOLVIEW" || e.startsWith("VOLVIEW"),
@@ -1554,17 +1554,18 @@ var sn = Object.freeze({
   dental: (e) => e === "DENTAL_SEG" || e.startsWith("DENTAL_SEG") || e === "DENTALSEG" || e.startsWith("DENTALSEG") || e === "DENTALSEGMENTATOR" || e.startsWith("DENTALSEGMENTATOR"),
   txrv: (e) => e === "TORCHXRAYVISION" || e.startsWith("TORCHXRAYVISION") || e === "TXRV" || e.startsWith("TXRV") || e === "TORCH_XRAY_VISION" || e.startsWith("TORCH_XRAY_VISION") || e === "TORCH-XRAY-VISION" || e.startsWith("TORCH-XRAY-VISION"),
   flexray: (e) => e === "FLEXRAY" || e.startsWith("FLEXRAY") || e === "FLEX_RAY" || e.startsWith("FLEX_RAY"),
+  tangerine: (e) => e === "TANGERINE" || e.startsWith("TANGERINE"),
   reporting: (e) => e === "RPT" || e.startsWith("RPT-") || e === "CAST-RPT" || e.startsWith("CAST-RPT"),
   aira: (e) => e === "AIRA" || e.startsWith("AIRA-") || e === "CAST-AIRA" || e.startsWith("CAST-AIRA"),
   classroom: (e) => e === "CLASSROOM" || e.startsWith("CLASSROOM-") || e === "CAST-CLASSROOM" || e.startsWith("CAST-CLASSROOM")
 });
-function vs(e, t) {
-  const n = sn[t];
-  return n ? n(rn(e)) : false;
+function Ks(e, t) {
+  const n = on[t];
+  return n ? n(sn(e)) : false;
 }
 var ee = "urn:dicom:uid";
-var ht = "urn:cast:nifti-url";
-var bt = "urn:cast:nifti-filename";
+var bt = "urn:cast:nifti-url";
+var mt = "urn:cast:nifti-filename";
 var ge = "urn:cast:volview-sample-id";
 var B = "urn:cast:worklist-sample-id";
 var x = "urn:cast:open-mode";
@@ -1573,14 +1574,14 @@ var pe = "dicom-url";
 var O = "files";
 var Se = "idc";
 var Ce = "local-dicom";
-var mt = "urn:cast:dicomweb-root";
+var gt = "urn:cast:dicomweb-root";
 function w(e) {
   return typeof e != "string" ? "" : e.trim().replace(/^urn:oid:/i, "");
 }
-function qe(e) {
+function Ge(e) {
   return typeof e == "string" ? e.trim().toLowerCase() : "";
 }
-function H(e, t) {
+function D(e, t) {
   if (!Array.isArray(e))
     return null;
   const n = String(t || "").trim().toLowerCase(), r = e.find(
@@ -1589,27 +1590,27 @@ function H(e, t) {
   return !(r != null && r.resource) || typeof r.resource != "object" ? null : r.resource;
 }
 function N(e, t) {
-  const n = H(e, "study");
+  const n = D(e, "study");
   if (!n)
     return "";
-  const r = Array.isArray(n.identifier) ? n.identifier : [], i = qe(t), s2 = r.find(
-    (o) => qe(o == null ? void 0 : o.system) === i
+  const r = Array.isArray(n.identifier) ? n.identifier : [], i = Ge(t), s2 = r.find(
+    (o) => Ge(o == null ? void 0 : o.system) === i
   );
   return typeof (s2 == null ? void 0 : s2.value) == "string" ? s2.value.trim() : "";
 }
-function T(e) {
-  const t = H(e, "study");
+function U(e) {
+  const t = D(e, "study");
   return t ? w(t.uid) || w(N(e, ee)) : "";
 }
-function E(e) {
-  const t = H(e, "series");
+function T(e) {
+  const t = D(e, "series");
   if (t)
     return w(t.uid);
-  const n = H(e, "study"), i = (Array.isArray(n == null ? void 0 : n.series) ? n.series : [])[0];
+  const n = D(e, "study"), i = (Array.isArray(n == null ? void 0 : n.series) ? n.series : [])[0];
   return !i || typeof i != "object" ? "" : w(i.uid);
 }
-function Ge(e) {
-  const t = N(e, mt);
+function Xe(e) {
+  const t = N(e, gt);
   if (!t)
     return "";
   try {
@@ -1622,7 +1623,7 @@ function Ge(e) {
   return "";
 }
 function G(e) {
-  const t = N(e, ht);
+  const t = N(e, bt);
   if (!t)
     return "";
   try {
@@ -1634,33 +1635,33 @@ function G(e) {
   }
   return "";
 }
-function gt(e) {
-  return N(e, bt);
+function yt(e) {
+  return N(e, mt);
 }
 function X(e) {
   return N(e, ge) || N(e, B);
 }
-function on(e) {
+function cn(e) {
   return typeof e.url == "string" ? e.url.trim() : typeof e.uri == "string" ? e.uri.trim() : "";
 }
-function cn(e) {
+function an(e) {
   return typeof e.fileName == "string" ? e.fileName.trim() : typeof e.filename == "string" ? e.filename.trim() : "";
 }
-var an = /* @__PURE__ */ new Set(["http:", "https:", "s3:", "gs:"]);
+var un = /* @__PURE__ */ new Set(["http:", "https:", "s3:", "gs:"]);
 function te(e) {
   if (!e || typeof e != "object")
     return null;
-  const t = on(e);
+  const t = cn(e);
   if (!t)
     return null;
   try {
     const o = new URL(t);
-    if (!an.has(o.protocol))
+    if (!un.has(o.protocol))
       return null;
   } catch {
     return null;
   }
-  const n = cn(e), r = typeof e.mimeType == "string" ? e.mimeType.trim() : "", i = typeof e.role == "string" ? e.role.trim() : "", s2 = typeof e.label == "string" ? e.label.trim() : "";
+  const n = an(e), r = typeof e.mimeType == "string" ? e.mimeType.trim() : "", i = typeof e.role == "string" ? e.role.trim() : "", s2 = typeof e.label == "string" ? e.label.trim() : "";
   return {
     url: t,
     fileName: n,
@@ -1670,32 +1671,32 @@ function te(e) {
   };
 }
 function F(e) {
-  const t = H(e, "files"), r = (Array.isArray(t == null ? void 0 : t.files) ? t.files : []).map((s2) => te(s2)).filter((s2) => s2 !== null);
+  const t = D(e, "files"), r = (Array.isArray(t == null ? void 0 : t.files) ? t.files : []).map((s2) => te(s2)).filter((s2) => s2 !== null);
   if (r.length > 0)
     return r;
   const i = G(e);
   return i ? [
     {
       url: i,
-      fileName: gt(e),
+      fileName: yt(e),
       mimeType: "",
       role: "",
       label: ""
     }
   ] : [];
 }
-function un(e) {
+function ln(e) {
   const t = N(e, x);
-  return t === q || t === pe || t === O || t === Se || t === Ce ? t : F(e).length > 0 || G(e) ? O : T(e) && !G(e) ? q : "";
+  return t === q || t === pe || t === O || t === Se || t === Ce ? t : F(e).length > 0 || G(e) ? O : U(e) && !G(e) ? q : "";
 }
-var Bs = "Study already open - skipped reload";
-function xs(e, t) {
+var no = "Study already open - skipped reload";
+function ro(e, t) {
   if (!(e != null && e.length) || !(t != null && t.length)) return false;
   const n = X(e), r = X(t);
   if (n && r && n === r) return true;
-  const i = T(e), s2 = T(t);
+  const i = U(e), s2 = U(t);
   if (!i || !s2 || i !== s2) return false;
-  const o = E(e) || "", c = E(t) || "";
+  const o = T(e) || "", c = T(t) || "";
   return !o || !c ? true : o === c;
 }
 function Ne(e) {
@@ -1704,198 +1705,228 @@ function Ne(e) {
   const t = Object.entries(e).reduce((n, [r, i]) => (i && typeof i == "object" && !Array.isArray(i) && n.push({ key: r, resource: i }), n), []);
   return t.length ? t : e;
 }
-var Rn = "mhub";
-var kn = "MHUB";
-var Pn = "MHub models";
-var vn = "Boston, USA";
-var On = "Medical Imaging Model Hub \u2014 peer-reviewed deep learning models via standardized Docker I/O.";
-var Fn = "https://github.com/MHubAI/";
-var Hn = "https://mhub.ai";
-var Dn = "Apache-2.0";
-var Mn = "https://www.apache.org/licenses/LICENSE-2.0";
-var Bn = "Models may use different licenses; check each model";
-var xn = "dicom-send";
-var Wn = true;
-var Vn = "https://github.com/MHubAI.png";
-var jn = {
-  id: Rn,
-  product: kn,
-  title: Pn,
-  location: vn,
-  summary: On,
-  githubUrl: Fn,
-  websiteUrl: Hn,
-  license: Dn,
-  licenseUrl: Mn,
-  licenseRestriction: Bn,
-  hubEvent: xn,
-  enabled: Wn,
-  iconUrl: Vn
+var vn = "mhub";
+var Pn = "MHUB";
+var On = "MHub models";
+var Fn = "Boston, USA";
+var Dn = "Medical Imaging Model Hub \u2014 peer-reviewed deep learning models via standardized Docker I/O.";
+var Hn = "https://github.com/MHubAI/";
+var Mn = "https://mhub.ai";
+var Bn = "Apache-2.0";
+var xn = "https://www.apache.org/licenses/LICENSE-2.0";
+var Wn = "Models may use different licenses; check each model";
+var Vn = "dicom-send";
+var jn = true;
+var qn = "https://github.com/MHubAI.png";
+var Gn = {
+  id: vn,
+  product: Pn,
+  title: On,
+  location: Fn,
+  summary: Dn,
+  githubUrl: Hn,
+  websiteUrl: Mn,
+  license: Bn,
+  licenseUrl: xn,
+  licenseRestriction: Wn,
+  hubEvent: Vn,
+  enabled: jn,
+  iconUrl: qn
 };
-var qn = "eucaim";
-var Gn = "EUCAIM";
-var Xn = "EUCAIM nnU-Net";
-var zn = "Heidelberg, Germany";
-var Yn = "MIC-DKFZ EUCAIM nnU-Net Docker tasks \u2014 DICOM series in, DICOM SEG out.";
-var Kn = "https://github.com/MIC-DKFZ/nnunet-eucaim-docker";
-var $n = "https://cancerimage.eu/";
-var Zn = "https://www.apache.org/licenses/LICENSE-2.0";
-var Jn = "Copyright (c) German Cancer Research Center (DKFZ). All rights reserved. Please make sure that your usage of this code is in compliance with its license. The EUCAIM nnU-Net project is supported by EUCAIM grant number 101100633.";
-var Qn = "dicom-send";
-var er = true;
-var tr = "https://github.com/MIC-DKFZ.png";
-var nr = {
-  id: qn,
-  product: Gn,
-  title: Xn,
-  location: zn,
-  summary: Yn,
-  githubUrl: Kn,
-  websiteUrl: $n,
-  licenseUrl: Zn,
-  licenseRestriction: Jn,
-  hubEvent: Qn,
-  enabled: er,
-  iconUrl: tr
+var Xn = "eucaim";
+var zn = "EUCAIM";
+var Yn = "EUCAIM nnU-Net";
+var $n = "Heidelberg, Germany";
+var Kn = "MIC-DKFZ EUCAIM nnU-Net Docker tasks \u2014 DICOM series in, DICOM SEG out.";
+var Zn = "https://github.com/MIC-DKFZ/nnunet-eucaim-docker";
+var Jn = "https://cancerimage.eu/";
+var Qn = "https://www.apache.org/licenses/LICENSE-2.0";
+var er = "Copyright (c) German Cancer Research Center (DKFZ). All rights reserved. Please make sure that your usage of this code is in compliance with its license. The EUCAIM nnU-Net project is supported by EUCAIM grant number 101100633.";
+var tr = "dicom-send";
+var nr = true;
+var rr = "https://github.com/MIC-DKFZ.png";
+var ir = {
+  id: Xn,
+  product: zn,
+  title: Yn,
+  location: $n,
+  summary: Kn,
+  githubUrl: Zn,
+  websiteUrl: Jn,
+  licenseUrl: Qn,
+  licenseRestriction: er,
+  hubEvent: tr,
+  enabled: nr,
+  iconUrl: rr
 };
-var rr = "vox2seglam";
-var ir = "VOX2SEGLAM";
-var sr = "Vox2SegLAM";
-var or = "Montreal, Canada";
-var cr = "Joint subcortical segmentation and anatomical landmark detection on T1-weighted brain MRI (Harvard\u2013Oxford Atlas 2.0 protocol). DICOM in \u2192 DICOM SEG/SR out; NIfTI in \u2192 NIfTI out.";
-var ar = "https://github.com/Neuro-iX/Vox2SegLAM";
-var ur = "https://github.com/Neuro-iX/Vox2SegLAM";
-var lr = "MIT";
-var fr = "https://opensource.org/licenses/MIT";
-var dr = "dicom-send";
-var hr = true;
-var br = {
-  id: rr,
-  product: ir,
-  title: sr,
-  location: or,
-  summary: cr,
-  githubUrl: ar,
-  websiteUrl: ur,
-  license: lr,
-  licenseUrl: fr,
-  hubEvent: dr,
-  enabled: hr
+var sr = "vox2seglam";
+var or = "VOX2SEGLAM";
+var cr = "Vox2SegLAM";
+var ar = "Montreal, Canada";
+var ur = "Joint subcortical segmentation and anatomical landmark detection on T1-weighted brain MRI (Harvard\u2013Oxford Atlas 2.0 protocol). DICOM in \u2192 DICOM SEG/SR out; NIfTI in \u2192 NIfTI out.";
+var lr = "https://github.com/Neuro-iX/Vox2SegLAM";
+var fr = "https://github.com/Neuro-iX/Vox2SegLAM";
+var dr = "MIT";
+var hr = "https://opensource.org/licenses/MIT";
+var br = "dicom-send";
+var mr = true;
+var gr = {
+  id: sr,
+  product: or,
+  title: cr,
+  location: ar,
+  summary: ur,
+  githubUrl: lr,
+  websiteUrl: fr,
+  license: dr,
+  licenseUrl: hr,
+  hubEvent: br,
+  enabled: mr
 };
-var mr = "totalseg";
-var gr = "TOTALSEG";
-var yr = "Total Segmentator";
-var pr = "Basel, Switzerland";
-var Sr = "Whole-body CT/MR multi-organ segmentation.";
-var Cr = "https://github.com/wasserth/TotalSegmentator";
-var wr = "https://totalsegmentator.com/";
-var Ir = "https://www.buymeacoffee.com/totalsegmentator";
-var Nr = "Apache-2.0";
-var Ar = "https://www.apache.org/licenses/LICENSE-2.0";
-var Er = "dicom-send";
-var Tr = true;
-var Ur = "https://pubs.rsna.org/doi/10.1148/ryai.230024";
-var _r = {
-  id: mr,
-  product: gr,
-  title: yr,
-  location: pr,
-  summary: Sr,
-  githubUrl: Cr,
-  websiteUrl: wr,
-  buyMeACoffeeUrl: Ir,
-  license: Nr,
-  licenseUrl: Ar,
-  hubEvent: Er,
-  enabled: Tr,
-  citeUrl: Ur
+var yr = "totalseg";
+var pr = "TOTALSEG";
+var Sr = "Total Segmentator";
+var Cr = "Basel, Switzerland";
+var wr = "Whole-body CT/MR multi-organ segmentation.";
+var Ir = "https://github.com/wasserth/TotalSegmentator";
+var Nr = "https://totalsegmentator.com/";
+var Ar = "https://www.buymeacoffee.com/totalsegmentator";
+var Er = "Apache-2.0";
+var Tr = "https://www.apache.org/licenses/LICENSE-2.0";
+var Ur = "dicom-send";
+var _r = true;
+var Lr = "https://pubs.rsna.org/doi/10.1148/ryai.230024";
+var Rr = {
+  id: yr,
+  product: pr,
+  title: Sr,
+  location: Cr,
+  summary: wr,
+  githubUrl: Ir,
+  websiteUrl: Nr,
+  buyMeACoffeeUrl: Ar,
+  license: Er,
+  licenseUrl: Tr,
+  hubEvent: Ur,
+  enabled: _r,
+  citeUrl: Lr
 };
-var Lr = "dental";
-var Rr = "DENTAL_SEG";
-var kr = "Dental Segmentator";
-var Pr = "Paris, France";
-var vr = "Fully automatic CT/CBCT dental segmentation (maxilla, mandible, upper/lower teeth, mandibular canal).";
-var Or = "https://github.com/gaudot/SlicerDentalSegmentator";
-var Fr = "https://www.kitware.com/dental-segmentator/";
-var Hr = "Apache-2.0";
-var Dr = "https://www.apache.org/licenses/LICENSE-2.0";
-var Mr = "dicom-send";
-var Br = true;
-var xr = {
-  id: Lr,
-  product: Rr,
-  title: kr,
-  location: Pr,
-  summary: vr,
-  githubUrl: Or,
-  websiteUrl: Fr,
-  license: Hr,
-  licenseUrl: Dr,
-  hubEvent: Mr,
-  enabled: Br
+var kr = "dental";
+var vr = "DENTAL_SEG";
+var Pr = "Dental Segmentator";
+var Or = "Paris, France";
+var Fr = "Fully automatic CT/CBCT dental segmentation (maxilla, mandible, upper/lower teeth, mandibular canal).";
+var Dr = "https://github.com/gaudot/SlicerDentalSegmentator";
+var Hr = "https://www.kitware.com/dental-segmentator/";
+var Mr = "Apache-2.0";
+var Br = "https://www.apache.org/licenses/LICENSE-2.0";
+var xr = "dicom-send";
+var Wr = true;
+var Vr = {
+  id: kr,
+  product: vr,
+  title: Pr,
+  location: Or,
+  summary: Fr,
+  githubUrl: Dr,
+  websiteUrl: Hr,
+  license: Mr,
+  licenseUrl: Br,
+  hubEvent: xr,
+  enabled: Wr
 };
-var Wr = "txrv";
-var Vr = "TORCHXRAYVISION";
-var jr = "TorchXRayVision";
-var qr = "Montreal, Canada";
-var Gr = "Chest X-ray pathology classification (18 findings) and lung/heart anatomy segmentation.";
-var Xr = "https://github.com/mlmed/torchxrayvision";
-var zr = "https://mlmed.org/torchxrayvision/";
-var Yr = "Cohen et al., TorchXRayVision: A library of chest X-ray datasets and models, MIDL 2022";
-var Kr = "https://arxiv.org/abs/2111.00595";
-var $r = "Apache-2.0";
-var Zr = "https://www.apache.org/licenses/LICENSE-2.0";
-var Jr = "dicom-send";
-var Qr = true;
-var ei = {
-  id: Wr,
-  product: Vr,
-  title: jr,
-  location: qr,
-  summary: Gr,
-  githubUrl: Xr,
-  websiteUrl: zr,
-  cite: Yr,
-  citeUrl: Kr,
-  license: $r,
-  licenseUrl: Zr,
-  hubEvent: Jr,
-  enabled: Qr
+var jr = "txrv";
+var qr = "TORCHXRAYVISION";
+var Gr = "TorchXRayVision";
+var Xr = "Montreal, Canada";
+var zr = "Chest X-ray pathology classification (18 findings) and lung/heart anatomy segmentation.";
+var Yr = "https://github.com/mlmed/torchxrayvision";
+var $r = "https://mlmed.org/torchxrayvision/";
+var Kr = "Cohen et al., TorchXRayVision: A library of chest X-ray datasets and models, MIDL 2022";
+var Zr = "https://arxiv.org/abs/2111.00595";
+var Jr = "Apache-2.0";
+var Qr = "https://www.apache.org/licenses/LICENSE-2.0";
+var ei = "dicom-send";
+var ti = true;
+var ni = {
+  id: jr,
+  product: qr,
+  title: Gr,
+  location: Xr,
+  summary: zr,
+  githubUrl: Yr,
+  websiteUrl: $r,
+  cite: Kr,
+  citeUrl: Zr,
+  license: Jr,
+  licenseUrl: Qr,
+  hubEvent: ei,
+  enabled: ti
 };
-var ti = "flexray";
-var ni = "FLEXRAY";
-var ri = "FleXray";
-var ii = "local - in browser";
-var si = "Foundation model for universal clinical X-ray anatomy segmentation (60 structures) across body regions, views, and acquisition settings. Designed for on-device / local inference.";
-var oi = "https://flexray.csail.mit.edu/";
-var ci = "https://github.com/VictorButoi/FleXray";
-var ai = "CC-BY-NC-4.0";
-var ui = "https://creativecommons.org/licenses/by-nc/4.0/";
-var li = "Not for commercial use";
-var fi = "Victor Ion Butoi, Vivek Gopalakrishnan, John V. Guttag, Adrian V. Dalca, and Neel Dey (2026). FleXray: Universal Clinical X-ray Segmentation. arXiv:2609.26756";
-var di = "https://arxiv.org/abs/2609.26756";
-var hi = "dicom-send";
-var bi = true;
-var mi = true;
-var gi = {
-  id: ti,
-  product: ni,
-  title: ri,
-  location: ii,
-  summary: si,
-  websiteUrl: oi,
-  githubUrl: ci,
-  license: ai,
-  licenseUrl: ui,
-  licenseRestriction: li,
-  cite: fi,
-  citeUrl: di,
-  hubEvent: hi,
-  enabled: bi,
-  localCapable: mi
+var ri = "flexray";
+var ii = "FLEXRAY";
+var si = "FleXray";
+var oi = "local - in browser";
+var ci = "Foundation model for universal clinical X-ray anatomy segmentation (60 structures) across body regions, views, and acquisition settings. Designed for on-device / local inference.";
+var ai = "https://flexray.csail.mit.edu/";
+var ui = "https://github.com/VictorButoi/FleXray";
+var li = "CC-BY-NC-4.0";
+var fi = "https://creativecommons.org/licenses/by-nc/4.0/";
+var di = "Not for commercial use";
+var hi = "Victor Ion Butoi, Vivek Gopalakrishnan, John V. Guttag, Adrian V. Dalca, and Neel Dey (2026). FleXray: Universal Clinical X-ray Segmentation. arXiv:2609.26756";
+var bi = "https://arxiv.org/abs/2609.26756";
+var mi = "dicom-send";
+var gi = true;
+var yi = true;
+var pi = {
+  id: ri,
+  product: ii,
+  title: si,
+  location: oi,
+  summary: ci,
+  websiteUrl: ai,
+  githubUrl: ui,
+  license: li,
+  licenseUrl: fi,
+  licenseRestriction: di,
+  cite: hi,
+  citeUrl: bi,
+  hubEvent: mi,
+  enabled: gi,
+  localCapable: yi
 };
-var pi = "data:image/png;base64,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";
-function Si(e) {
+var Si = "tangerine";
+var Ci = "TANGERINE";
+var wi = "TANGERINE";
+var Ii = "UCL / Commun Med 2026";
+var Ni = "Chest CT foundation-model embeddings (3D MAE / ViT-Large). Resamples volume to 256\xB3 and returns an encoder vector for research transfer-learning workflows. Not a diagnostic classifier.";
+var Ai = "https://github.com/niccolo246/3D-MAE-MedImaging";
+var Ei = "https://doi.org/10.1038/s43856-025-01328-1";
+var Ti = "McConnell et al., A computationally frugal, open-source chest CT foundation model for thoracic disease detection in lung cancer screening programmes, Commun Med 6, 83 (2026)";
+var Ui = "https://doi.org/10.1038/s43856-025-01328-1";
+var _i = "CC-BY-NC-4.0";
+var Li = "https://creativecommons.org/licenses/by-nc/4.0/";
+var Ri = "Non-commercial research use only. Not for clinical decision making.";
+var ki = "dicom-send";
+var vi = true;
+var Pi = {
+  id: Si,
+  product: Ci,
+  title: wi,
+  location: Ii,
+  summary: Ni,
+  githubUrl: Ai,
+  websiteUrl: Ei,
+  cite: Ti,
+  citeUrl: Ui,
+  license: _i,
+  licenseUrl: Li,
+  licenseRestriction: Ri,
+  hubEvent: ki,
+  enabled: vi
+};
+var Fi = "data:image/png;base64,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";
+function Di(e) {
   const t = String(e.summary || e.capabilities || "").trim(), n = e.hubEvent === "nifti-send" ? "nifti-send" : "dicom-send", r = {
     id: String(e.id || "").trim(),
     product: String(e.product || "").trim(),
@@ -1923,28 +1954,29 @@ function Si(e) {
   const h = String(e.licenseRestriction || "").trim();
   return h && (r.licenseRestriction = h), e.localCapable === true && (r.localCapable = true), r;
 }
-function Ci(e) {
+function Hi(e) {
   return (e == null ? void 0 : e.enabled) !== false;
 }
-var U = Object.freeze(
+var _ = Object.freeze(
   [
-    { ...br, iconUrl: pi },
-    nr,
-    jn,
-    _r,
-    xr,
-    ei,
-    gi
-  ].filter(Ci).map(Si)
+    { ...gr, iconUrl: Fi },
+    ir,
+    Gn,
+    Rr,
+    Vr,
+    ni,
+    pi,
+    Pi
+  ].filter(Hi).map(Di)
 );
-var eo = Object.freeze(
-  U.filter((e) => e.localCapable === true)
+var So = Object.freeze(
+  _.filter((e) => e.localCapable === true)
 );
 function re(e) {
   const t = e == null ? void 0 : e["hub.event"];
   return typeof t == "string" ? t.trim().toLowerCase() : "";
 }
-function ao(e) {
+function Uo(e) {
   if (!Array.isArray(e))
     return [];
   try {
@@ -1957,19 +1989,19 @@ function ao(e) {
     }
   }
 }
-function uo(e) {
+function _o(e) {
   const t = e == null ? void 0 : e.event;
   return t && typeof t == "object" && t.context != null ? t.context : [];
 }
-function lo(e) {
+function Lo(e) {
   return String(
     (e == null ? void 0 : e["subscriber.name"]) || (e == null ? void 0 : e.subscriber) || ""
   ).trim() || null;
 }
-function fo(e) {
+function Ro(e) {
   return String((e == null ? void 0 : e["subscriber.product.name"]) || "").trim();
 }
-function ho(e) {
+function ko(e) {
   const t = String((e == null ? void 0 : e["subscriber.actor"]) || "").trim();
   if (t)
     return t;
@@ -1982,20 +2014,20 @@ function ho(e) {
     }
   return "";
 }
-function Ei(e) {
+function Vi(e) {
   const t = e == null ? void 0 : e.context;
   if (!t || typeof t != "object" || Array.isArray(t))
     return [];
   const n = t.files;
   return Array.isArray(n) ? n.filter((r) => !!(r && typeof r == "object")) : [];
 }
-function vi(e) {
+function Ki(e) {
   const t = e == null ? void 0 : e.event;
   return !!(t && ae(t));
 }
-async function No(e, t) {
+async function Wo(e, t) {
   var i, s2;
-  if (!(((i = e == null ? void 0 : e.hasPendingPayload) == null ? void 0 : i.call(e, t)) || vi(t)))
+  if (!(((i = e == null ? void 0 : e.hasPendingPayload) == null ? void 0 : i.call(e, t)) || Ki(t)))
     return t;
   let r = t;
   if (e != null && e.fetchAllPayloads)
@@ -2005,7 +2037,7 @@ async function No(e, t) {
       r = await e.fetchPayload(r);
   return r;
 }
-async function Nt(e, t) {
+async function At(e, t) {
   const n = String((t == null ? void 0 : t.subscriberName) || "").trim();
   if (!(e != null && e.request))
     return { ok: false, status: 0, data: { error: "No Hub client" } };
@@ -2269,9 +2301,9 @@ function ut2(e) {
   `, c.appendChild(i);
   const b = i.querySelector(`.${s(t, "dialog")}`), p = i.querySelector("[data-hub-conference-status]"), C = i.querySelector(
     "[data-hub-conference-open-another-user]"
-  ), E2 = i.querySelector(
+  ), E = i.querySelector(
     "[data-hub-conference-change-user-overlay]"
-  ), v = i.querySelector(
+  ), v2 = i.querySelector(
     "[data-hub-conference-change-user-done]"
   ), w2 = i.querySelector(
     "[data-hub-conference-change-user-close]"
@@ -2287,7 +2319,7 @@ function ut2(e) {
     A.replaceChildren();
     const f = document.createElement("option");
     f.value = "", f.textContent = a.selectConferenceTitle, A.appendChild(f);
-    for (const m of Ns) {
+    for (const m of xs) {
       const L = document.createElement("option");
       L.value = m, L.textContent = m, m === "Anatomy class" && (L.selected = true), A.appendChild(L);
     }
@@ -2301,7 +2333,7 @@ function ut2(e) {
     };
     r("[data-hub-conference-dialog-title]", a.dialogTitle), r("[data-hub-conference-create-section]", a.createSection), r("[data-hub-conference-title-label]", a.conferenceTitle), r("[data-hub-conference-custom-label]", a.customTitle), r("[data-hub-conference-users-label]", a.users), r("[data-hub-conference-loading-users]", a.loadingUsers), r("[data-hub-conference-join-section-title]", a.joinSection), r("[data-hub-conference-active-label]", a.activeConferences), F2 && (F2.textContent = a.createConference), k2 && (k2.textContent = a.joinConference), i.querySelectorAll("[data-hub-conference-user-label]").forEach((f) => {
       f instanceof HTMLElement && (f.textContent = a.userLabel);
-    }), r("[data-hub-conference-change-user-title]", a.changeUserNameTitle), C instanceof HTMLElement && (C.textContent = a.openAnotherUser, C.title = a.openAnotherUserTitle), v instanceof HTMLElement && (v.textContent = a.done), $2 instanceof HTMLElement && ($2.textContent = a.userNameSavedNote), N2 instanceof HTMLInputElement && (N2.placeholder = a.userNamePlaceholder), W2 instanceof HTMLInputElement && (W2.placeholder = a.customTitlePlaceholder), ee2 instanceof HTMLElement && ee2.setAttribute("aria-label", a.closeAria), w2 instanceof HTMLElement && w2.setAttribute("aria-label", a.closeAria), Ae(), oe2();
+    }), r("[data-hub-conference-change-user-title]", a.changeUserNameTitle), C instanceof HTMLElement && (C.textContent = a.openAnotherUser, C.title = a.openAnotherUserTitle), v2 instanceof HTMLElement && (v2.textContent = a.done), $2 instanceof HTMLElement && ($2.textContent = a.userNameSavedNote), N2 instanceof HTMLInputElement && (N2.placeholder = a.userNamePlaceholder), W2 instanceof HTMLInputElement && (W2.placeholder = a.customTitlePlaceholder), ee2 instanceof HTMLElement && ee2.setAttribute("aria-label", a.closeAria), w2 instanceof HTMLElement && w2.setAttribute("aria-label", a.closeAria), Ae(), oe2();
   }
   function ke() {
   }
@@ -2311,19 +2343,19 @@ function ut2(e) {
   function oe2() {
     const r = fe2();
     if (!(r instanceof HTMLElement)) return;
-    const f = String(_().userName || "").trim() || "\u2014";
+    const f = String(_2().userName || "").trim() || "\u2014";
     r.textContent = f, r.title = a.changeUserNameTitle, r.setAttribute("aria-label", a.changeUserName);
   }
   function Me2() {
     const r = document.createElement("button");
     r.type = "button", r.className = `${s(t, "secondary")} ${s(t, "user-name-btn")}`, r.dataset.hubConferenceUserNameBtn = "";
-    const f = String(_().userName || "").trim() || "\u2014";
+    const f = String(_2().userName || "").trim() || "\u2014";
     return r.textContent = f, r.title = a.changeUserNameTitle, r.setAttribute("aria-label", a.changeUserName), r;
   }
   function he2(r = "") {
     const f = document.createElement("div");
     f.className = `${s(t, "topic-row")} ${s(t, "topic-row-self")}`;
-    const h = String(_().topic || "").trim(), m = document.createElement("input");
+    const h = String(_2().topic || "").trim(), m = document.createElement("input");
     m.type = "checkbox", m.dataset.hubConferenceTopic = "1", m.value = h, m.checked = true, f.appendChild(m), f.appendChild(Me2());
     const L = ge2(r);
     if (L) {
@@ -2344,8 +2376,8 @@ function ut2(e) {
   async function me2(r, f = {}) {
     const h = String(r || "").trim();
     if (!h) return false;
-    const m = _(), L = String(m.topic || "").trim(), x2 = String(m.userName || "").trim();
-    return f.excludeSelf !== false && (h === L || h === x2) || !m.hubEndpoint ? false : (await As(
+    const m = _2(), L = String(m.topic || "").trim(), x2 = String(m.userName || "").trim();
+    return f.excludeSelf !== false && (h === L || h === x2) || !m.hubEndpoint ? false : (await Ws(
       m.hubEndpoint,
       m.accessToken
     )).some((R2) => String((R2 == null ? void 0 : R2.topic) || "").trim() === h);
@@ -2363,16 +2395,16 @@ function ut2(e) {
     m.searchParams.set("userName", h), m.searchParams.set("topic", h), m.searchParams.delete("freshUser"), window.open(m.href, "_blank", "noopener,noreferrer"), J2(), V2();
   }
   function qe2() {
-    E2 instanceof HTMLElement && (N2 instanceof HTMLInputElement && (N2.value = String(_().userName || "").trim()), X2("", {}), E2.hidden = false, N2 instanceof HTMLInputElement && (N2.focus(), N2.select()));
+    E instanceof HTMLElement && (N2 instanceof HTMLInputElement && (N2.value = String(_2().userName || "").trim()), X2("", {}), E.hidden = false, N2 instanceof HTMLInputElement && (N2.focus(), N2.select()));
   }
   function J2() {
-    E2 instanceof HTMLElement && (E2.hidden = true);
+    E instanceof HTMLElement && (E.hidden = true);
   }
   async function be2() {
     if (!(N2 instanceof HTMLInputElement)) return;
     const r = N2.value.trim();
     if (!r) return;
-    const f = _(), h = String(f.userName || "").trim();
+    const f = _2(), h = String(f.userName || "").trim();
     if (r === h) {
       J2();
       return;
@@ -2381,7 +2413,7 @@ function ut2(e) {
       X2(a.userNameAlreadyExists, { error: true });
       return;
     }
-    v instanceof HTMLButtonElement && (v.disabled = true), X2(a.userNameSwitchingNote || "Switching user\u2026");
+    v2 instanceof HTMLButtonElement && (v2.disabled = true), X2(a.userNameSwitchingNote || "Switching user\u2026");
     try {
       D2 && await D2(r);
       const m = fe2();
@@ -2390,7 +2422,7 @@ function ut2(e) {
       const L = m instanceof Error && m.message ? m.message : a.userNameAlreadyExists;
       X2(L, { error: true });
     } finally {
-      v instanceof HTMLButtonElement && (v.disabled = false);
+      v2 instanceof HTMLButtonElement && (v2.disabled = false);
     }
   }
   de5();
@@ -2410,7 +2442,7 @@ function ut2(e) {
   function pe2(r) {
     g = r, o && o(r);
   }
-  function _() {
+  function _2() {
     const r = n() || {};
     return {
       hubEndpoint: String(r.hubEndpoint ?? "").trim(),
@@ -2450,7 +2482,7 @@ function ut2(e) {
     if (!q2)
       return;
     q2.replaceChildren();
-    const f = String(_().topic || "").trim();
+    const f = String(_2().topic || "").trim();
     let h = false, m = 0;
     const L = Array.isArray(r) ? r : [];
     for (const x2 of L) {
@@ -2535,23 +2567,23 @@ function ut2(e) {
     }
   }
   async function te2() {
-    const r = _();
+    const r = _2();
     if (!r.hubEndpoint || !r.connected)
       return ye([]), Se2([], r.topic), ce(null), pe2(null), null;
     const [f, h] = await Promise.all([
-      As(r.hubEndpoint, r.accessToken),
-      ft(r.hubEndpoint, r.accessToken)
-    ]), m = lt(
+      Ws(r.hubEndpoint, r.accessToken),
+      dt(r.hubEndpoint, r.accessToken)
+    ]), m = ft(
       r.topic,
       r.subscriberName,
       h
-    ), L = Jt(r, m);
+    ), L = Qt(r, m);
     return m || (ye(f), Se2(h, r.topic)), ce(L), pe2(L), L;
   }
   async function Ie() {
     if (y)
       return;
-    const r = _(), f = je2(), h = Pe();
+    const r = _2(), f = je2(), h = Pe();
     if (!r.connected) {
       j2("error", a.connectHubFirst);
       return;
@@ -2570,7 +2602,7 @@ function ut2(e) {
     }
     y = true, F2 && (F2.disabled = true, F2.textContent = a.creating), j2("", "");
     try {
-      await Es(
+      await Vs(
         r.hubEndpoint,
         r.topic,
         f,
@@ -2589,7 +2621,7 @@ function ut2(e) {
   }
   async function Fe2() {
     if (y) return;
-    const r = _(), f = String((T2 == null ? void 0 : T2.value) || "").trim();
+    const r = _2(), f = String((T2 == null ? void 0 : T2.value) || "").trim();
     if (!r.connected) {
       j2("error", a.connectHubFirst);
       return;
@@ -2604,7 +2636,7 @@ function ut2(e) {
     }
     y = true, k2 && (k2.disabled = true, k2.textContent = a.joining), j2("", "");
     try {
-      await Ts(
+      await js(
         r.hubEndpoint,
         f,
         r.topic,
@@ -2643,7 +2675,7 @@ function ut2(e) {
   function V2() {
     J2(), i.hidden = true, j2("", ""), Be2(), d = null;
   }
-  function Oe2() {
+  function Oe() {
     V2(), i.remove();
   }
   function De2(r) {
@@ -2666,7 +2698,7 @@ function ut2(e) {
     if (!(f instanceof Element)) return;
     const h = f.closest("[data-hub-conference-user-name-btn]");
     !(h instanceof HTMLElement) || !q2.contains(h) || (r.stopPropagation(), qe2());
-  }), v == null || v.addEventListener("click", (r) => {
+  }), v2 == null || v2.addEventListener("click", (r) => {
     r.stopPropagation(), be2();
   }), w2 == null || w2.addEventListener("click", (r) => {
     r.stopPropagation(), J2();
@@ -2674,8 +2706,8 @@ function ut2(e) {
     r.stopPropagation(), Ue();
   }), N2 == null || N2.addEventListener("keydown", (r) => {
     r.key === "Enter" ? (r.preventDefault(), be2()) : r.key === "Escape" && (r.preventDefault(), J2());
-  }), E2 == null || E2.addEventListener("click", (r) => {
-    r.target === E2 && J2();
+  }), E == null || E.addEventListener("click", (r) => {
+    r.target === E && J2();
   }), i.addEventListener("click", (r) => {
     r.target === i && V2();
   }), window.addEventListener("resize", () => {
@@ -2683,7 +2715,7 @@ function ut2(e) {
   }), {
     open: _e,
     close: V2,
-    destroy: Oe2,
+    destroy: Oe,
     refresh: te2,
     setStrings: De2,
     syncSessionControl: ke,
@@ -2706,7 +2738,7 @@ function dt2(e = {}) {
     (u) => u === Le || u.toUpperCase() === "ID"
   );
 }
-function Xe(e) {
+function Xe2(e) {
   const n = e && typeof e == "object" ? (
     /** @type {{ event?: Record<string, unknown> }} */
     e.event
@@ -2764,14 +2796,14 @@ function Qe(e = {}) {
       </div>
     </div>
   `, l.appendChild(a);
-  const g = a.querySelector(`.${M2(o, "dialog")}`), y = a.querySelector("[data-hub-invite-title]"), d = a.querySelector("[data-hub-invite-lead]"), i = a.querySelector("[data-hub-invite-status]"), b = a.querySelector("[data-hub-invite-follow]"), p = a.querySelector("[data-hub-invite-join]"), C = a.querySelector("[data-hub-invite-decline]"), E2 = a.querySelector("[data-hub-invite-close]");
-  function v() {
-    y && (y.textContent = t.inviteTitle), p && (p.textContent = t.joinNoFollow), C && (C.textContent = t.doNotJoin), E2 instanceof HTMLElement && E2.setAttribute("aria-label", t.closeAria), b && u ? b.textContent = ae2(
+  const g = a.querySelector(`.${M2(o, "dialog")}`), y = a.querySelector("[data-hub-invite-title]"), d = a.querySelector("[data-hub-invite-lead]"), i = a.querySelector("[data-hub-invite-status]"), b = a.querySelector("[data-hub-invite-follow]"), p = a.querySelector("[data-hub-invite-join]"), C = a.querySelector("[data-hub-invite-decline]"), E = a.querySelector("[data-hub-invite-close]");
+  function v2() {
+    y && (y.textContent = t.inviteTitle), p && (p.textContent = t.joinNoFollow), C && (C.textContent = t.doNotJoin), E instanceof HTMLElement && E.setAttribute("aria-label", t.closeAria), b && u ? b.textContent = ae2(
       t.joinAndFollowHost,
       { host: u.hostLabel || t.hostFallback }
     ) : b && (b.textContent = t.joinAndFollow);
   }
-  v();
+  v2();
   function w2(S, U2) {
     if (!(i instanceof HTMLElement)) return;
     const H2 = String(U2 || "").trim();
@@ -2835,7 +2867,7 @@ function Qe(e = {}) {
      * @param {Partial<import('./conferenceStrings.js').CastConferenceStrings> | null | undefined} next
      */
     setStrings(S) {
-      t = Q(S), v(), u && !a.hidden && D2(u);
+      t = Q(S), v2(), u && !a.hidden && D2(u);
     },
     destroy() {
       $2(), a.remove();
@@ -2859,7 +2891,7 @@ function ft2(e) {
     }
   });
   async function a() {
-    const d = n(), i = await Rs(
+    const d = n(), i = await zs(
       d.hubEndpoint || "",
       d.topic || "",
       d.subscriberName || "",
@@ -2873,13 +2905,13 @@ function ft2(e) {
     if (!p)
       throw new Error("Missing conference host topic.");
     if (d === "decline") {
-      const v = String(b.topic || "").trim();
-      if (v)
+      const v2 = String(b.topic || "").trim();
+      if (v2)
         try {
-          await Us(
+          await qs(
             b.hubEndpoint || "",
             p,
-            v,
+            v2,
             b.accessToken || ""
           );
         } catch {
@@ -2890,31 +2922,31 @@ function ft2(e) {
     const C = String(b.topic || "").trim();
     if (!C)
       throw new Error("Hub topic is required to join a conference.");
-    await Ts(
+    await js(
       b.hubEndpoint || "",
       p,
       C,
       b.userName || b.subscriberName || "",
       b.accessToken || ""
     );
-    const E2 = d === "join-follow";
-    t == null || t(E2, E2 ? i : void 0), await a();
+    const E = d === "join-follow";
+    t == null || t(E, E ? i : void 0), await a();
   }
   function y(d) {
-    const i = Xe(d);
+    const i = Xe2(d);
     if (!i) return false;
     const b = n(), p = String(b.topic || "").trim();
     if (i.hubEvent === "conference-lead") {
-      const E2 = String(i.sceneLeaderTopic || "").trim(), v = !!p && !!E2 && (p === E2 || p.toLowerCase() === E2.toLowerCase());
-      return t == null || t(!v, i), a().then(() => {
+      const E = String(i.sceneLeaderTopic || "").trim(), v2 = !!p && !!E && (p === E || p.toLowerCase() === E.toLowerCase());
+      return t == null || t(!v2, i), a().then(() => {
         u == null || u(i);
       }), true;
     }
     if (i.hubEvent === "conference-end") {
-      const E2 = (
+      const E = (
         /** @type {{ context?: Record<string, unknown> }} */
         d.event || {}
-      ), v = E2.context && typeof E2.context == "object" ? E2.context : {}, w2 = String(v.leaveTopic || "").trim();
+      ), v2 = E.context && typeof E.context == "object" ? E.context : {}, w2 = String(v2.leaveTopic || "").trim();
       return !w2 || w2 === p ? (c.close(), t == null || t(false), l == null || l(null)) : a(), true;
     }
     if (p && i.hostTopic && (p === i.hostTopic || p.toLowerCase() === i.hostTopic.toLowerCase()))
@@ -2938,7 +2970,7 @@ function ft2(e) {
     dialog: c
   };
 }
-function P2(e, n) {
+function P(e, n) {
   return `${e}-${n}`;
 }
 function $e(e) {
@@ -2967,7 +2999,7 @@ function Ne2(e, n, o = "short", l = true, t = "") {
   }
   return "Following";
 }
-function tt2(e, n, o = true) {
+function tt(e, n, o = true) {
   if (!e) return "";
   if (e.isSelf) {
     const l = $e(n);
@@ -2990,27 +3022,27 @@ function He2(e, n, o, l, t) {
   const u = (n.places || []).filter((c) => c && (t || !c.isSelf));
   for (const c of u) {
     const a = document.createElement("div");
-    a.className = P2(o, "chip"), a.setAttribute("role", "listitem"), c.isSelf && a.classList.add(P2(o, "chip-self")), c.isLeading && a.classList.add(P2(o, "chip-leading")), c.isFollowing && (a.classList.add(P2(o, "chip-following")), l || a.classList.add(P2(o, "chip-skipping")));
-    const g = tt2(
+    a.className = P(o, "chip"), a.setAttribute("role", "listitem"), c.isSelf && a.classList.add(P(o, "chip-self")), c.isLeading && a.classList.add(P(o, "chip-leading")), c.isFollowing && (a.classList.add(P(o, "chip-following")), l || a.classList.add(P(o, "chip-skipping")));
+    const g = tt(
       c,
       n,
       l
     ), y = document.createElement("span");
-    y.className = P2(o, "chip-name"), y.textContent = c.label;
+    y.className = P(o, "chip-name"), y.textContent = c.label;
     const d = [c.label, g, c.placeId].map((i) => String(i || "").trim()).filter(Boolean).join(" \u2014 ");
     if (y.title = d, a.title = d, a.append(y), g) {
       const i = document.createElement("span");
-      i.className = P2(o, "chip-status"), i.textContent = g, a.append(i);
+      i.className = P(o, "chip-status"), i.textContent = g, a.append(i);
     }
     e.append(a);
   }
 }
 function ht2(e) {
-  var v;
-  const n = (e == null ? void 0 : e.view) ?? null, o = e == null ? void 0 : e.statusControl, l = (e == null ? void 0 : e.chipsHost) instanceof HTMLElement ? e.chipsHost : null, t = String((e == null ? void 0 : e.classPrefix) || "hub-conference").trim() || "hub-conference", u = String((e == null ? void 0 : e.statusClassPrefix) || P2(t, "user")).trim() || P2(t, "user"), c = (e == null ? void 0 : e.selfStatusMode) === "full" ? "full" : "short", a = (e == null ? void 0 : e.followHost) !== false, g = P2(t, "chip-status");
+  var v2;
+  const n = (e == null ? void 0 : e.view) ?? null, o = e == null ? void 0 : e.statusControl, l = (e == null ? void 0 : e.chipsHost) instanceof HTMLElement ? e.chipsHost : null, t = String((e == null ? void 0 : e.classPrefix) || "hub-conference").trim() || "hub-conference", u = String((e == null ? void 0 : e.statusClassPrefix) || P(t, "user")).trim() || P(t, "user"), c = (e == null ? void 0 : e.selfStatusMode) === "full" ? "full" : "short", a = (e == null ? void 0 : e.followHost) !== false, g = P(t, "chip-status");
   if (!(o instanceof HTMLElement))
     return;
-  if (!!!((v = n == null ? void 0 : n.places) != null && v.length)) {
+  if (!!!((v2 = n == null ? void 0 : n.places) != null && v2.length)) {
     nt2(o, u), l && (l.replaceChildren(), l.hidden = true), z();
     return;
   }
@@ -3088,7 +3120,7 @@ function pt(e = {}) {
   });
   return ne(e.startBtn, n.start), ne(e.endBtn, n.leave), ne(e.stopFollowBtn, n.stopFollowing), ne(e.resumeFollowBtn, n.resumeFollowing), ne(e.takeOverBtn, n.takeOver), n;
 }
-function yt(e, n = {}) {
+function yt2(e, n = {}) {
   var g;
   const o = String(e || "").trim();
   if (!o || typeof document > "u")
@@ -3734,7 +3766,7 @@ var pt2 = {
   stopFollowing: "Parar de seguir",
   resumeFollowing: "Retomar o seguimento"
 };
-var ko = {
+var ko2 = {
   dialogTitle: "\uD654\uC0C1\uD68C\uC758",
   close: "\uB2EB\uAE30",
   closeAria: "\uB2EB\uAE30",
@@ -4265,7 +4297,7 @@ var lt2 = {
   stopFollowing: "Nustoti sekti",
   resumeFollowing: "T\u0119sti sekim\u0105"
 };
-var ro = {
+var ro2 = {
   dialogTitle: "Conferin\u021B\u0103",
   close: "\xCEnchide",
   closeAria: "\xCEnchide",
@@ -4324,7 +4356,7 @@ var ro = {
   stopFollowing: "Opre\u0219te urm\u0103rirea",
   resumeFollowing: "Reia urm\u0103rirea"
 };
-var no = {
+var no2 = {
   dialogTitle: "Konferanse",
   close: "Lukk",
   closeAria: "Lukk",
@@ -4451,7 +4483,7 @@ var CONFERENCE_BY_LOCALE = {
   de: de2,
   it: it2,
   pt: pt2,
-  ko,
+  ko: ko2,
   pl,
   uk,
   cs,
@@ -4460,8 +4492,8 @@ var CONFERENCE_BY_LOCALE = {
   lv,
   hu,
   lt: lt2,
-  ro,
-  no
+  ro: ro2,
+  no: no2
 };
 function conferenceStringsFor(locale) {
   const code = locale || resolveStoredLocale();
@@ -4560,7 +4592,7 @@ var pt3 = {
   sessionInfo: "Info da sess\xE3o",
   language: "Idioma"
 };
-var ko2 = {
+var ko3 = {
   reportingLabel: "\uB9AC\uD3EC\uD305:",
   worklist: "Worklist",
   worklistTitle: "Worklist \uC5F4\uAE30",
@@ -4677,7 +4709,7 @@ var lt3 = {
   sessionInfo: "Sesijos info",
   language: "Kalba"
 };
-var ro2 = {
+var ro3 = {
   reportingLabel: "Raportare:",
   worklist: "Worklist",
   worklistTitle: "Deschide Worklist",
@@ -4725,7 +4757,7 @@ var HEADER_BY_LOCALE = {
   de: de3,
   it: it3,
   pt: pt3,
-  ko: ko2,
+  ko: ko3,
   pl: pl2,
   uk: uk2,
   cs: cs2,
@@ -4734,7 +4766,7 @@ var HEADER_BY_LOCALE = {
   lv: lv2,
   hu: hu2,
   lt: lt3,
-  ro: ro2,
+  ro: ro3,
   no: noNb
 };
 function headerChromeFor(locale) {
@@ -5010,7 +5042,7 @@ var pt4 = {
   notConnectedToHub: "Sem liga\xE7\xE3o ao hub Hub",
   worklistNoOpenStudy: "A worklist respondeu sem nenhum estudo aberto"
 };
-var ko3 = {
+var ko4 = {
   viewers: "\uBDF0\uC5B4:",
   worklist: "Worklist",
   snapshots: "\uC2A4\uB0C5\uC0F7",
@@ -5325,7 +5357,7 @@ var lt4 = {
   notConnectedToHub: "N\u0117ra ry\u0161io su Slicer hub",
   worklistNoOpenStudy: "Darb\u0173 s\u0105ra\u0161as atsak\u0117 be atviro tyrimo"
 };
-var ro3 = {
+var ro4 = {
   viewers: "Vizualizatoare:",
   worklist: "Worklist",
   snapshots: "Capturi",
@@ -5439,7 +5471,7 @@ var REPORTING_BY_LOCALE = {
   de: de4,
   it: it4,
   pt: pt4,
-  ko: ko3,
+  ko: ko4,
   pl: pl3,
   uk: uk3,
   cs: cs3,
@@ -5448,7 +5480,7 @@ var REPORTING_BY_LOCALE = {
   lv: lv3,
   hu: hu3,
   lt: lt4,
-  ro: ro3,
+  ro: ro4,
   no: noRp
 };
 function reportingChromeFor(locale) {
@@ -5688,8 +5720,8 @@ function loadPersistentCache() {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return {};
     const out = {};
-    for (const [k2, v] of Object.entries(parsed)) {
-      if (typeof v === "string" && v.trim()) out[k2] = v.trim();
+    for (const [k2, v2] of Object.entries(parsed)) {
+      if (typeof v2 === "string" && v2.trim()) out[k2] = v2.trim();
     }
     return out;
   } catch {
@@ -5748,7 +5780,7 @@ async function translateViaHub(texts, target, hubOrigin, accessToken) {
   if (!res.ok) return texts.map(() => null);
   const data = await res.json();
   const list = Array.isArray(data.translations) ? data.translations : [];
-  return texts.map((_, i) => {
+  return texts.map((_2, i) => {
     const t = list[i];
     return typeof t === "string" && t.trim() ? t.trim() : null;
   });
@@ -5823,15 +5855,15 @@ var LOG_PREFIX = "[@slicer-hub/ihe-aira]";
 var PRODUCT_NAME = "AIRA";
 var REPORTING_ACTOR = "AIRA_CLIENT";
 var SUBSCRIBE_EVENTS = [
-  Gi,
-  Xi,
+  as,
+  us,
   k("STATUS"),
-  is,
-  Ve,
-  $i,
-  Ji,
-  rs,
-  zi
+  ws,
+  je,
+  hs,
+  ms,
+  Cs,
+  ls
 ];
 var THEME_STORAGE_KEY = "pw46.aira.theme";
 var THEME_SLICERLIVE = "slicerlive";
@@ -5873,7 +5905,7 @@ function isHostedOnCastHub(location = window.location) {
   return path.startsWith("/worklist-client") || path.startsWith("/reporting-client") || path.startsWith("/ihe-aira-client");
 }
 function shouldUseSameOriginHub(location = window.location) {
-  return isHostedOnCastHub(location) || Qt(location);
+  return isHostedOnCastHub(location) || en(location);
 }
 var SPA_SOURCE_KEY = "pw46.hub.spaSource";
 var SPA_SOURCES = ["auto", "dev", "hub"];
@@ -7659,11 +7691,11 @@ function resolveSegdbId(labelOrId) {
   return byName || null;
 }
 function coded(scheme, value, meaning) {
-  const v = String(value || "").trim();
-  if (!v) return null;
+  const v2 = String(value || "").trim();
+  if (!v2) return null;
   return {
     scheme: String(scheme || "SCT"),
-    value: v,
+    value: v2,
     meaning: String(meaning || "").trim()
   };
 }
@@ -7825,8 +7857,8 @@ function visibilityFromSceneDoc(doc) {
   const volNode = doc?.nodes?.[volId];
   const vo = Number(volNode?.opacity);
   if (Number.isFinite(vo)) volumeOpacity = Math.max(0, Math.min(1, vo));
-  const vs2 = Number(volNode?.shift);
-  if (Number.isFinite(vs2)) volumeShift = vs2;
+  const vs = Number(volNode?.shift);
+  if (Number.isFinite(vs)) volumeShift = vs;
   const vr2 = Number(volNode?.shiftRange);
   if (Number.isFinite(vr2) && vr2 > 0) {
     volumeShiftRange = Math.max(vr2, Math.abs(volumeShift), 200);
@@ -7979,10 +8011,10 @@ function codeMeaning(seq) {
   if (!c) return "";
   return String(c.CodeMeaning || c.codeMeaning || c.CodeValue || "");
 }
-function isSrDataset(ds2) {
-  const mod = String(ds2.Modality || "").toUpperCase();
+function isSrDataset(ds) {
+  const mod = String(ds.Modality || "").toUpperCase();
   if (mod === "SR") return true;
-  const sop = String(ds2.SOPClassUID || "");
+  const sop = String(ds.SOPClassUID || "");
   return sop.includes("1.2.840.10008.5.1.4.1.1.88");
 }
 function walkContent(items, into, groupState) {
@@ -8054,17 +8086,17 @@ async function parseTid1500FromBuffer(bytes) {
   try {
     const dcmjs = await loadDcmjs();
     const buf = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength ? bytes.buffer : bytes.slice().buffer;
-    const ds2 = dcmjs.data.DicomMetaDictionary.naturalizeDataset(
+    const ds = dcmjs.data.DicomMetaDictionary.naturalizeDataset(
       dcmjs.data.DicomMessage.readFile(buf).dict
     );
-    if (!isSrDataset(ds2)) {
+    if (!isSrDataset(ds)) {
       return {
         ok: false,
-        error: `Not an SR (Modality=${String(ds2.Modality || "?")})`
+        error: `Not an SR (Modality=${String(ds.Modality || "?")})`
       };
     }
     const measurements = [];
-    walkContent(asSeq(ds2.ContentSequence), measurements, {
+    walkContent(asSeq(ds.ContentSequence), measurements, {
       trackingIdentifier: "",
       segmentNumber: null,
       segmentationSOPInstanceUID: "",
@@ -8073,7 +8105,7 @@ async function parseTid1500FromBuffer(bytes) {
     return {
       ok: true,
       measurements,
-      sopInstanceUID: String(ds2.SOPInstanceUID || "")
+      sopInstanceUID: String(ds.SOPInstanceUID || "")
     };
   } catch (err) {
     return {
@@ -8088,8 +8120,8 @@ var onStatusChange = null;
 var onStudyChange = null;
 function createInitialState() {
   const hubs = getHubDefinitions();
-  const pageInCloud = Qt();
-  const hubKey = ks(
+  const pageInCloud = en();
+  const hubKey = Ys(
     hubs,
     ["local", "cloud", "cloudOidc"],
     pageInCloud
@@ -8106,7 +8138,7 @@ function createInitialState() {
     client: null,
     hubKey: resolvedKey,
     topic: urlTopic,
-    subscriberName: Fe(PRODUCT_NAME),
+    subscriberName: De(PRODUCT_NAME),
     userName: urlUserName || getStoredUserName(),
     hubStartedAt: "",
     lastAuthCode: "",
@@ -8189,7 +8221,7 @@ async function syncConferenceView(state) {
     return;
   }
   try {
-    const view = await Rs(
+    const view = await zs(
       hubEndpoint(state),
       state.topic,
       state.subscriberName,
@@ -8285,7 +8317,7 @@ var IMAGE_DISPLAY_ACTOR = "ID";
 async function requestStatus(state, targetActor = "*") {
   const subscriber = state.subscriberName || state.client?.getSessionConfig?.()?.subscriberName?.trim() || "";
   if (!state.client || !subscriber) return [];
-  const result = await Nt(state.client, {
+  const result = await At(state.client, {
     subscriberName: subscriber,
     subscriberProductName: PRODUCT_NAME,
     subscriberActor: REPORTING_ACTOR,
@@ -8324,13 +8356,13 @@ function isReportingStatusRow(row) {
 }
 function isIdStatusRow(row) {
   if (statusRowActor(row) === IMAGE_DISPLAY_ACTOR) return true;
-  return vs(statusRowProduct(row), "ira");
+  return Ks(statusRowProduct(row), "ira");
 }
 function isIraStatusRow(row) {
-  return vs(statusRowProduct(row), "ira");
+  return Ks(statusRowProduct(row), "ira");
 }
 function isIraPeer(productName, actor, subscriber = "") {
-  if (vs(productName, "ira")) return true;
+  if (Ks(productName, "ira")) return true;
   const sub = String(subscriber || "").trim().toUpperCase();
   if (sub.startsWith("IRA-") || sub.startsWith("SLICERLIVE-IRA")) return true;
   const actorKey = String(actor || "").trim().toUpperCase();
@@ -8355,10 +8387,10 @@ function syncPresenceFlags(state) {
   state.worklistOnline = worklistOnline;
 }
 function markConnectedAppFromMessage(state, message) {
-  const subscriber = lo(message);
+  const subscriber = Lo(message);
   if (!subscriber) return;
-  const productName = fo(message);
-  const actor = ho(message);
+  const productName = Ro(message);
+  const actor = ko(message);
   if (!isIraPeer(productName, actor, subscriber) && !isWorklistPeer(productName, actor)) {
     return;
   }
@@ -8410,7 +8442,7 @@ function handleSubscriptionRemoved(state, message) {
   if (!event || re(event) !== "subscription-removed") {
     return false;
   }
-  const subscriber = lo(message);
+  const subscriber = Lo(message);
   if (!subscriber || !state.connectedApps.has(subscriber)) return false;
   state.connectedApps.delete(subscriber);
   syncPresenceFlags(state);
@@ -8441,7 +8473,7 @@ function parseStatusResponses(responses) {
       const payload2 = data;
       const ctx2 = payload2.context;
       if (payload2["context.type"] === "ImagingStudy" && Array.isArray(ctx2) && ctx2.length > 0 && !worklistImagingContext) {
-        worklistImagingContext = ao(ctx2);
+        worklistImagingContext = Uo(ctx2);
       }
       continue;
     }
@@ -8456,7 +8488,7 @@ function parseStatusResponses(responses) {
     }
     const payload = data;
     const ctx = payload.context;
-    const imaging = payload["context.type"] === "ImagingStudy" && Array.isArray(ctx) && ctx.length > 0 ? ao(ctx) : null;
+    const imaging = payload["context.type"] === "ImagingStudy" && Array.isArray(ctx) && ctx.length > 0 ? Uo(ctx) : null;
     const parsedCat = segCatalogFromContext(ctx);
     if (parsedCat && !catalog) {
       catalog = parsedCat;
@@ -8569,9 +8601,9 @@ async function publishSceneUpdate(state, opts = {}) {
   }
   if (opts.segmentOpacity) {
     const next = { ...state.segmentOpacity };
-    for (const [k2, v] of Object.entries(opts.segmentOpacity)) {
+    for (const [k2, v2] of Object.entries(opts.segmentOpacity)) {
       const n = Number(k2);
-      const o = Number(v);
+      const o = Number(v2);
       if (!Number.isFinite(n) || !Number.isFinite(o)) continue;
       next[n] = Math.max(0, Math.min(1, o));
     }
@@ -8656,7 +8688,7 @@ function setSegmentOpacity(state, segmentNumber, opacity) {
   });
 }
 async function toggleAllSegmentVisibility(state) {
-  const anyOff = Object.values(state.segmentVisible).some((v) => v === false);
+  const anyOff = Object.values(state.segmentVisible).some((v2) => v2 === false);
   const on2 = anyOff;
   const segmentVisible = {};
   for (const inst of state.segCatalog.segmentations) {
@@ -8684,10 +8716,10 @@ function setSegOpacity(state, opacity) {
   if (opacityPublishRaf) return;
   opacityPublishRaf = requestAnimationFrame(() => {
     opacityPublishRaf = 0;
-    const v = opacityPublishPending;
+    const v2 = opacityPublishPending;
     opacityPublishPending = null;
-    if (v == null) return;
-    void publishSceneUpdate(state, { opacity: v, opacityOnly: true });
+    if (v2 == null) return;
+    void publishSceneUpdate(state, { opacity: v2, opacityOnly: true });
   });
 }
 var volumeOpacityPublishRaf = 0;
@@ -8736,10 +8768,10 @@ function setVolumeOpacity(state, opacity) {
   if (volumeOpacityPublishRaf) return;
   volumeOpacityPublishRaf = requestAnimationFrame(() => {
     volumeOpacityPublishRaf = 0;
-    const v = volumeOpacityPublishPending;
+    const v2 = volumeOpacityPublishPending;
     volumeOpacityPublishPending = null;
-    if (v == null) return;
-    void publishVolumeOpacity(state, v);
+    if (v2 == null) return;
+    void publishVolumeOpacity(state, v2);
   });
 }
 var lastVolumeOpacityWhenVisible = 1;
@@ -8797,10 +8829,10 @@ function setVolumeShift(state, shift) {
   if (volumeShiftPublishRaf) return;
   volumeShiftPublishRaf = requestAnimationFrame(() => {
     volumeShiftPublishRaf = 0;
-    const v = volumeShiftPublishPending;
+    const v2 = volumeShiftPublishPending;
     volumeShiftPublishPending = null;
-    if (v == null) return;
-    void publishVolumeShift(state, v);
+    if (v2 == null) return;
+    void publishVolumeShift(state, v2);
   });
 }
 async function publishVolumePreset(state, preset) {
@@ -8898,7 +8930,7 @@ function setVolumeRoiVisible(state, on2) {
 }
 function adoptImagingStudyContext(state, context) {
   if (!context?.length) return false;
-  state.lastImagingStudyOpenContext = ao(context);
+  state.lastImagingStudyOpenContext = Uo(context);
   state.openStudy = studyInfoFromContext(context);
   return true;
 }
@@ -9172,12 +9204,12 @@ async function handlePngSend(state, message) {
     }
   }
   try {
-    const resolved = await No(
+    const resolved = await Wo(
       state.client,
       message
     );
     const resolvedEvent = resolved?.event ?? message.event;
-    const files = Ei(resolvedEvent);
+    const files = Vi(resolvedEvent);
     let added = 0;
     for (const entry of files) {
       const bytes = fileBytes(entry);
@@ -9331,12 +9363,12 @@ async function handleDicomSendMessage(state, message) {
   if (re(event) !== "dicom-send") return false;
   if (!state.client) return true;
   try {
-    const resolved = await No(
+    const resolved = await Wo(
       state.client,
       message
     );
     const resolvedEvent = resolved?.event ?? message.event;
-    const files = Ei(resolvedEvent);
+    const files = Vi(resolvedEvent);
     let added = 0;
     for (const entry of files) {
       const bytes = fileBytes(entry);
@@ -9392,10 +9424,10 @@ function studyInfoFromContext(context) {
   const files = F(normalized);
   return {
     sampleId: X(normalized) || "",
-    openMode: un(normalized) || "",
-    studyUid: T(normalized) || "",
-    seriesUid: E(normalized) || "",
-    dicomwebRoot: Ge(normalized) || "",
+    openMode: ln(normalized) || "",
+    studyUid: U(normalized) || "",
+    seriesUid: T(normalized) || "",
+    dicomwebRoot: Xe(normalized) || "",
     fileCount: files.length,
     fileNames: files.map((f) => f.fileName || f.label || "").filter(Boolean).slice(0, 8)
   };
@@ -9420,7 +9452,7 @@ function extractActorKeywords(actor) {
 }
 function handleIncomingStatusRequest(state, message) {
   const event = message?.event;
-  if (!event || !os(re(event))) return false;
+  if (!event || !Ns(re(event))) return false;
   const context = event.context && typeof event.context === "object" ? event.context : {};
   const correlationId = context.id;
   if (typeof correlationId !== "string" || !correlationId) return false;
@@ -9433,7 +9465,7 @@ function handleIncomingStatusRequest(state, message) {
   notifyStatus(state);
   const responseData = state.lastImagingStudyOpenContext.length ? {
     "context.type": "ImagingStudy",
-    context: ao(state.lastImagingStudyOpenContext)
+    context: Uo(state.lastImagingStudyOpenContext)
   } : {
     source: "status",
     product: PRODUCT_NAME,
@@ -9484,7 +9516,7 @@ function handleImagingStudyMessage(state, message) {
   if (state.conference && !state.conferenceFollowHost && state.conference.selfRole !== "leading") {
     return true;
   }
-  const context = ao(uo(message));
+  const context = Uo(_o(message));
   state.lastImagingStudyOpenContext = context;
   state.openStudy = studyInfoFromContext(context);
   console.info(
@@ -9505,9 +9537,9 @@ function countCatalogSegments(catalog) {
 }
 function handleStructureReportUpdate(state, message) {
   const event = message?.event;
-  if (re(event) !== rs) return false;
+  if (re(event) !== Cs) return false;
   const prevCount = countCatalogSegments(state.segCatalog);
-  const context = ao(uo(message));
+  const context = Uo(_o(message));
   const catalog = segCatalogFromContext(context) ?? EMPTY_SEG_CATALOG;
   state.segCatalog = catalog;
   applyCatalogMeasurements(state);
@@ -9515,7 +9547,7 @@ function handleStructureReportUpdate(state, message) {
   const n = countCatalogSegments(catalog);
   state.segLoadDetail = withResponderName(
     n > 0 ? `Updated ${n} segment${n === 1 ? "" : "s"} from Image Display` : "Image Display has no segmentation loaded",
-    lo(message)
+    Lo(message)
   );
   console.info(`${LOG_PREFIX} StructureReport-update segments=`, n);
   notifyStudy(state);
@@ -9642,8 +9674,8 @@ async function publishImagingStudyClose(state) {
     console.warn(`${LOG_PREFIX} close study: no open context`);
     return false;
   }
-  const context = ao(state.lastImagingStudyOpenContext);
-  const payload = buildPublishPayload(state, Xi, context);
+  const context = Uo(state.lastImagingStudyOpenContext);
+  const payload = buildPublishPayload(state, us, context);
   try {
     const res = await state.client.publish(payload);
     if (res && res.ok) {
@@ -9719,16 +9751,16 @@ async function requestStatusFromHostWorklist(state, hostTopic) {
       );
       return;
     }
-    const context = ao(chosen.context);
+    const context = Uo(chosen.context);
     if (!context.length) {
       console.info(`${LOG_PREFIX} host STATUS: ImagingStudy context empty`);
       return;
     }
-    if (xs(context, state.lastImagingStudyOpenContext)) {
+    if (ro(context, state.lastImagingStudyOpenContext)) {
       console.info(
         `${LOG_PREFIX} host STATUS: same study already open \u2014 skip refresh`
       );
-      yt(Bs);
+      yt2(no);
       return;
     }
     state.lastImagingStudyOpenContext = context;
@@ -9786,7 +9818,7 @@ async function rebindSessionUserName(state, userName) {
   }
 }
 async function autoConnect(state) {
-  await Ps();
+  await $s();
   const params = new URLSearchParams(window.location.search);
   const urlToken = params.get("id-token")?.trim() || "";
   if (params.get("topic")?.trim()) {
@@ -10218,7 +10250,7 @@ function paintVrPresetThumbnail(canvas, preset) {
   if (!ctx) return;
   const colorTF = preset.colorTF || VR_PRESET_DEFAULT.colorTF;
   const opacityTF = preset.opacityTF || VR_PRESET_DEFAULT.opacityTF;
-  const lo2 = colorTF[0][0];
+  const lo = colorTF[0][0];
   const hi2 = colorTF[colorTF.length - 1][0];
   const img = ctx.createImageData(size, size);
   const cx = (size - 1) / 2;
@@ -10238,7 +10270,7 @@ function paintVrPresetThumbnail(canvas, preset) {
         continue;
       }
       const depth = 1 - r / rMax;
-      const hu4 = lo2 + (hi2 - lo2) * (0.15 + 0.75 * depth);
+      const hu4 = lo + (hi2 - lo) * (0.15 + 0.75 * depth);
       const [cr2, cg, cb] = sampleTf(colorTF, hu4, 3);
       const [a] = sampleTf(opacityTF, hu4, 1);
       const shade = 0.55 + 0.45 * Math.max(0, (dx * 0.35 - dy * 0.55) / rMax + 0.35);
@@ -10921,7 +10953,7 @@ function measurementsTableHtml(measurements, selectedId) {
   `;
 }
 function segsAllVisible(state) {
-  return !Object.values(state.segmentVisible).some((v) => v === false);
+  return !Object.values(state.segmentVisible).some((v2) => v2 === false);
 }
 function renderReportDisplay(container, state) {
   const allOn = segsAllVisible(state);
@@ -11018,7 +11050,7 @@ function mountOpacityChip(container, selector, get, set, color) {
   attachOpacityChip(box, get, set, color);
 }
 function attachOpacityChip(box, get, set, color) {
-  const triNext = (v) => v > 0.66 ? 0.5 : v > 0.04 ? 0 : 1;
+  const triNext = (v2) => v2 > 0.66 ? 0.5 : v2 > 0.04 ? 0 : 1;
   const paint = () => paintOpacityChip(box, get(), color);
   paint();
   let startX = 0;
@@ -11155,7 +11187,7 @@ var TITLE_IRA_OFFLINE = "Open SlicerLive (no IRA responded on this topic)";
 var TITLE_WORKLIST = "Open Worklist";
 var TITLE_WORKLIST_ONLINE = "Worklist is connected on this topic";
 var TITLE_WORKLIST_OFFLINE = "Open Worklist (no worklist responded on this topic)";
-var WORKLIST_WINDOW_NAME = gs;
+var WORKLIST_WINDOW_NAME = Ps;
 var worklistWindow = null;
 var iraWindow = null;
 function sessionToken(state) {
@@ -11662,7 +11694,7 @@ function boot() {
       },
       onLeadChange: (info) => {
         const label = String(info?.leaderLabel || info?.leaderUserName || "").trim() || "Someone";
-        yt(`${label} took over`);
+        yt2(`${label} took over`);
       }
     });
     setConferenceHubHandler(
@@ -11733,7 +11765,7 @@ function boot() {
       const s2 = conferenceStringsFor(resolveStoredLocale());
       endBtn.textContent = hostAction ? s2.ending : s2.leaving;
     }
-    void Us(
+    void qs(
       hubEndpoint(state),
       view.hostTopic,
       hostAction ? void 0 : state.topic,

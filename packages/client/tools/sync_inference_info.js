@@ -28,6 +28,7 @@ const FILES = [
   { name: 'dental_segmentator.info.json', srcRel: path.join('dental_segmentator', 'dental_segmentator.info.json') },
   { name: 'torchxrayvision.info.json', srcRel: path.join('torchxrayvision', 'torchxrayvision.info.json') },
   { name: 'flexray.info.json', srcRel: path.join('flexray', 'flexray.info.json') },
+  { name: 'tangerine.info.json', srcRel: path.join('tangerine', 'tangerine.info.json') },
 ];
 
 function hasExistingOutputs() {

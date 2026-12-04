@@ -730,14 +730,15 @@ function hubEventForJob(catalogEvent, files) {
  * @returns {string}
  */
 function availabilityLabel(server, probe, probing) {
-  if (isLocalCapableInferenceServer(server)) return 'Available';
   if (probing) return 'Checking…';
+  const p =
+    probe && typeof probe === 'object'
+      ? /** @type {{ online?: boolean, error?: string, job?: string }} */ (probe)
+      : null;
+  if (p?.online) return `Online${p.job ? ` · job ${p.job}` : ''}`;
+  if (isLocalCapableInferenceServer(server)) return 'Available (local)';
   if (!probe) return 'Unknown';
-  const p = /** @type {{ online?: boolean, error?: string, job?: string }} */ (
-    probe
-  );
-  if (p.error) return 'Error';
-  if (p.online) return `Online${p.job ? ` · job ${p.job}` : ''}`;
+  if (p?.error) return 'Error';
   return 'Offline';
 }
 
@@ -745,12 +746,21 @@ function availabilityLabel(server, probe, probing) {
 const MODALITY_BLOCK_LABELS = {
   flexray: 'Needs CR/DX',
   txrv: 'Needs CR/DX',
+  tangerine: 'Needs CT',
   dental: 'Needs CT/CBCT',
   vox2seglam: 'Needs MR',
   totalseg: 'Needs CT/MR',
   eucaim: 'Needs CT/MR/PT',
   mhub: 'Needs CT/MR/PT/CR/SM',
 };
+
+/** @type {Array<{ value: string, label: string }>} */
+const TANGERINE_EMBEDDING_CHOICES = [
+  { value: 'pre_logits', label: 'Pre-logits' },
+  { value: 'class', label: 'Class' },
+  { value: 'pooled', label: 'Pooled' },
+  { value: 'concat', label: 'Concat' },
+];
 
 /**
  * @param {unknown} raw
@@ -773,7 +783,9 @@ function normalizeFlexrayChoices(raw) {
 
 const DEFAULT_FLEXRAY_CHOICES = [
   { value: 'low', label: 'Low' },
+  { value: 'normal', label: 'Normal' },
   { value: 'high', label: 'High' },
+  { value: 'xhigh', label: 'X-High' },
 ];
 
 /**
@@ -1000,7 +1012,7 @@ export function createEvidenceCreatorsDialog(options) {
     tsTaskRow
   );
 
-  // Run row (FleXray model select + Run).
+  // Run row (FleXray / TANGERINE option select + Run).
   const runRow = h('div', c('run-row'));
   const flexraySelect = /** @type {HTMLSelectElement} */ (
     h('select', c('flexray-select'), {
@@ -1009,6 +1021,20 @@ export function createEvidenceCreatorsDialog(options) {
     })
   );
   flexraySelect.hidden = true;
+  const tangerineSelect = /** @type {HTMLSelectElement} */ (
+    h('select', c('flexray-select'), {
+      ec: 'tangerine',
+      attrs: { 'aria-label': 'TANGERINE embedding type' },
+    })
+  );
+  tangerineSelect.hidden = true;
+  for (const choice of TANGERINE_EMBEDDING_CHOICES) {
+    const opt = doc.createElement('option');
+    opt.value = choice.value;
+    opt.textContent = choice.label;
+    tangerineSelect.append(opt);
+  }
+  tangerineSelect.value = 'pre_logits';
   const runBtn = /** @type {HTMLButtonElement} */ (
     h('button', `${c('text-btn')} ${c('run-btn')}`, {
       ec: 'run',
@@ -1017,7 +1043,7 @@ export function createEvidenceCreatorsDialog(options) {
     })
   );
   runBtn.disabled = true;
-  runRow.append(flexraySelect, runBtn);
+  runRow.append(flexraySelect, tangerineSelect, runBtn);
 
   const logEl = h('pre', c('log'), {
     ec: 'log',
@@ -1687,6 +1713,11 @@ export function createEvidenceCreatorsDialog(options) {
     }
   }
 
+  function populateTangerineSelect() {
+    const show = state.selectedId === 'tangerine';
+    tangerineSelect.hidden = !show;
+  }
+
   async function ensureFlexrayChoices() {
     populateFlexraySelect();
     if (state.selectedId !== 'flexray' || flexray.loaded || flexray.loading) {
@@ -1715,8 +1746,10 @@ export function createEvidenceCreatorsDialog(options) {
   function syncInstancePanel() {
     const row = selectedEvidenceCreatorRow(state);
     const localCapable = row && isLocalCapableInferenceServer(row.server);
+    const hubOnline = Boolean(row?.probe?.online);
     const instances = row?.instances || [];
-    if (!row || localCapable || !instances.length) {
+    // Local-only (no Hub worker): hide pin. Hub online: show instances like other products.
+    if (!row || !instances.length || (localCapable && !hubOnline)) {
       instancePanel.hidden = true;
       instanceSelect.replaceChildren();
       return;
@@ -1750,6 +1783,7 @@ export function createEvidenceCreatorsDialog(options) {
       if (show) picker.refresh(false);
     }
     void ensureFlexrayChoices();
+    populateTangerineSelect();
   }
 
   /**
@@ -1822,9 +1856,14 @@ export function createEvidenceCreatorsDialog(options) {
       noteEl.textContent = ts.assumed
         ? 'Assuming CT — open an MR study for MR tasks.'
         : '';
+    } else if (row.server.id === 'flexray') {
+      noteEl.textContent = row.probe?.online
+        ? 'Hub worker online — will run remotely.'
+        : 'No Hub worker — host will use browser local when available.';
     } else if (isLocalCapableInferenceServer(row.server)) {
-      noteEl.textContent =
-        'Local-capable Evidence Creator — Available (local or remote).';
+      noteEl.textContent = row.probe?.online
+        ? 'Hub worker online — will run remotely.'
+        : 'Available (local) — no Hub worker online.';
     } else {
       noteEl.textContent = 'Ready to run on the open study.';
     }
@@ -1993,12 +2032,20 @@ export function createEvidenceCreatorsDialog(options) {
           buildInferenceRunContextExtras(server, { models })
         );
       } else if (server.id === 'flexray') {
-        const model = String(flexraySelect.value || '').trim();
-        if (model) {
-          appendLog(`FleXray model: ${model}`);
-          contextExtras.flexrayModel = model;
-        }
-        Object.assign(contextExtras, buildInferenceRunContextExtras(server, null));
+        const quality = String(flexraySelect.value || '').trim() || 'low';
+        appendLog(`FleXray quality: ${quality}`);
+        Object.assign(
+          contextExtras,
+          buildInferenceRunContextExtras(server, { quality })
+        );
+      } else if (server.id === 'tangerine') {
+        const embeddingType =
+          String(tangerineSelect.value || '').trim() || 'pre_logits';
+        appendLog(`TANGERINE embedding type: ${embeddingType}`);
+        Object.assign(
+          contextExtras,
+          buildInferenceRunContextExtras(server, { embeddingType })
+        );
       } else {
         Object.assign(contextExtras, buildInferenceRunContextExtras(server, null));
       }

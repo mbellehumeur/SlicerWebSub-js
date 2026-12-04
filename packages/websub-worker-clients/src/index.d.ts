@@ -12,6 +12,7 @@ export function imagingModalityFromDisplaySets(
 ): string;
 export function isFlexrayEligibleModality(modality: unknown): boolean;
 export function isDentalEligibleModality(modality: unknown): boolean;
+export function isTangerineEligibleModality(modality: unknown): boolean;
 export function isVox2seglamEligibleModality(modality: unknown): boolean;
 export function isTotalSegEligibleModality(modality: unknown): boolean;
 export function isEucaimEligibleModality(modality: unknown): boolean;

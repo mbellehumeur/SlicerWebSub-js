@@ -32,6 +32,8 @@ export const TORCHXRAYVISION_PRODUCT_ALIASES = [
 
 export const FLEXRAY_PRODUCT_ALIASES = ['FLEXRAY', 'FLEX_RAY', 'FLEX-RAY'];
 
+export const TANGERINE_PRODUCT_ALIASES = ['TANGERINE'];
+
 export const MHUB_PRODUCT_ALIASES = ['MHUB', 'MHUB_AI', 'MHUBAI'];
 
 export const EUCAIM_PRODUCT_ALIASES = ['EUCAIM', 'NNUNET_EUCAIM', 'NNUNET-EUCAIM'];
@@ -85,6 +87,10 @@ export function isFlexrayProduct(name) {
   return productMatchesAliases(name, FLEXRAY_PRODUCT_ALIASES);
 }
 
+export function isTangerineProduct(name) {
+  return productMatchesAliases(name, TANGERINE_PRODUCT_ALIASES);
+}
+
 export function isMhubProduct(name) {
   return productMatchesAliases(name, MHUB_PRODUCT_ALIASES);
 }
@@ -107,7 +113,8 @@ export function isInferenceProduct(name) {
     isNeuroSegProduct(name) ||
     isDentalSegProduct(name) ||
     isTorchXrayVisionProduct(name) ||
-    isFlexrayProduct(name)
+    isFlexrayProduct(name) ||
+    isTangerineProduct(name)
   );
 }
 
@@ -195,6 +202,10 @@ export function torchXrayVisionAvailableFromStatusResponses(responses) {
     responses,
     isTorchXrayVisionProduct
   );
+}
+
+export function tangerineAvailableFromStatusResponses(responses) {
+  return productAvailableFromStatusResponses(responses, isTangerineProduct);
 }
 
 export function mhubAvailableFromStatusResponses(responses) {

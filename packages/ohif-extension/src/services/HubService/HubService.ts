@@ -50,6 +50,14 @@ import {
   neuroSegAvailableFromStatusResponses,
 } from '../../hub/build-status-response';
 import {
+  EMPTY_SEG_CATALOG,
+  type SegCatalog,
+} from '../../hub/build-seg-catalog';
+import {
+  wireSegCatalog,
+  type WireSegCatalogHandle,
+} from '../../hub/wire-seg-catalog';
+import {
   HUB_OHIF_PRODUCT_NAME,
   HUB_TOPIC_SESSION_KEY,
   LOG_PREFIX,
@@ -272,6 +280,9 @@ export default class HubService extends PubSubService {
   private _lastBroadcastHubHeaderStatus: HubHeaderStatusState | null = null;
   private _statusRequestedForSession = false;
   private _unwireSegmentLabelI18n: (() => void) | null = null;
+  private _segCatalogWire: WireSegCatalogHandle | null = null;
+  /** Cached SegCatalog for STATUS replies (always present, may be empty). */
+  private _lastSegCatalog: SegCatalog = EMPTY_SEG_CATALOG;
   /** Last ImagingStudy-open context (for STATUS replies to worklist). */
   private _lastImagingStudyOpenContext: unknown[] = [];
   /**
@@ -360,9 +371,24 @@ export default class HubService extends PubSubService {
         String(this._client.getConnectionState()?.token || '').trim(),
     });
 
+    this._segCatalogWire = wireSegCatalog({
+      getServicesManager: () => this._servicesManager,
+      canPublish: () => {
+        const topic = this._client.getSessionConfig().topic?.trim() ?? '';
+        return this._wsState === 'connected' && Boolean(topic);
+      },
+      getTopic: () => this._client.getSessionConfig().topic?.trim() ?? '',
+      publish: message => this.hubPublish(message),
+      onCatalogChange: catalog => {
+        this._lastSegCatalog = catalog;
+      },
+    });
+
     this._client.onConnectionStateChange((wsState: string) => {
       this._broadcastHubStatus(wsState);
       if (wsState === 'connected') {
+        // Re-push catalog so reporting/QNC that missed offline updates catch up.
+        this._segCatalogWire?.refreshNow();
         if (!this._statusRequestedForSession) {
           this._statusRequestedForSession = true;
           // Wait for React Router so study navigation stays SPA (no WS tear-down).
@@ -401,6 +427,11 @@ export default class HubService extends PubSubService {
       this._unwireSegmentLabelI18n();
       this._unwireSegmentLabelI18n = null;
     }
+    if (this._segCatalogWire) {
+      this._segCatalogWire.unsubscribe();
+      this._segCatalogWire = null;
+    }
+    this._lastSegCatalog = EMPTY_SEG_CATALOG;
     void this._client.close();
   }
 
@@ -809,6 +840,8 @@ export default class HubService extends PubSubService {
     options: {
       totalSegmentator?: Partial<TotalSegmentatorOptions>;
       models?: string[];
+      embeddingType?: string;
+      quality?: string;
       /** Required pin — refuse product-only fan-out. */
       targetSubscriberName?: string;
     } = {}
@@ -1102,6 +1135,8 @@ export default class HubService extends PubSubService {
       }
       if (hubEvent === 'imagingstudy-close') {
         this._lastImagingStudyOpenContext = [];
+        this._segCatalogWire?.clearCatalog();
+        this._lastSegCatalog = EMPTY_SEG_CATALOG;
         this.clearStudySession();
         this._imagingStudyHandler.handleClose();
         return;
@@ -1298,7 +1333,8 @@ export default class HubService extends PubSubService {
       const statusPayload = buildStatusResponsePayload(
         this._productName,
         this._servicesManager,
-        this._lastImagingStudyOpenContext
+        this._lastImagingStudyOpenContext,
+        this._lastSegCatalog
       );
       this._client.sendHubRequestResponse(
         correlationId,

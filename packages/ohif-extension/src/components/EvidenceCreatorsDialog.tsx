@@ -406,12 +406,18 @@ const EC_STYLES = `
 .hub-ec-dialog {
   --hub-ec-width: min(700px, calc(100vw - 24px));
   --hub-ec-max-height: min(72vh, 640px);
+  --hub-ec-min-width: 280px;
+  --hub-ec-min-height: 200px;
   --hub-ec-list-max-height: min(40vh, 18rem);
   --hub-ec-log-max-height: 10rem;
-  width: var(--hub-ec-width) !important;
-  max-width: min(var(--hub-ec-width), calc(100vw - 16px)) !important;
+  /* No width !important — browser resize sets inline width/height */
+  width: var(--hub-ec-width);
+  min-width: var(--hub-ec-min-width);
+  min-height: var(--hub-ec-min-height);
+  max-width: calc(100vw - 16px) !important;
   max-height: min(var(--hub-ec-max-height), calc(100vh - 16px)) !important;
   overflow: auto;
+  resize: both;
 }
 .hub-ec-dialog .drag-handle {
   cursor: grab;
@@ -426,7 +432,7 @@ function stampLogLine(line: string): string {
   return `[${new Date().toLocaleTimeString()}] ${text}`;
 }
 
-/** Expand TorchXRayVision / orchid ``RESULT: {…}`` status lines into readable log rows. */
+/** Expand TorchXRayVision / TANGERINE / orchid ``RESULT: {…}`` status lines into readable log rows. */
 function expandStatusUpdateLogLines(message: string): string[] {
   // trimEnd only — leading spaces matter for ASCII-art status banners.
   const text = String(message || '').trimEnd();
@@ -446,11 +452,35 @@ function expandStatusUpdateLogLines(message: string): string[] {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     return [text];
   }
-  const preds = (payload as { preds?: unknown }).preds;
+  const record = payload as {
+    preds?: unknown;
+    model?: unknown;
+    embedding_type?: unknown;
+    embeddingType?: unknown;
+    dim?: unknown;
+    embedding?: unknown;
+    norm?: unknown;
+  };
+  const embedding = record.embedding;
+  if (Array.isArray(embedding)) {
+    const model = String(record.model ?? '').trim() || 'tangerine';
+    const embeddingType = String(
+      record.embedding_type ?? record.embeddingType ?? ''
+    ).trim();
+    const dimRaw = Number(record.dim);
+    const dim = Number.isFinite(dimRaw) ? dimRaw : embedding.length;
+    const normRaw = Number(record.norm);
+    const norm = Number.isFinite(normRaw)
+      ? ` norm=${normRaw.toFixed(4)}`
+      : '';
+    const typePart = embeddingType ? ` type=${embeddingType}` : '';
+    return [`RESULT: model=${model}${typePart} dim=${dim}${norm}`];
+  }
+  const preds = record.preds;
   if (!preds || typeof preds !== 'object' || Array.isArray(preds)) {
     return [text];
   }
-  const model = String((payload as { model?: unknown }).model ?? '').trim();
+  const model = String(record.model ?? '').trim();
   const entries = Object.entries(preds as Record<string, unknown>)
     .map(([name, score]) => {
       const n = Number(score);
@@ -470,6 +500,25 @@ function expandStatusUpdateLogLines(message: string): string[] {
     ...entries.map(row => `  ${row.name}: ${row.score.toFixed(3)}`),
   ];
   return lines;
+}
+
+const TANGERINE_EMBEDDING_CHOICES = [
+  { id: 'pre_logits', label: 'Pre-logits' },
+  { id: 'class', label: 'Class' },
+  { id: 'pooled', label: 'Pooled' },
+  { id: 'concat', label: 'Concat' },
+] as const;
+
+/** Hub FleXray quality values (browser local supports only low/high). */
+const FLEXRAY_HUB_QUALITY_CHOICES = [
+  { id: 'low', optionLabel: 'Low' },
+  { id: 'normal', optionLabel: 'Normal' },
+  { id: 'high', optionLabel: 'High' },
+  { id: 'xhigh', optionLabel: 'X-High' },
+] as const;
+
+function normalizeFlexrayLocalQuality(quality: string): 'low' | 'high' {
+  return quality === 'high' ? 'high' : 'low';
 }
 
 function EvidenceCreatorsDialog({
@@ -507,11 +556,13 @@ function EvidenceCreatorsDialog({
   const [totalSegForm, setTotalSegForm] = useState<TotalSegmentatorOptions>({
     ...DEFAULT_TOTAL_SEGMENTATOR_OPTIONS,
   });
-  const [flexrayChoices, setFlexrayChoices] = useState<FlexrayQualityChoice[]>(
-    []
-  );
-  const [flexrayModelId, setFlexrayModelId] = useState('low');
+  const [flexrayQuality, setFlexrayQuality] = useState('low');
   const [flexrayManifestError, setFlexrayManifestError] = useState('');
+  const [flexrayLocalChoices, setFlexrayLocalChoices] = useState<
+    FlexrayQualityChoice[]
+  >([]);
+  const [tangerineEmbeddingType, setTangerineEmbeddingType] =
+    useState('pre_logits');
   const [eucaimSelectedModels, setEucaimSelectedModels] = useState<string[]>(
     []
   );
@@ -542,21 +593,24 @@ function EvidenceCreatorsDialog({
   const selectedLocalCapable = isLocalCapableInferenceServer(selectedServer);
   const selectedInstances = selectedRow?.instances ?? [];
   const selectedSubscriberName = selectedRow?.selectedSubscriberName ?? null;
-  const needsInstancePin =
-    Boolean(selectedServer) &&
-    (!selectedLocalCapable || selectedInstances.length > 0);
-
   const rowAvailability = (row: ProbeRow) => {
-    if (isLocalCapableInferenceServer(row.server)) {
-      return { label: 'Available', online: true, offlineKnown: false };
+    const probingRow = row.probing || probing;
+    const probeOnline = Boolean(row.probe?.online);
+    if (probeOnline) {
+      const label = inferenceProbeAvailabilityLabel(row.probe, probingRow);
+      return { label, online: true, offlineKnown: false, hubOnline: true };
     }
-    const label = inferenceProbeAvailabilityLabel(
-      row.probe,
-      row.probing || probing
-    );
-    const online = Boolean(row.probe?.online);
-    const offlineKnown = Boolean(row.probe) && !row.probing && !probing;
-    return { label, online, offlineKnown };
+    if (isLocalCapableInferenceServer(row.server)) {
+      return {
+        label: 'Available (local)',
+        online: true,
+        offlineKnown: false,
+        hubOnline: false,
+      };
+    }
+    const label = inferenceProbeAvailabilityLabel(row.probe, probingRow);
+    const offlineKnown = Boolean(row.probe) && !probingRow;
+    return { label, online: false, offlineKnown, hubOnline: false };
   };
 
   const appendLog = (line: string) => {
@@ -592,9 +646,13 @@ function EvidenceCreatorsDialog({
       setRows(
         HUB_INFERENCE_SERVERS.map(server => ({
           server,
-          probe: isLocalCapableInferenceServer(server)
-            ? { online: true, items: [], instances: [] }
-            : { online: false, items: [], error: 'Not connected', instances: [] },
+          // Do not fake probe.online for localCapable — badge uses Available (local).
+          probe: {
+            online: false,
+            items: [],
+            error: 'Not connected',
+            instances: [],
+          },
           probing: false,
           instances: [],
           selectedSubscriberName: null,
@@ -604,52 +662,21 @@ function EvidenceCreatorsDialog({
       return;
     }
     setProbing(true);
-    setRows(prev =>
-      prev.map(row =>
-        isLocalCapableInferenceServer(row.server)
-          ? {
-              ...row,
-              probe: { online: true, items: [], instances: [] },
-              probing: false,
-              instances: [],
-              selectedSubscriberName: null,
-            }
-          : { ...row, probing: true }
-      )
-    );
+    setRows(prev => prev.map(row => ({ ...row, probing: true })));
     try {
       const probed = await hubService.probeInferenceServers();
       setRows(prev =>
         probed.map(({ server, probe, instances: probedInstances }) => {
           const prevRow = prev.find(r => r.server.id === server.id);
-          if (isLocalCapableInferenceServer(server)) {
-            const instances =
-              (probedInstances?.length
-                ? probedInstances
-                : probe?.instances) || [];
-            return {
-              server,
-              probe: {
-                online: true,
-                items: probe?.items || [],
-                instances,
-              },
-              probing: false,
-              instances,
-              selectedSubscriberName: resolveSelectedProductSubscriber(
-                instances,
-                server.product,
-                prevRow?.selectedSubscriberName ?? null
-              ),
-            };
-          }
           const instances =
             (probedInstances?.length
               ? probedInstances
               : probe?.instances) || [];
           return {
             server,
-            probe: probe ? { ...probe, instances } : { online: false, items: [], instances },
+            probe: probe
+              ? { ...probe, instances }
+              : { online: false, items: [], instances },
             probing: false,
             instances,
             selectedSubscriberName: resolveSelectedProductSubscriber(
@@ -665,9 +692,7 @@ function EvidenceCreatorsDialog({
       setRows(
         HUB_INFERENCE_SERVERS.map(server => ({
           server,
-          probe: isLocalCapableInferenceServer(server)
-            ? { online: true, items: [], instances: [] }
-            : { online: false, items: [], error: detail, instances: [] },
+          probe: { online: false, items: [], error: detail, instances: [] },
           probing: false,
           instances: [],
           selectedSubscriberName: null,
@@ -680,17 +705,31 @@ function EvidenceCreatorsDialog({
     }
   };
 
-  const selectedOnline =
-    selectedLocalCapable || Boolean(selectedRow?.probe?.online);
   const isFlexray = selectedServer?.id === 'flexray';
+  const isTangerine = selectedServer?.id === 'tangerine';
+  const flexrayHubOnline =
+    isFlexray && wsConnected && Boolean(selectedRow?.probe?.online);
+  const selectedHubOnline = Boolean(selectedRow?.probe?.online);
+  const needsInstancePin =
+    Boolean(selectedServer) &&
+    (flexrayHubOnline ||
+      (!selectedLocalCapable || selectedInstances.length > 0));
   const modalityGate = selectedServer
     ? evidenceCreatorModalityGate(selectedServer.id, modalityNorm)
     : { ok: true, reason: '' };
   // Inapplicable selection browses like no study context; Run stays gated.
   const browseModality = modalityGate.ok ? modalityNorm : '';
+  const flexrayQualityChoices = flexrayHubOnline
+    ? FLEXRAY_HUB_QUALITY_CHOICES.map(c => ({
+        id: c.id,
+        optionLabel: c.optionLabel,
+        size_bytes: 0,
+        isDefault: c.id === 'low',
+      }))
+    : flexrayLocalChoices;
   const selectedFlexrayChoice =
-    flexrayChoices.find(c => c.id === flexrayModelId) ??
-    flexrayChoices[0] ??
+    flexrayQualityChoices.find(c => c.id === flexrayQuality) ??
+    flexrayQualityChoices[0] ??
     null;
 
   useEffect(() => {
@@ -719,6 +758,8 @@ function EvidenceCreatorsDialog({
       setSendError('');
       setLog('');
       setTotalSegForm({ ...DEFAULT_TOTAL_SEGMENTATOR_OPTIONS });
+      setFlexrayQuality('low');
+      setTangerineEmbeddingType('pre_logits');
       setEucaimSelectedModels([]);
       setMhubSelectedModels([]);
       setEucaimPickerState({
@@ -762,8 +803,11 @@ function EvidenceCreatorsDialog({
         ) {
           keepOpenAfterJobRef.current = true;
         }
-        // TXRV: keep dialog open so RESULT scores stay visible.
-        if (/\bClassification complete\b/i.test(message)) {
+        // TXRV / TANGERINE: keep dialog open so RESULT stays visible.
+        if (
+          /\bClassification complete\b/i.test(message) ||
+          /\bEmbeddings complete\b/i.test(message)
+        ) {
           setSending(false);
           return;
         }
@@ -815,11 +859,8 @@ function EvidenceCreatorsDialog({
         const loaded = await fetchFlexrayManifest();
         if (cancelled) return;
         const choices = listFlexrayQualityChoices(loaded);
-        setFlexrayChoices(choices);
+        setFlexrayLocalChoices(choices);
         setFlexrayManifestError('');
-        setFlexrayModelId(prev =>
-          prev === 'high' || prev === 'low' ? prev : 'low'
-        );
       } catch (err) {
         if (cancelled) return;
         setFlexrayManifestError(
@@ -832,6 +873,16 @@ function EvidenceCreatorsDialog({
     };
   }, [open, isFlexray]);
 
+  // Coerce Hub-only qualities when falling back to browser local.
+  useEffect(() => {
+    if (!isFlexray || flexrayHubOnline) {
+      return;
+    }
+    if (flexrayQuality !== 'low' && flexrayQuality !== 'high') {
+      setFlexrayQuality('low');
+    }
+  }, [isFlexray, flexrayHubOnline, flexrayQuality]);
+
   const activeModelPicker = isEucaim
     ? { brand: 'EUCAIM', state: eucaimPickerState }
     : isMhub
@@ -843,7 +894,6 @@ function EvidenceCreatorsDialog({
       activeModelPicker.state.selectedAllowed.length > 0);
 
   const instancePinOk =
-    isFlexray ||
     !needsInstancePin ||
     (Boolean(selectedSubscriberName) &&
       selectedInstances.some(
@@ -857,24 +907,30 @@ function EvidenceCreatorsDialog({
     Boolean(selectedServer) &&
     modalityGate.ok &&
     modelPickerReady &&
-    instancePinOk &&
+    !probing &&
     (isFlexray
-      ? true
-      : wsConnected && selectedOnline && !probing);
+      ? flexrayHubOnline
+        ? wsConnected && instancePinOk
+        : selectedLocalCapable
+      : wsConnected && selectedHubOnline && instancePinOk);
 
   const noteText = (() => {
     if (!selectedServer) return '';
     if (!hasOpenStudy) return 'Open a study to run inference.';
     if (!modalityGate.ok) return modalityGate.reason;
     if (isFlexray) {
-      const size = selectedFlexrayChoice
-        ? ` First run downloads ${formatFlexrayDownloadSize(selectedFlexrayChoice.size_bytes || 0)}.`
-        : '';
-      return `FleXray runs locally in the browser (WebGPU / WASM).${size}`;
+      if (flexrayHubOnline) {
+        return 'Hub worker online — will run remotely.';
+      }
+      const size =
+        selectedFlexrayChoice && selectedFlexrayChoice.size_bytes
+          ? ` First run downloads ${formatFlexrayDownloadSize(selectedFlexrayChoice.size_bytes)}.`
+          : '';
+      return `No Hub worker — run in browser (WebGPU/WASM).${size}`;
     }
     if (!wsConnected) return 'Connect to the Slicer WebSub to run inference.';
     if (probing) return 'Checking server status…';
-    if (!selectedOnline) return 'Selected server is offline.';
+    if (!selectedHubOnline) return 'Selected server is offline.';
     if (needsInstancePin && !instancePinOk) {
       return 'Select a worker instance (or refresh status).';
     }
@@ -901,14 +957,23 @@ function EvidenceCreatorsDialog({
   })();
 
   const runTooltip = (() => {
-    if (sending) return isFlexray ? 'Running FleXray locally…' : 'Sending study URLs…';
+    if (sending) {
+      return flexrayHubOnline
+        ? 'Sending study to FleXray Hub worker…'
+        : isFlexray
+          ? 'Running FleXray locally…'
+          : 'Sending study URLs…';
+    }
     if (!hasOpenStudy) return 'Open a study first';
     if (!modalityGate.ok) return modalityGate.reason;
+    if (isFlexray && flexrayHubOnline) {
+      return 'Run FleXray on the Hub worker';
+    }
     if (isFlexray) return 'Run FleXray locally on the active image';
     if (!wsConnected) return 'Connect to the Slicer WebSub';
     if (probing) return 'Checking server status…';
     if (!selectedServer) return 'Select an Evidence Creator';
-    if (!selectedOnline) return 'Selected server is offline';
+    if (!selectedHubOnline) return 'Selected server is offline';
     if (needsInstancePin && !instancePinOk) {
       return 'Select a worker instance';
     }
@@ -931,15 +996,16 @@ function EvidenceCreatorsDialog({
     setSending(true);
     setSendError('');
     try {
-      if (selectedServer.id === 'flexray') {
-        appendLog('FleXray local run…');
+      if (selectedServer.id === 'flexray' && !flexrayHubOnline) {
+        appendLog('FleXray: no Hub worker online — running in browser');
         let downloadTicks = 0;
         let lastDownloadPct = -1;
+        const localQuality = normalizeFlexrayLocalQuality(flexrayQuality);
         const outcome = await runFlexrayLocalOnActiveViewport(
           servicesManager as never,
           {
             ortWasmPaths: resolveOhifOrtBaseUrl(),
-            quality: flexrayModelId === 'high' ? 'high' : 'low',
+            quality: localQuality,
             onProgress: p => {
               if (p.phase === 'download' && p.total) {
                 downloadTicks += 1;
@@ -987,6 +1053,19 @@ function EvidenceCreatorsDialog({
       if (activeModelPicker && modelIds.length) {
         appendLog(`${activeModelPicker.brand} models: ${modelIds.join(', ')}`);
       }
+      const embeddingType = isTangerine
+        ? tangerineEmbeddingType || 'pre_logits'
+        : '';
+      if (embeddingType) {
+        appendLog(`TANGERINE embedding type: ${embeddingType}`);
+      }
+      const flexrayQualityForHub =
+        selectedServer.id === 'flexray'
+          ? String(flexrayQuality || 'low').trim() || 'low'
+          : '';
+      if (flexrayQualityForHub) {
+        appendLog(`FleXray quality: ${flexrayQualityForHub}`);
+      }
       const response = await hubService.publishInferenceServerSend(
         selectedServer,
         {
@@ -994,7 +1073,11 @@ function EvidenceCreatorsDialog({
             ? { totalSegmentator: totalSegForm }
             : isEucaim || isMhub
               ? { models: modelIds }
-              : {}),
+              : embeddingType
+                ? { embeddingType }
+                : flexrayQualityForHub
+                  ? { quality: flexrayQualityForHub }
+                  : {}),
           targetSubscriberName: pin,
         }
       );
@@ -1045,7 +1128,7 @@ function EvidenceCreatorsDialog({
   return (
     <Dialog isDraggable open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="hub-ec-dialog"
+        className="hub-ec-dialog w-auto max-w-none"
         onPointerDownOutside={event => {
           if (sending) {
             event.preventDefault();
@@ -1113,17 +1196,19 @@ function EvidenceCreatorsDialog({
                   ? label
                   : row.server.id === 'flexray' || row.server.id === 'txrv'
                     ? 'Needs CR/DX'
-                    : row.server.id === 'dental'
-                      ? 'Needs CT/CBCT'
-                      : row.server.id === 'vox2seglam'
-                        ? 'Needs MR'
-                        : row.server.id === 'totalseg'
-                          ? 'Needs CT/MR'
-                          : row.server.id === 'eucaim'
-                            ? 'Needs CT/MR/PT'
-                            : row.server.id === 'mhub'
-                              ? 'Needs CT/MR/PT/CR/SM'
-                              : label;
+                    : row.server.id === 'tangerine'
+                      ? 'Needs CT'
+                      : row.server.id === 'dental'
+                        ? 'Needs CT/CBCT'
+                        : row.server.id === 'vox2seglam'
+                          ? 'Needs MR'
+                          : row.server.id === 'totalseg'
+                            ? 'Needs CT/MR'
+                            : row.server.id === 'eucaim'
+                              ? 'Needs CT/MR/PT'
+                              : row.server.id === 'mhub'
+                                ? 'Needs CT/MR/PT/CR/SM'
+                                : label;
                 const availClass = !rowModality.ok
                   ? online
                     ? ' is-inapplicable'
@@ -1193,7 +1278,7 @@ function EvidenceCreatorsDialog({
 
             <p className="hub-ec-note">{noteText}</p>
 
-            {!isFlexray && selectedInstances.length ? (
+            {(!isFlexray || flexrayHubOnline) && selectedInstances.length ? (
               <div className="hub-ec-instance">
                 <Label htmlFor="ec-instance">Instance</Label>
                 <Select
@@ -1277,7 +1362,7 @@ function EvidenceCreatorsDialog({
 
             <div className="hub-ec-run-row">
               {isFlexray ? (
-                flexrayChoices.length ? (
+                flexrayHubOnline || flexrayQualityChoices.length ? (
                   <>
                     <Label
                       htmlFor="ec-flexray-quality"
@@ -1287,8 +1372,12 @@ function EvidenceCreatorsDialog({
                     </Label>
                     <div className="hub-ec-model-select">
                       <Select
-                        value={flexrayModelId === 'high' ? 'high' : 'low'}
-                        onValueChange={value => setFlexrayModelId(value)}
+                        value={
+                          flexrayQualityChoices.some(c => c.id === flexrayQuality)
+                            ? flexrayQuality
+                            : flexrayQualityChoices[0]?.id || 'low'
+                        }
+                        onValueChange={value => setFlexrayQuality(value)}
                       >
                         <SelectTrigger
                           id="ec-flexray-quality"
@@ -1301,7 +1390,7 @@ function EvidenceCreatorsDialog({
                           />
                         </SelectTrigger>
                         <SelectContent className="max-h-72">
-                          {flexrayChoices.map(choice => (
+                          {flexrayQualityChoices.map(choice => (
                             <SelectItem key={choice.id} value={choice.id}>
                               {choice.optionLabel}
                             </SelectItem>
@@ -1315,6 +1404,36 @@ function EvidenceCreatorsDialog({
                     {flexrayManifestError || 'Loading models…'}
                   </div>
                 )
+              ) : null}
+              {isTangerine ? (
+                <>
+                  <Label
+                    htmlFor="ec-tangerine-embedding"
+                    className="hub-ec-quality-label"
+                  >
+                    Embedding type
+                  </Label>
+                  <div className="hub-ec-model-select">
+                    <Select
+                      value={tangerineEmbeddingType || 'pre_logits'}
+                      onValueChange={value => setTangerineEmbeddingType(value)}
+                    >
+                      <SelectTrigger
+                        id="ec-tangerine-embedding"
+                        aria-label="TANGERINE embedding type"
+                      >
+                        <SelectValue placeholder="Pre-logits" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-72">
+                        {TANGERINE_EMBEDDING_CHOICES.map(choice => (
+                          <SelectItem key={choice.id} value={choice.id}>
+                            {choice.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </>
               ) : null}
               <button
                 type="button"

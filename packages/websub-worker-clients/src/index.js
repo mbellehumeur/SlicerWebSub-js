@@ -5,6 +5,7 @@ export {
   imagingModalityFromDisplaySets,
   isFlexrayEligibleModality,
   isDentalEligibleModality,
+  isTangerineEligibleModality,
   isVox2seglamEligibleModality,
   isTotalSegEligibleModality,
   isEucaimEligibleModality,

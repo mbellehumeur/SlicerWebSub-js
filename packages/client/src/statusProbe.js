@@ -12,6 +12,7 @@ import {
   isMhubProduct,
   isNeuroSegProduct,
   isStatusPayloadOnline,
+  isTangerineProduct,
   isTorchXrayVisionProduct,
   isTotalSegmentatorProduct,
   isVox2seglamProduct,
@@ -507,6 +508,7 @@ function productMatchesInferenceServer(productName, server) {
   if (server.id === 'dental') return isDentalSegProduct(productName);
   if (server.id === 'txrv') return isTorchXrayVisionProduct(productName);
   if (server.id === 'flexray') return isFlexrayProduct(productName);
+  if (server.id === 'tangerine') return isTangerineProduct(productName);
   return false;
 }
 

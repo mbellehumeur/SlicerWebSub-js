@@ -550,6 +550,7 @@ export const NEURO_SEG_PRODUCT_ALIASES: readonly string[];
 export const DENTAL_SEG_PRODUCT_ALIASES: readonly string[];
 export const TORCHXRAYVISION_PRODUCT_ALIASES: readonly string[];
 export const FLEXRAY_PRODUCT_ALIASES: readonly string[];
+export const TANGERINE_PRODUCT_ALIASES: readonly string[];
 export const MHUB_PRODUCT_ALIASES: readonly string[];
 export const EUCAIM_PRODUCT_ALIASES: readonly string[];
 export const VOX2SEGLAM_PRODUCT_ALIASES: readonly string[];
@@ -619,6 +620,8 @@ export function buildInferenceRunContextExtras(
   options?: {
     totalSegmentator?: Record<string, unknown>;
     models?: string[];
+    embeddingType?: string;
+    quality?: string;
   } | null
 ): Record<string, unknown>;
 
@@ -637,6 +640,7 @@ export type CastProductMatcherKind =
   | 'dental'
   | 'txrv'
   | 'flexray'
+  | 'tangerine'
   | 'reporting'
   | 'classroom'
   | string;
@@ -1029,6 +1033,7 @@ export function isNeuroSegProduct(name: string): boolean;
 export function isDentalSegProduct(name: string): boolean;
 export function isTorchXrayVisionProduct(name: string): boolean;
 export function isFlexrayProduct(name: string): boolean;
+export function isTangerineProduct(name: string): boolean;
 export function isMhubProduct(name: string): boolean;
 export function isEucaimProduct(name: string): boolean;
 export function isVox2seglamProduct(name: string): boolean;
@@ -1052,6 +1057,9 @@ export function dentalSegAvailableFromStatusResponses(
   responses: CastRequestResponseItem[]
 ): boolean;
 export function torchXrayVisionAvailableFromStatusResponses(
+  responses: CastRequestResponseItem[]
+): boolean;
+export function tangerineAvailableFromStatusResponses(
   responses: CastRequestResponseItem[]
 ): boolean;
 export function mhubAvailableFromStatusResponses(
@@ -1311,6 +1319,7 @@ declare const HubClientLegacy: {
   isNeuroSegProduct: typeof isNeuroSegProduct;
   isDentalSegProduct: typeof isDentalSegProduct;
   isTorchXrayVisionProduct: typeof isTorchXrayVisionProduct;
+  isTangerineProduct: typeof isTangerineProduct;
   isMhubProduct: typeof isMhubProduct;
   isEucaimProduct: typeof isEucaimProduct;
   isVox2seglamProduct: typeof isVox2seglamProduct;
@@ -1319,6 +1328,7 @@ declare const HubClientLegacy: {
   neuroSegAvailableFromStatusResponses: typeof neuroSegAvailableFromStatusResponses;
   dentalSegAvailableFromStatusResponses: typeof dentalSegAvailableFromStatusResponses;
   torchXrayVisionAvailableFromStatusResponses: typeof torchXrayVisionAvailableFromStatusResponses;
+  tangerineAvailableFromStatusResponses: typeof tangerineAvailableFromStatusResponses;
   mhubAvailableFromStatusResponses: typeof mhubAvailableFromStatusResponses;
   eucaimAvailableFromStatusResponses: typeof eucaimAvailableFromStatusResponses;
   vox2seglamAvailableFromStatusResponses: typeof vox2seglamAvailableFromStatusResponses;
@@ -1381,6 +1391,7 @@ declare const HubClientLegacy: {
   NEURO_SEG_PRODUCT_ALIASES: typeof NEURO_SEG_PRODUCT_ALIASES;
   DENTAL_SEG_PRODUCT_ALIASES: typeof DENTAL_SEG_PRODUCT_ALIASES;
   TORCHXRAYVISION_PRODUCT_ALIASES: typeof TORCHXRAYVISION_PRODUCT_ALIASES;
+  TANGERINE_PRODUCT_ALIASES: typeof TANGERINE_PRODUCT_ALIASES;
   MHUB_PRODUCT_ALIASES: typeof MHUB_PRODUCT_ALIASES;
   EUCAIM_PRODUCT_ALIASES: typeof EUCAIM_PRODUCT_ALIASES;
   VOX2SEGLAM_PRODUCT_ALIASES: typeof VOX2SEGLAM_PRODUCT_ALIASES;

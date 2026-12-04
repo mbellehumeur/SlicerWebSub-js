@@ -80,6 +80,7 @@ export const HUB_PRODUCT_MATCHERS = Object.freeze({
     p.startsWith('FLEXRAY') ||
     p === 'FLEX_RAY' ||
     p.startsWith('FLEX_RAY'),
+  tangerine: (p) => p === 'TANGERINE' || p.startsWith('TANGERINE'),
   reporting: (p) =>
     p === 'RPT' ||
     p.startsWith('RPT-') ||

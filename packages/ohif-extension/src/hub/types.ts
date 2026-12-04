@@ -70,15 +70,39 @@ export type ServicesManagerLike = {
         SeriesInstanceUID?: string;
         StudyInstanceUID?: string;
       }>;
+      getDisplaySetByUID?: (uid: string) => {
+        displaySetInstanceUID?: string;
+        SOPInstanceUID?: string;
+        SopInstanceUID?: string;
+        SeriesInstanceUID?: string;
+        StudyInstanceUID?: string;
+        referencedSeriesInstanceUID?: string;
+        SeriesDescription?: string;
+        Modality?: string;
+        label?: string;
+        SOPClassHandlerId?: string;
+      };
       activeDisplaySets?: Array<{
         displaySetInstanceUID: string;
         SeriesInstanceUID?: string;
         StudyInstanceUID?: string;
+        SOPInstanceUID?: string;
+        referencedSeriesInstanceUID?: string;
+        SeriesDescription?: string;
+        Modality?: string;
+        label?: string;
+        SOPClassHandlerId?: string;
       }>;
       getActiveDisplaySets?: () => Array<{
         displaySetInstanceUID: string;
         SeriesInstanceUID?: string;
         StudyInstanceUID?: string;
+        SOPInstanceUID?: string;
+        referencedSeriesInstanceUID?: string;
+        SeriesDescription?: string;
+        Modality?: string;
+        label?: string;
+        SOPClassHandlerId?: string;
       }>;
       deleteDisplaySet?: (displaySetInstanceUID: string) => void;
     };
@@ -127,6 +151,8 @@ export type ServicesManagerLike = {
       EVENTS?: {
         SEGMENTATION_ADDED?: string;
         SEGMENTATION_MODIFIED?: string;
+        SEGMENTATION_DATA_MODIFIED?: string;
+        SEGMENTATION_REMOVED?: string;
       };
       subscribe?: (
         eventName: string,
@@ -135,12 +161,46 @@ export type ServicesManagerLike = {
       getSegmentations?: () => Array<{
         segmentationId?: string;
         id?: string;
-        segments?: Record<
-          string,
-          { segmentIndex?: number; label?: string }
-        > | Array<{ segmentIndex?: number; label?: string }>;
+        label?: string;
+        segments?:
+          | Record<
+              string,
+              {
+                segmentIndex?: number;
+                label?: string;
+                cachedStats?: {
+                  category?: string;
+                  type?: string;
+                  namedStats?: {
+                    volume?: { value?: number; unit?: string };
+                  };
+                };
+              }
+            >
+          | Array<{
+              segmentIndex?: number;
+              label?: string;
+              cachedStats?: {
+                category?: string;
+                type?: string;
+                namedStats?: {
+                  volume?: { value?: number; unit?: string };
+                };
+              };
+            }>;
       }>;
       getSegmentation?: (segmentationId: string) => unknown;
+      getSegmentColor?: (
+        viewportId: string,
+        segmentationId: string,
+        segmentIndex: number
+      ) => number[] | undefined | null;
+      getLabelmapVolume?: (segmentationId: string) => {
+        spacing?: number[];
+        scalarData?: ArrayLike<number>;
+        getScalarData?: () => ArrayLike<number>;
+        voxelManager?: { getScalarData?: () => ArrayLike<number> };
+      } | null;
       getSegmentationRepresentations?: (
         viewportId: string
       ) => Array<{ segmentationId?: string }> | undefined;

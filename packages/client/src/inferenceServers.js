@@ -6,6 +6,7 @@ import {
   EUCAIM_PRODUCT_ALIASES,
   MHUB_PRODUCT_ALIASES,
   NEURO_SEG_PRODUCT_ALIASES,
+  TANGERINE_PRODUCT_ALIASES,
   TORCHXRAYVISION_PRODUCT_ALIASES,
   VOX2SEGLAM_PRODUCT_ALIASES,
 } from './statusProtocol.js';
@@ -16,6 +17,7 @@ import totalsegInfo from './inferenceInfo/total_segmentator.info.json';
 import dentalInfo from './inferenceInfo/dental_segmentator.info.json';
 import txrvInfo from './inferenceInfo/torchxrayvision.info.json';
 import flexrayInfo from './inferenceInfo/flexray.info.json';
+import tangerineInfo from './inferenceInfo/tangerine.info.json';
 import coffeeCupIconUrl from './assets/buy-me-a-coffee-cup.svg?url';
 import vox2seglamIconUrl from './assets/NeuroIcon.png?url';
 
@@ -25,6 +27,7 @@ export {
   LUNG_SCREENING_PRODUCT_ALIASES,
   MHUB_PRODUCT_ALIASES,
   NEURO_SEG_PRODUCT_ALIASES,
+  TANGERINE_PRODUCT_ALIASES,
   TORCHXRAYVISION_PRODUCT_ALIASES,
   VOX2SEGLAM_PRODUCT_ALIASES,
 };
@@ -102,6 +105,7 @@ export const HUB_INFERENCE_SERVERS = Object.freeze(
     dentalInfo,
     txrvInfo,
     flexrayInfo,
+    tangerineInfo,
   ]
     .filter(isEnabledInfo)
     .map(normalizeInfo)
@@ -348,6 +352,18 @@ export function buildInferenceRunContextExtras(server, options) {
       : [];
     if (models.length) {
       return { models };
+    }
+  }
+  if (id === 'tangerine') {
+    const embeddingType = String(options?.embeddingType || '').trim();
+    if (embeddingType) {
+      return { embeddingType };
+    }
+  }
+  if (id === 'flexray') {
+    const quality = String(options?.quality || '').trim().toLowerCase();
+    if (quality) {
+      return { quality };
     }
   }
   return {};

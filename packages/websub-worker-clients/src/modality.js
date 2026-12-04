@@ -103,6 +103,15 @@ export function isDentalEligibleModality(modality) {
 }
 
 /**
+ * TANGERINE: chest CT encoder embeddings (CT only).
+ * @param {unknown} modality
+ * @returns {boolean}
+ */
+export function isTangerineEligibleModality(modality) {
+  return normalizeStudyModality(modality) === 'CT';
+}
+
+/**
  * Vox2SegLAM: T1-weighted brain MRI.
  * @param {unknown} modality
  * @returns {boolean}
@@ -225,6 +234,15 @@ export function modalityEligibilityForServer(serverId, modality) {
       reason: m
         ? `TorchXRayVision requires CR or DX (open study modality: ${m}).`
         : 'TorchXRayVision requires a CR or DX study.',
+    };
+  }
+  if (id === 'tangerine') {
+    if (isTangerineEligibleModality(m)) return { ok: true, reason: '' };
+    return {
+      ok: false,
+      reason: m
+        ? `TANGERINE requires CT (open study modality: ${m}).`
+        : 'TANGERINE requires a CT study.',
     };
   }
   if (id === 'dental') {

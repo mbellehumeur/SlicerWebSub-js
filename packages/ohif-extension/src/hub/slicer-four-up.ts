@@ -70,16 +70,13 @@ export function modalitiesFromImagingStudyContext(
   return codes;
 }
 
-/** MR → primaryAxial; CT / PT → primary3D. */
+/** MR / CT / PT → primaryAxial. */
 export function hangingProtocolIdForVolumeModalities(
   context: unknown
 ): string | undefined {
   const codes = modalitiesFromImagingStudyContext(context);
-  if (codes.some(m => m === 'MR')) {
+  if (codes.some(m => m === 'MR' || m === 'CT' || m === 'PT')) {
     return PRIMARY_AXIAL_HANGING_PROTOCOL_ID;
-  }
-  if (codes.some(m => m === 'CT' || m === 'PT')) {
-    return PRIMARY_3D_HANGING_PROTOCOL_ID;
   }
   return undefined;
 }
@@ -96,7 +93,7 @@ export function ohifModeForImagingStudyContext(
 }
 
 /**
- * Slicer Image Display publisher → fourUp; else MR → primaryAxial; CT/PT → primary3D.
+ * Slicer Image Display publisher → fourUp; else MR / CT / PT → primaryAxial.
  */
 export function resolveImagingStudyHangingProtocolId(
   message: CastMessage | undefined | null,

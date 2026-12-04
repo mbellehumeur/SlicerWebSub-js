@@ -13,7 +13,28 @@ import {
   buildSceneviewResponsePayload,
   type SceneviewResponsePayload,
 } from './build-sceneview-response';
+import {
+  EMPTY_SEG_CATALOG,
+  type SegCatalog,
+} from './build-seg-catalog';
 import type { ServicesManagerLike } from './types';
+
+/** Always attach ``segmentation`` context (empty catalog when none). IRA-compatible. */
+export function withSegmentationContext(
+  context: unknown[],
+  catalog: SegCatalog | null | undefined
+): unknown[] {
+  const resource =
+    catalog && Array.isArray(catalog.segmentations)
+      ? catalog
+      : EMPTY_SEG_CATALOG;
+  const withoutSeg = (Array.isArray(context) ? context : []).filter(item => {
+    if (!item || typeof item !== 'object') return true;
+    return (item as { key?: string }).key !== 'segmentation';
+  });
+  withoutSeg.push({ key: 'segmentation', resource });
+  return withoutSeg;
+}
 
 export type StatusItem = {
   key: string;
@@ -127,17 +148,21 @@ export function imagingStudyContextFromViewer(
 export function buildStatusResponsePayload(
   productName: string,
   servicesManager: ServicesManagerLike,
-  imagingStudyContext?: unknown[]
+  imagingStudyContext?: unknown[],
+  segCatalog?: SegCatalog | null
 ): StatusResponsePayload {
   const stored = cloneContextArray(imagingStudyContext);
-  const context =
+  const baseContext =
     stored.length > 0 ? stored : imagingStudyContextFromViewer(servicesManager);
+  const context = withSegmentationContext(baseContext, segCatalog);
+  // context.type reflects ImagingStudy rows only (ignore the segmentation key).
+  const hasImagingStudy = baseContext.length > 0;
   return {
     source: 'status',
     product: productName,
     items: [{ key: 'availability', value: 'online' }],
     sceneview: buildSceneviewResponsePayload(productName, servicesManager),
-    'context.type': context.length ? 'ImagingStudy' : '',
+    'context.type': hasImagingStudy ? 'ImagingStudy' : '',
     context,
   };
 }

@@ -312,11 +312,13 @@ export function evidenceCreatorRunEligibility(state, opts = {}) {
       modalityOk: true,
     };
   }
-  // Remote products always pin. Local-capable (e.g. FleXray) pin when a
-  // remote instance answered STATUS — hub publish must not product-fan-out.
+  // Remote products always pin. Local-capable (e.g. FleXray) pin only when a
+  // Hub worker is online — otherwise browser/local path needs no pin.
   const instances = row.instances || [];
+  const hubOnline = Boolean(row.probe?.online);
   const needsInstancePin =
-    !isLocalCapableInferenceServer(row.server) || instances.length > 0;
+    !isLocalCapableInferenceServer(row.server) ||
+    (hubOnline && instances.length > 0);
   if (needsInstancePin) {
     const pin = String(row.selectedSubscriberName || '').trim();
     if (!pin) {
@@ -365,15 +367,7 @@ export function applyEvidenceCreatorProbes(state, probed) {
     rows: HUB_INFERENCE_SERVERS.map((server) => {
       const hit = byId.get(server.id);
       const prev = state.rows.find((r) => r.server.id === server.id);
-      if (isLocalCapableInferenceServer(server)) {
-        return {
-          server,
-          probe: { online: true, items: hit?.probe?.items || [], instances: [] },
-          probing: false,
-          instances: [],
-          selectedSubscriberName: null,
-        };
-      }
+      // Keep real probe.online for localCapable (FleXray) so Hub vs Available (local) is truthful.
       const instances =
         (Array.isArray(hit?.instances) && hit.instances.length
           ? hit.instances
