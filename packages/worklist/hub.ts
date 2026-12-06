@@ -2040,6 +2040,7 @@ export function setViewerButtonsEnabled(
   const unavailable: Array<{ id: string; title: string }> = [
     { id: 'openFhirDrBtn', title: 'Not available yet' },
     { id: 'openHl7OruBtn', title: 'Not available yet' },
+    { id: 'openOsirixBtn', title: 'OsiriX' },
   ];
   for (const { id, title } of unavailable) {
     const btn = document.getElementById(id) as HTMLButtonElement | null;

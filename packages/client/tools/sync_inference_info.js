@@ -29,6 +29,7 @@ const FILES = [
   { name: 'torchxrayvision.info.json', srcRel: path.join('torchxrayvision', 'torchxrayvision.info.json') },
   { name: 'flexray.info.json', srcRel: path.join('flexray', 'flexray.info.json') },
   { name: 'tangerine.info.json', srcRel: path.join('tangerine', 'tangerine.info.json') },
+  { name: 'impactseg.info.json', srcRel: path.join('impactseg', 'impactseg.info.json') },
 ];
 
 function hasExistingOutputs() {

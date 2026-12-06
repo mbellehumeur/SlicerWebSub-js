@@ -7,6 +7,7 @@ import {
   MHUB_PRODUCT_ALIASES,
   NEURO_SEG_PRODUCT_ALIASES,
   TANGERINE_PRODUCT_ALIASES,
+  IMPACTSEG_PRODUCT_ALIASES,
   TORCHXRAYVISION_PRODUCT_ALIASES,
   VOX2SEGLAM_PRODUCT_ALIASES,
 } from './statusProtocol.js';
@@ -18,6 +19,7 @@ import dentalInfo from './inferenceInfo/dental_segmentator.info.json';
 import txrvInfo from './inferenceInfo/torchxrayvision.info.json';
 import flexrayInfo from './inferenceInfo/flexray.info.json';
 import tangerineInfo from './inferenceInfo/tangerine.info.json';
+import impactsegInfo from './inferenceInfo/impactseg.info.json';
 import coffeeCupIconUrl from './assets/buy-me-a-coffee-cup.svg?url';
 import vox2seglamIconUrl from './assets/NeuroIcon.png?url';
 
@@ -28,6 +30,7 @@ export {
   MHUB_PRODUCT_ALIASES,
   NEURO_SEG_PRODUCT_ALIASES,
   TANGERINE_PRODUCT_ALIASES,
+  IMPACTSEG_PRODUCT_ALIASES,
   TORCHXRAYVISION_PRODUCT_ALIASES,
   VOX2SEGLAM_PRODUCT_ALIASES,
 };
@@ -106,6 +109,7 @@ export const HUB_INFERENCE_SERVERS = Object.freeze(
     txrvInfo,
     flexrayInfo,
     tangerineInfo,
+    impactsegInfo,
   ]
     .filter(isEnabledInfo)
     .map(normalizeInfo)
@@ -338,7 +342,14 @@ export function orderInferenceServerProbeRows(rows, catalog = HUB_INFERENCE_SERV
 /**
  * Extra ``event.context`` fields for a Run publish, keyed by catalog server id.
  * @param {HubInferenceServerDef | null | undefined} server
- * @param {{ totalSegmentator?: Record<string, unknown> } | null | undefined} [options]
+ * @param {{
+ *   totalSegmentator?: Record<string, unknown>,
+ *   models?: string[],
+ *   embeddingType?: string,
+ *   quality?: string,
+ *   model?: string,
+ *   ensemble?: number | string,
+ * } | null | undefined} [options]
  * @returns {Record<string, unknown>}
  */
 export function buildInferenceRunContextExtras(server, options) {
@@ -359,6 +370,18 @@ export function buildInferenceRunContextExtras(server, options) {
     if (embeddingType) {
       return { embeddingType };
     }
+  }
+  if (id === 'impactseg') {
+    let model = String(options?.model || '').trim().toLowerCase();
+    if (model === 'coarse-3d' || model === 'coarse_3d') model = 'coarse';
+    if (!model) model = 'fine-3d';
+    let ensemble = Number(options?.ensemble);
+    if (model === 'coarse') {
+      ensemble = 1;
+    } else if (ensemble !== 1 && ensemble !== 5) {
+      ensemble = 5;
+    }
+    return { model, ensemble };
   }
   if (id === 'flexray') {
     const quality = String(options?.quality || '').trim().toLowerCase();

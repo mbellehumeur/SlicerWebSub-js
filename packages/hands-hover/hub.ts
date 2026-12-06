@@ -1,0 +1,485 @@
+import HubClient, {
+  SCENE_UPDATE,
+  generateSubscriberName,
+  isRunningInCloud,
+  parseCollatedRequestResult,
+  requestHubStatus,
+  selectFirstMatchingHubKey,
+} from '@slicer-hub/client';
+import {
+  HANDSHOVER_ACTOR,
+  LOG_PREFIX,
+  PRODUCT_NAME,
+  SUBSCRIBE_EVENTS,
+  clearStoredUserName,
+  getHubDefinitions,
+  getStoredHubBinding,
+  getStoredUserName,
+  hubOriginFromEndpoint,
+  setStoredUserName,
+  type HubDefinition,
+  type HubKey,
+} from './config.ts';
+import {
+  cameraPoseFromSceneDoc,
+  sceneDocFromContext,
+  type CameraPose,
+  type SceneDoc,
+} from './scene-update.ts';
+
+function adoptSceneDoc(
+  state: AppState,
+  scene: SceneDoc,
+  opts: { replace?: boolean; preferStatusCamera?: boolean } = {}
+): void {
+  if (opts.replace) {
+    state.sceneDoc = scene;
+  } else {
+    state.sceneDoc = {
+      ...(state.sceneDoc || {}),
+      nodes: { ...(state.sceneDoc?.nodes || {}), ...(scene.nodes || {}) },
+    };
+  }
+  const pose = cameraPoseFromSceneDoc(state.sceneDoc);
+  if (pose) {
+    state.cameraPose = pose;
+  } else if (opts.preferStatusCamera) {
+    // STATUS without cam1: drop stale optimistic pose so we do not publish defaults.
+    state.cameraPose = null;
+  }
+}
+
+export type ConnectionUiState =
+  | 'idle'
+  | 'connecting'
+  | 'connected'
+  | 'disconnected'
+  | 'error';
+
+export type AppState = {
+  client: HubClient | null;
+  hubKey: HubKey;
+  topic: string;
+  subscriberName: string;
+  userName: string;
+  hubStartedAt: string;
+  lastAuthCode: string;
+  connection: ConnectionUiState;
+  connectionDetail: string;
+  sceneDoc: SceneDoc | null;
+  /** Optimistic camera pose used between STATUS refreshes. */
+  cameraPose: CameraPose | null;
+  gestureMode: string;
+  gesturePaused: boolean;
+  gestureAction: string | null;
+  gestureProgress: { key: string | null; fraction: number };
+  tracking: boolean;
+  trackingDetail: string;
+};
+
+type StatusListener = (state: AppState) => void;
+
+let onStatusChange: StatusListener | null = null;
+
+export function createInitialState(): AppState {
+  const hubs = getHubDefinitions();
+  const pageInCloud = isRunningInCloud();
+  const hubKey =
+    (selectFirstMatchingHubKey(
+      hubs,
+      ['local', 'cloud', 'cloudOidc'],
+      pageInCloud
+    ) as HubKey) || (pageInCloud ? 'cloud' : 'local');
+
+  const params = new URLSearchParams(window.location.search);
+  const hubOverride = params.get('hub');
+  let resolvedKey = hubKey;
+  if (
+    hubOverride === 'local' ||
+    hubOverride === 'cloud' ||
+    hubOverride === 'cloudOidc'
+  ) {
+    resolvedKey = hubOverride;
+  }
+
+  return {
+    client: null,
+    hubKey: resolvedKey,
+    topic: String(params.get('topic') || '').trim(),
+    subscriberName: generateSubscriberName(PRODUCT_NAME),
+    userName: String(params.get('userName') || '').trim() || getStoredUserName(),
+    hubStartedAt: '',
+    lastAuthCode: '',
+    connection: 'idle',
+    connectionDetail: 'Not connected',
+    sceneDoc: null,
+    cameraPose: null,
+    gestureMode: '3D',
+    gesturePaused: false,
+    gestureAction: null,
+    gestureProgress: { key: null, fraction: 0 },
+    tracking: false,
+    trackingDetail: 'Camera idle',
+  };
+}
+
+export function setStatusListener(fn: StatusListener): void {
+  onStatusChange = fn;
+}
+
+function notify(state: AppState): void {
+  onStatusChange?.(state);
+}
+
+export function setConnection(
+  state: AppState,
+  connection: ConnectionUiState,
+  detail: string
+): void {
+  state.connection = connection;
+  state.connectionDetail = detail;
+  notify(state);
+}
+
+function hubDef(state: AppState): HubDefinition {
+  const hubs = getHubDefinitions();
+  return hubs[state.hubKey] || hubs.local;
+}
+
+function hubEndpoint(state: AppState): string {
+  return hubDef(state).hubEndpoint;
+}
+
+export function setHubKey(state: AppState, key: HubKey): void {
+  state.hubKey = key;
+  notify(state);
+}
+
+export function setTopic(state: AppState, topic: string): void {
+  state.topic = String(topic || '').trim();
+  state.client?.setTopic(state.topic);
+  notify(state);
+}
+
+export function setUserName(state: AppState, userName: string): void {
+  state.userName = String(userName || '').trim();
+  state.client?.setUserName(state.userName);
+  notify(state);
+}
+
+async function fetchHubStartedAt(endpoint: string): Promise<string> {
+  try {
+    const origin = hubOriginFromEndpoint(endpoint);
+    if (!origin) return '';
+    const res = await fetch(`${origin}/api/hub/started-at`, {
+      credentials: 'omit',
+    });
+    if (!res.ok) return '';
+    const data = (await res.json()) as { startedAt?: string };
+    return String(data.startedAt || '');
+  } catch {
+    return '';
+  }
+}
+
+async function syncStoredUserNameWithHub(state: AppState): Promise<void> {
+  const startedAt =
+    state.hubStartedAt || (await fetchHubStartedAt(hubEndpoint(state)));
+  if (startedAt) state.hubStartedAt = startedAt;
+  const stored = getStoredHubBinding();
+  const currentOrigin = hubOriginFromEndpoint(hubEndpoint(state)) || '';
+  const hubRestarted =
+    Boolean(startedAt && stored.startedAt) && stored.startedAt !== startedAt;
+  const hubChanged =
+    Boolean(stored.hubOrigin && currentOrigin) &&
+    stored.hubOrigin !== currentOrigin;
+  if (hubRestarted || hubChanged) {
+    clearStoredUserName();
+    state.userName = '';
+    state.client?.setUserName('');
+  }
+}
+
+function ensureClient(state: AppState, recreate = false): HubClient {
+  if (!state.client || recreate) {
+    state.client?.close();
+    const hub = hubDef(state);
+    state.client = new HubClient(
+      {
+        name: 'demo',
+        version: '1.0',
+        hub_endpoint: hub.hubEndpoint,
+        authorization_endpoint: hub.authorizeEndpoint,
+        token_endpoint: hub.tokenEndpoint,
+        client_id: hub.client_id,
+        client_secret: hub.client_secret,
+      },
+      {
+        subscriberName: state.subscriberName,
+        productName: PRODUCT_NAME,
+        productVersion: '0.1',
+        actors: [HANDSHOVER_ACTOR],
+        topic: state.topic,
+        events: SUBSCRIBE_EVENTS,
+        lease: 7200,
+        defaultTargetActor: '*',
+        userName: getStoredUserName() || undefined,
+      },
+      {
+        callbackUrl: `${window.location.origin}/castCallback`,
+        autoReconnect: true,
+      }
+    );
+
+    state.client.onMessage((message: Record<string, unknown>) => {
+      void handleInboundMessage(state, message);
+    });
+
+    state.client.onConnectionStateChange((wsState: string) => {
+      if (wsState === 'connecting') {
+        setConnection(state, 'connecting', 'Websocket connecting');
+      } else if (wsState === 'connected') {
+        setConnection(state, 'connected', 'Websocket connected');
+      } else if (wsState === 'error') {
+        setConnection(state, 'error', 'Websocket error');
+      } else {
+        setConnection(state, 'disconnected', 'Websocket disconnected');
+      }
+    });
+  }
+  state.client.setTopic(state.topic);
+  return state.client;
+}
+
+async function handleInboundMessage(
+  state: AppState,
+  message: Record<string, unknown>
+): Promise<void> {
+  const event = message.event as { 'hub.event'?: string; context?: unknown } | undefined;
+  const hubEvent = String(event?.['hub.event'] || '').trim().toLowerCase();
+  if (hubEvent === 'status' || hubEvent === SCENE_UPDATE.toLowerCase()) {
+    const scene = sceneDocFromContext(event?.context);
+    if (scene?.nodes) {
+      adoptSceneDoc(state, scene, {
+        preferStatusCamera: hubEvent === 'status',
+      });
+      notify(state);
+    }
+  }
+}
+
+export async function publishSceneOps(
+  state: AppState,
+  ops: Array<Record<string, unknown>>
+): Promise<boolean> {
+  if (!state.client || state.connection !== 'connected') {
+    console.warn(`${LOG_PREFIX} scene ops: not connected`);
+    return false;
+  }
+  if (!ops.length) return false;
+  try {
+    const res = await state.client.publish({
+      event: {
+        'hub.topic': state.topic,
+        'hub.event': 'scene-update',
+        context: [{ key: 'scene', resource: { ops } }],
+      },
+      actor: HANDSHOVER_ACTOR,
+      'target.actor': 'ID',
+      'target.product.name': '*',
+    });
+    return Boolean(res && res.ok);
+  } catch (err) {
+    console.error(`${LOG_PREFIX} scene ops exception`, err);
+    return false;
+  }
+}
+
+export async function refreshSceneFromStatus(state: AppState): Promise<boolean> {
+  if (!state.client) return false;
+  try {
+    const result = await requestHubStatus(state.client, {
+      subscriberName: state.subscriberName,
+      subscriberProductName: PRODUCT_NAME,
+      subscriberActor: HANDSHOVER_ACTOR,
+      topic: state.topic || undefined,
+      targetActor: '*',
+    });
+    const { responses } = parseCollatedRequestResult(
+      (result as { data?: unknown })?.data ?? result
+    );
+    let fallback: SceneDoc | null = null;
+    for (const item of responses) {
+      if (!item || typeof item !== 'object') continue;
+      const row = item as Record<string, unknown>;
+      const data = row.data;
+      if (!data || typeof data !== 'object') continue;
+      const ctx = (data as { context?: unknown }).context;
+      const scene = sceneDocFromContext(ctx);
+      if (!scene?.nodes) continue;
+      if (cameraPoseFromSceneDoc(scene)) {
+        adoptSceneDoc(state, scene, { replace: true, preferStatusCamera: true });
+        notify(state);
+        return true;
+      }
+      if (!fallback) fallback = scene;
+    }
+    if (fallback) {
+      adoptSceneDoc(state, fallback, { replace: true, preferStatusCamera: true });
+      notify(state);
+      return Boolean(cameraPoseFromSceneDoc(state.sceneDoc));
+    }
+  } catch (err) {
+    console.warn(`${LOG_PREFIX} STATUS failed`, err);
+  }
+  return false;
+}
+
+/** True when Image Display has given us a real cam1 to compose against. */
+export function hasSeededCamera(state: AppState): boolean {
+  return Boolean(
+    state.cameraPose || cameraPoseFromSceneDoc(state.sceneDoc)
+  );
+}
+
+function stripAuthParamsFromUrl(): void {
+  try {
+    const url = new URL(window.location.href);
+    let dirty = false;
+    for (const key of ['id-token', 'code', 'state']) {
+      if (url.searchParams.has(key)) {
+        url.searchParams.delete(key);
+        dirty = true;
+      }
+    }
+    if (dirty) window.history.replaceState(null, '', url.toString());
+  } catch {
+    /* ignore */
+  }
+}
+
+function whenDocumentActivated(): Promise<void> {
+  if (document.visibilityState === 'visible') return Promise.resolve();
+  return new Promise((resolve) => {
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        document.removeEventListener('visibilitychange', onVis);
+        resolve();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+  });
+}
+
+export async function connectHub(state: AppState): Promise<void> {
+  await whenDocumentActivated();
+
+  const params = new URLSearchParams(window.location.search);
+  const urlToken = params.get('id-token')?.trim() || '';
+  if (params.get('topic')?.trim()) {
+    state.topic = params.get('topic')!.trim();
+  }
+  if (params.get('userName')?.trim()) {
+    state.userName = params.get('userName')!.trim();
+  }
+
+  await syncStoredUserNameWithHub(state);
+  setConnection(state, 'connecting', 'Authenticating');
+
+  try {
+    const client = ensureClient(state, true);
+    const preferredName =
+      String(state.userName || '').trim() || getStoredUserName();
+    if (urlToken && state.topic) client.setUserName(state.topic);
+    else if (preferredName) client.setUserName(preferredName);
+    else client.setUserName('');
+    if (state.topic && !urlToken) client.setTopic(state.topic);
+
+    if (urlToken) {
+      client.setToken(urlToken);
+      stripAuthParamsFromUrl();
+    } else {
+      const result = await client.authenticate();
+      const userName = result?.user_name || preferredName || '';
+      const code = result?.code || '';
+      const tokensReady = Boolean(result?.tokensReady);
+      const redirecting = Boolean(result?.redirecting);
+      if (redirecting) {
+        setConnection(state, 'connecting', 'Redirecting to login');
+        return;
+      }
+      if (userName) {
+        const startedAt =
+          state.hubStartedAt || (await fetchHubStartedAt(hubEndpoint(state)));
+        if (startedAt) state.hubStartedAt = startedAt;
+        setStoredUserName(
+          userName,
+          startedAt,
+          hubOriginFromEndpoint(hubEndpoint(state))
+        );
+        state.userName = userName;
+      }
+      state.lastAuthCode = code;
+      if (!tokensReady && !code) {
+        setConnection(state, 'disconnected', 'Authenticate failed');
+        return;
+      }
+      setConnection(state, 'connecting', 'Getting token');
+      const authCode = state.lastAuthCode;
+      state.lastAuthCode = '';
+      const ok = await client.getToken(authCode || '');
+      if (!ok) {
+        setConnection(state, 'disconnected', 'Token failed');
+        return;
+      }
+    }
+
+    if (state.topic) client.setTopic(state.topic);
+    setConnection(state, 'connecting', 'Subscribing');
+    const result = await client.subscribe();
+    const startedAt =
+      state.hubStartedAt || (await fetchHubStartedAt(hubEndpoint(state)));
+    if (startedAt) state.hubStartedAt = startedAt;
+    setStoredUserName(
+      state.userName,
+      startedAt,
+      hubOriginFromEndpoint(hubEndpoint(state))
+    );
+    if (result.status === 202) {
+      setConnection(state, 'connected', 'Websocket connected');
+      await refreshSceneFromStatus(state);
+    } else {
+      setConnection(
+        state,
+        'disconnected',
+        `Subscribe failed (${String(result.status)})`
+      );
+    }
+  } catch (err) {
+    setConnection(
+      state,
+      'error',
+      err instanceof Error ? err.message : String(err)
+    );
+    throw err;
+  }
+}
+
+export function disconnectHub(state: AppState): void {
+  state.client?.close();
+  state.client = null;
+  setConnection(state, 'disconnected', 'Disconnected');
+}
+
+/** Reporting/classroom-style boot: connect on load (deep-link topic / id-token). */
+export async function autoConnect(state: AppState): Promise<void> {
+  await connectHub(state);
+}
+
+export function listHubOptions(): Array<{ key: HubKey; label: string }> {
+  const hubs = getHubDefinitions();
+  return (Object.keys(hubs) as HubKey[]).map((key) => ({
+    key,
+    label: hubs[key].label,
+  }));
+}

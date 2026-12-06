@@ -13,6 +13,7 @@ import {
   isNeuroSegProduct,
   isStatusPayloadOnline,
   isTangerineProduct,
+  isImpactsegProduct,
   isTorchXrayVisionProduct,
   isTotalSegmentatorProduct,
   isVox2seglamProduct,
@@ -509,6 +510,7 @@ function productMatchesInferenceServer(productName, server) {
   if (server.id === 'txrv') return isTorchXrayVisionProduct(productName);
   if (server.id === 'flexray') return isFlexrayProduct(productName);
   if (server.id === 'tangerine') return isTangerineProduct(productName);
+  if (server.id === 'impactseg') return isImpactsegProduct(productName);
   return false;
 }
 

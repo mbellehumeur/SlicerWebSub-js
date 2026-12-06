@@ -116,7 +116,7 @@ import {
 const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*)
  * Size tokens (override per host): --hub-ec-width, --hub-ec-max-height,
  * --hub-ec-min-width, --hub-ec-min-height, --hub-ec-layout-min-height,
- * --hub-ec-list-max-height, --hub-ec-log-max-height
+ * --hub-ec-log-max-height
  */
 .hub-ec-root {
   position: fixed;
@@ -137,6 +137,8 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*)
 }
 .hub-ec-panel {
   pointer-events: auto;
+  display: flex;
+  flex-direction: column;
   width: var(--hub-ec-width, min(560px, calc(100vw - 24px)));
   min-width: var(--hub-ec-min-width, 280px);
   min-height: var(--hub-ec-min-height, 200px);
@@ -145,7 +147,7 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*)
     var(--hub-ec-max-height, min(72vh, 640px)),
     calc(100vh - 16px)
   );
-  overflow: auto;
+  overflow: hidden;
   resize: both;
   background: var(--hub-ec-surface, #1e1e24);
   color: var(--hub-ec-fg, #f4f4f5);
@@ -221,16 +223,32 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*)
   background: var(--hub-ec-surface-2, #2a2a32);
 }
 .hub-ec-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   padding: 10px 14px 14px;
 }
 .hub-ec-layout {
   display: grid;
   grid-template-columns: minmax(10rem, 0.85fr) minmax(14rem, 1.2fr);
   gap: 10px;
+  flex: 1;
   min-height: var(--hub-ec-layout-min-height, 0);
+  align-items: stretch;
+}
+.hub-ec-left {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.hub-ec-right {
+  min-height: 0;
+  overflow: auto;
 }
 .hub-ec-toolbar {
   margin-bottom: 8px;
+  flex-shrink: 0;
 }
 .hub-ec-text-btn {
   border: 1px solid var(--hub-ec-border, #3f3f46);
@@ -253,7 +271,8 @@ const STYLES = `/* Shared Evidence Creators floating dialog (hub-ec-*)
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: var(--hub-ec-list-max-height, min(40vh, 18rem));
+  flex: 1;
+  min-height: 0;
   overflow: auto;
 }
 .hub-ec-row {
@@ -747,6 +766,7 @@ const MODALITY_BLOCK_LABELS = {
   flexray: 'Needs CR/DX',
   txrv: 'Needs CR/DX',
   tangerine: 'Needs CT',
+  impactseg: 'Needs CT / CBCT / MR',
   dental: 'Needs CT/CBCT',
   vox2seglam: 'Needs MR',
   totalseg: 'Needs CT/MR',
@@ -760,6 +780,19 @@ const TANGERINE_EMBEDDING_CHOICES = [
   { value: 'class', label: 'Class' },
   { value: 'pooled', label: 'Pooled' },
   { value: 'concat', label: 'Concat' },
+];
+
+/** @type {Array<{ value: string, label: string }>} */
+const IMPACTSEG_MODEL_CHOICES = [
+  { value: 'fine-3d', label: 'Fine 3D' },
+  { value: 'fine-2.5d', label: 'Fine 2.5D' },
+  { value: 'coarse', label: 'Coarse' },
+];
+
+/** @type {Array<{ value: string, label: string }>} */
+const IMPACTSEG_ENSEMBLE_CHOICES = [
+  { value: '1', label: '1 fold' },
+  { value: '5', label: '5 folds' },
 ];
 
 /**
@@ -1012,7 +1045,7 @@ export function createEvidenceCreatorsDialog(options) {
     tsTaskRow
   );
 
-  // Run row (FleXray / TANGERINE option select + Run).
+  // Run row (FleXray / TANGERINE / IMPACT-Seg option selects + Run).
   const runRow = h('div', c('run-row'));
   const flexraySelect = /** @type {HTMLSelectElement} */ (
     h('select', c('flexray-select'), {
@@ -1035,6 +1068,34 @@ export function createEvidenceCreatorsDialog(options) {
     tangerineSelect.append(opt);
   }
   tangerineSelect.value = 'pre_logits';
+  const impactsegModelSelect = /** @type {HTMLSelectElement} */ (
+    h('select', c('flexray-select'), {
+      ec: 'impactseg-model',
+      attrs: { 'aria-label': 'IMPACT-Seg model' },
+    })
+  );
+  impactsegModelSelect.hidden = true;
+  for (const choice of IMPACTSEG_MODEL_CHOICES) {
+    const opt = doc.createElement('option');
+    opt.value = choice.value;
+    opt.textContent = choice.label;
+    impactsegModelSelect.append(opt);
+  }
+  impactsegModelSelect.value = 'fine-3d';
+  const impactsegEnsembleSelect = /** @type {HTMLSelectElement} */ (
+    h('select', c('flexray-select'), {
+      ec: 'impactseg-ensemble',
+      attrs: { 'aria-label': 'IMPACT-Seg ensemble' },
+    })
+  );
+  impactsegEnsembleSelect.hidden = true;
+  for (const choice of IMPACTSEG_ENSEMBLE_CHOICES) {
+    const opt = doc.createElement('option');
+    opt.value = choice.value;
+    opt.textContent = choice.label;
+    impactsegEnsembleSelect.append(opt);
+  }
+  impactsegEnsembleSelect.value = '5';
   const runBtn = /** @type {HTMLButtonElement} */ (
     h('button', `${c('text-btn')} ${c('run-btn')}`, {
       ec: 'run',
@@ -1043,7 +1104,13 @@ export function createEvidenceCreatorsDialog(options) {
     })
   );
   runBtn.disabled = true;
-  runRow.append(flexraySelect, tangerineSelect, runBtn);
+  runRow.append(
+    flexraySelect,
+    tangerineSelect,
+    impactsegModelSelect,
+    impactsegEnsembleSelect,
+    runBtn
+  );
 
   const logEl = h('pre', c('log'), {
     ec: 'log',
@@ -1718,6 +1785,23 @@ export function createEvidenceCreatorsDialog(options) {
     tangerineSelect.hidden = !show;
   }
 
+  function syncImpactsegEnsembleLock() {
+    const model = String(impactsegModelSelect.value || '').trim() || 'fine-3d';
+    if (model === 'coarse') {
+      impactsegEnsembleSelect.value = '1';
+      impactsegEnsembleSelect.disabled = true;
+    } else {
+      impactsegEnsembleSelect.disabled = false;
+    }
+  }
+
+  function populateImpactsegSelects() {
+    const show = state.selectedId === 'impactseg';
+    impactsegModelSelect.hidden = !show;
+    impactsegEnsembleSelect.hidden = !show;
+    if (show) syncImpactsegEnsembleLock();
+  }
+
   async function ensureFlexrayChoices() {
     populateFlexraySelect();
     if (state.selectedId !== 'flexray' || flexray.loaded || flexray.loading) {
@@ -1784,6 +1868,7 @@ export function createEvidenceCreatorsDialog(options) {
     }
     void ensureFlexrayChoices();
     populateTangerineSelect();
+    populateImpactsegSelects();
   }
 
   /**
@@ -2046,6 +2131,16 @@ export function createEvidenceCreatorsDialog(options) {
           contextExtras,
           buildInferenceRunContextExtras(server, { embeddingType })
         );
+      } else if (server.id === 'impactseg') {
+        syncImpactsegEnsembleLock();
+        const model =
+          String(impactsegModelSelect.value || '').trim() || 'fine-3d';
+        const ensemble = Number(impactsegEnsembleSelect.value) === 5 ? 5 : 1;
+        appendLog(`IMPACT-Seg model: ${model}, ensemble: ${ensemble}`);
+        Object.assign(
+          contextExtras,
+          buildInferenceRunContextExtras(server, { model, ensemble })
+        );
       } else {
         Object.assign(contextExtras, buildInferenceRunContextExtras(server, null));
       }
@@ -2210,6 +2305,10 @@ export function createEvidenceCreatorsDialog(options) {
   refreshBtn.addEventListener('click', () => {
     void probeAll();
   });
+  impactsegModelSelect.addEventListener('change', () => {
+    syncImpactsegEnsembleLock();
+  });
+
   runBtn.addEventListener('click', () => {
     void runSelected();
   });

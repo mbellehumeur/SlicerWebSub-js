@@ -842,6 +842,8 @@ export default class HubService extends PubSubService {
       models?: string[];
       embeddingType?: string;
       quality?: string;
+      model?: string;
+      ensemble?: number | string;
       /** Required pin — refuse product-only fan-out. */
       targetSubscriberName?: string;
     } = {}
@@ -2044,9 +2046,18 @@ export default class HubService extends PubSubService {
         await result;
       }
 
+      // SEG parse never completed — do not spam addSegmentationRepresentation.
+      if (!hasSegmentationState()) {
+        return {
+          status: 'pending',
+          modality,
+          reason: 'SEG parse failed / not in state',
+        };
+      }
+
       // Remounting an already-hung stack/volume pane is often a React memo no-op,
       // so presentations never apply. FleXray-style: add the representation directly.
-      if (hasSegmentationState() && !hasSegRepOnViewport()) {
+      if (!hasSegRepOnViewport()) {
         const vpType = String(
           viewportGridService.getState()?.viewports?.get(viewportId)
             ?.viewportOptions?.viewportType || ''
@@ -2071,7 +2082,7 @@ export default class HubService extends PubSubService {
         }
       }
 
-      if (!hasSegmentationState() || !hasSegRepOnViewport()) {
+      if (!hasSegRepOnViewport()) {
         return {
           status: 'pending',
           modality,

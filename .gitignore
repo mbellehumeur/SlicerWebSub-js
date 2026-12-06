@@ -8,6 +8,8 @@ packages/worklist/worklist.js
 packages/worklist/about.js
 packages/reporting/reporting.js
 packages/classroom/classroom.js
+packages/ihe-aira/aira.js
+packages/hands-hover/handshover.js
 
 # caches / env / OS / IDE
 *.tsbuildinfo

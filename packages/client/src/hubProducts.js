@@ -81,6 +81,13 @@ export const HUB_PRODUCT_MATCHERS = Object.freeze({
     p === 'FLEX_RAY' ||
     p.startsWith('FLEX_RAY'),
   tangerine: (p) => p === 'TANGERINE' || p.startsWith('TANGERINE'),
+  impactseg: (p) =>
+    p === 'IMPACTSEG' ||
+    p.startsWith('IMPACTSEG') ||
+    p === 'IMPACT_SEG' ||
+    p.startsWith('IMPACT_SEG') ||
+    p === 'IMPACT-SEG' ||
+    p.startsWith('IMPACT-SEG'),
   reporting: (p) =>
     p === 'RPT' ||
     p.startsWith('RPT-') ||

@@ -82,7 +82,6 @@
   --hub-ec-accent: var(--wl-accent);
   --hub-ec-width: min(600px, calc(100vw - 24px));
   --hub-ec-max-height: min(75vh, 680px);
-  --hub-ec-list-max-height: min(42vh, 18rem);
   --hub-ec-log-max-height: 10rem;
 }
 

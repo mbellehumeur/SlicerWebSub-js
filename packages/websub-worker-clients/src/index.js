@@ -6,6 +6,7 @@ export {
   isFlexrayEligibleModality,
   isDentalEligibleModality,
   isTangerineEligibleModality,
+  isImpactsegEligibleModality,
   isVox2seglamEligibleModality,
   isTotalSegEligibleModality,
   isEucaimEligibleModality,

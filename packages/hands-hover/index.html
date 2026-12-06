@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-theme="slicerlive">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HandsHover</title>
+  <link rel="stylesheet" href="themes.css">
+</head>
+<body>
+  <div id="app">
+    <header class="rp-header">
+      <div class="rp-header-start">
+        <span class="rp-brand">HandsHover</span>
+        <span id="trackingDetail" class="hh-tracking-status rp-muted" aria-live="polite">
+          Camera idle
+        </span>
+        <span
+          id="gestureStatus"
+          class="hh-gesture-status rp-muted"
+          aria-live="polite"
+        ></span>
+        <span
+          id="sceneLed"
+          class="hh-led"
+          title="Blinks when a scene-update is sent"
+          aria-hidden="true"
+        ></span>
+      </div>
+      <div class="rp-header-center">
+        <div class="hh-header-controls" role="group" aria-label="HandsHover control">
+          <button type="button" id="startBtn" class="rp-viewer-btn">
+            Start
+          </button>
+          <button type="button" id="pauseBtn" class="rp-viewer-btn" disabled>
+            Pause
+          </button>
+          <button type="button" id="stopBtn" class="rp-viewer-btn" disabled>
+            Stop
+          </button>
+        </div>
+      </div>
+      <div class="rp-header-actions">
+        <div class="rp-menu-wrap">
+          <button
+            type="button"
+            id="castSettingsBtn"
+            class="rp-icon-btn"
+            aria-label="Help"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            title="Help"
+          >
+            ?
+          </button>
+          <div id="castSettingsMenu" class="rp-menu" role="menu" hidden>
+            <button type="button" id="castAboutBtn" class="rp-menu-item" role="menuitem">
+              About…
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="rp-main hh-main">
+      <section class="rp-panel hh-camera" aria-label="Camera">
+        <div class="hh-preview">
+          <video id="previewVideo" playsinline muted></video>
+          <canvas id="previewOverlay"></canvas>
+        </div>
+      </section>
+
+      <section class="rp-panel hh-help" aria-label="Gestures">
+        <p class="hh-intro">
+          Touchless 3D camera control via webcam hand tracking. Publishes MRSON
+          <code>scene-update</code> events to Image Display actors.
+        </p>
+        <p class="rp-muted hh-intro-credit">
+          Gesture engine from
+          <a href="https://github.com/PaulMLH/HandsHover" target="_blank" rel="noopener">HandsHover</a>
+          by Dr Paul Martre (Apache 2.0). Uses <code>@slicer-hub/client</code>.
+          Camera images stay on this computer. Research tool — not a medical device.
+        </p>
+        <div class="hh-device-row">
+          <label class="hh-field hh-field-inline">
+            <span class="rp-muted">Device</span>
+            <select id="cameraSelect"></select>
+          </label>
+          <button type="button" id="refreshCamerasBtn" class="rp-viewer-btn">
+            Refresh
+          </button>
+        </div>
+        <h2 class="hh-panel-title">3D gestures (v1)</h2>
+        <ul class="hh-gesture-list">
+          <li><strong>Pinch + move</strong> — rotate</li>
+          <li><strong>Index + move</strong> — pan</li>
+          <li><strong>Fist + up/down</strong> — zoom</li>
+          <li><strong>Thumb up (1 s)</strong> — Reset view</li>
+          <li><strong>Two fists (1 s)</strong> — pause / resume</li>
+        </ul>
+      </section>
+
+      <details class="rp-panel hh-scene-log" aria-label="scene-update log">
+        <summary class="hh-log-header">
+          <h2 class="hh-panel-title">scene-update out</h2>
+          <button type="button" id="clearSceneLogBtn" class="rp-viewer-btn">Clear</button>
+        </summary>
+        <textarea
+          id="sceneUpdateLog"
+          class="hh-log"
+          readonly
+          rows="12"
+          spellcheck="false"
+          placeholder="Outbound scene-update messages appear here…"
+        ></textarea>
+      </details>
+    </main>
+  </div>
+
+  <div id="aboutModal" class="rp-modal-backdrop" hidden>
+    <div class="rp-modal" role="dialog" aria-labelledby="aboutTitle">
+      <div class="rp-modal-header">
+        <h2 id="aboutTitle">About HandsHover</h2>
+        <button type="button" class="rp-modal-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="rp-modal-body">
+        <p>
+          Touchless 3D camera control via webcam hand tracking. Publishes Hub
+          <code>scene-update</code> ops to Image Display (<code>cam1</code>).
+        </p>
+        <p class="rp-muted">
+          Gesture engine from
+          <a href="https://github.com/PaulMLH/HandsHover" target="_blank" rel="noopener">HandsHover</a>
+          by Dr Paul Martre (Apache 2.0). Uses <code>@slicer-hub/client</code>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="handshover.js"></script>
+</body>
+</html>

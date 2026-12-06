@@ -131,6 +131,15 @@ export function isTotalSegEligibleModality(modality) {
 }
 
 /**
+ * IMPACT-Seg: CT / CBCT / MR whole-body anatomical segmentation.
+ * @param {unknown} modality
+ * @returns {boolean}
+ */
+export function isImpactsegEligibleModality(modality) {
+  return isTotalSegEligibleModality(modality);
+}
+
+/**
  * EUCAIM nnU-Net: CT / MR / PT (catalog modalities).
  * @param {unknown} modality
  * @returns {boolean}
@@ -266,6 +275,15 @@ export function modalityEligibilityForServer(serverId, modality) {
   if (id === 'totalseg') {
     if (isTotalSegEligibleModality(m)) return { ok: true, reason: '' };
     return { ok: false, reason: 'Needs CT/MR' };
+  }
+  if (id === 'impactseg') {
+    if (isImpactsegEligibleModality(m)) return { ok: true, reason: '' };
+    return {
+      ok: false,
+      reason: m
+        ? `IMPACT-Seg requires CT, CBCT or MR (open study modality: ${m}).`
+        : 'Needs CT / CBCT / MR',
+    };
   }
   if (id === 'eucaim') {
     if (isEucaimEligibleModality(m)) return { ok: true, reason: '' };

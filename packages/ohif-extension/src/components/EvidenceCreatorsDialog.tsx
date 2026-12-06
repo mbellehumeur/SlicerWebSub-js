@@ -89,9 +89,20 @@ const EC_STYLES = `
   display: grid;
   grid-template-columns: minmax(10rem, 0.85fr) minmax(14rem, 1.2fr);
   gap: 10px;
+  flex: 1;
   min-height: var(--hub-ec-layout-min-height, 0);
+  align-items: stretch;
 }
-.hub-ec-toolbar { margin-bottom: 8px; }
+.hub-ec-left {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.hub-ec-right {
+  min-height: 0;
+  overflow: auto;
+}
+.hub-ec-toolbar { margin-bottom: 8px; flex-shrink: 0; }
 .hub-ec-refresh {
   border: 1px solid hsl(var(--input));
   background: hsl(var(--muted));
@@ -107,7 +118,8 @@ const EC_STYLES = `
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: var(--hub-ec-list-max-height, min(40vh, 18rem));
+  flex: 1;
+  min-height: 0;
   overflow: auto;
 }
 .hub-ec-row {
@@ -408,15 +420,17 @@ const EC_STYLES = `
   --hub-ec-max-height: min(72vh, 640px);
   --hub-ec-min-width: 280px;
   --hub-ec-min-height: 200px;
-  --hub-ec-list-max-height: min(40vh, 18rem);
   --hub-ec-log-max-height: 10rem;
+  /* Override DialogContent's Tailwind grid so the left list can flex-fill */
+  display: flex !important;
+  flex-direction: column;
   /* No width !important — browser resize sets inline width/height */
   width: var(--hub-ec-width);
   min-width: var(--hub-ec-min-width);
   min-height: var(--hub-ec-min-height);
   max-width: calc(100vw - 16px) !important;
   max-height: min(var(--hub-ec-max-height), calc(100vh - 16px)) !important;
-  overflow: auto;
+  overflow: hidden;
   resize: both;
 }
 .hub-ec-dialog .drag-handle {
@@ -460,6 +474,10 @@ function expandStatusUpdateLogLines(message: string): string[] {
     dim?: unknown;
     embedding?: unknown;
     norm?: unknown;
+    seg?: unknown;
+    ensemble?: unknown;
+    cache_model?: unknown;
+    cacheModel?: unknown;
   };
   const embedding = record.embedding;
   if (Array.isArray(embedding)) {
@@ -475,6 +493,20 @@ function expandStatusUpdateLogLines(message: string): string[] {
       : '';
     const typePart = embeddingType ? ` type=${embeddingType}` : '';
     return [`RESULT: model=${model}${typePart} dim=${dim}${norm}`];
+  }
+  const seg = String(record.seg ?? '').trim();
+  const cacheModel = String(
+    record.cache_model ?? record.cacheModel ?? ''
+  ).trim();
+  if (seg || cacheModel || record.ensemble != null) {
+    const model = String(record.model ?? '').trim() || 'impactseg';
+    const ensembleRaw = Number(record.ensemble);
+    const ensemble = Number.isFinite(ensembleRaw)
+      ? ` ensemble=${ensembleRaw}`
+      : '';
+    const segPart = seg ? ` seg=${seg}` : '';
+    const cachePart = cacheModel ? ` cache=${cacheModel}` : '';
+    return [`RESULT: model=${model}${ensemble}${segPart}${cachePart}`];
   }
   const preds = record.preds;
   if (!preds || typeof preds !== 'object' || Array.isArray(preds)) {
@@ -507,6 +539,17 @@ const TANGERINE_EMBEDDING_CHOICES = [
   { id: 'class', label: 'Class' },
   { id: 'pooled', label: 'Pooled' },
   { id: 'concat', label: 'Concat' },
+] as const;
+
+const IMPACTSEG_MODEL_CHOICES = [
+  { id: 'fine-3d', label: 'Fine 3D' },
+  { id: 'fine-2.5d', label: 'Fine 2.5D' },
+  { id: 'coarse', label: 'Coarse' },
+] as const;
+
+const IMPACTSEG_ENSEMBLE_CHOICES = [
+  { id: '1', label: '1 fold' },
+  { id: '5', label: '5 folds' },
 ] as const;
 
 /** Hub FleXray quality values (browser local supports only low/high). */
@@ -563,6 +606,8 @@ function EvidenceCreatorsDialog({
   >([]);
   const [tangerineEmbeddingType, setTangerineEmbeddingType] =
     useState('pre_logits');
+  const [impactsegModel, setImpactsegModel] = useState('fine-3d');
+  const [impactsegEnsemble, setImpactsegEnsemble] = useState('5');
   const [eucaimSelectedModels, setEucaimSelectedModels] = useState<string[]>(
     []
   );
@@ -707,6 +752,8 @@ function EvidenceCreatorsDialog({
 
   const isFlexray = selectedServer?.id === 'flexray';
   const isTangerine = selectedServer?.id === 'tangerine';
+  const isImpactseg = selectedServer?.id === 'impactseg';
+  const impactsegEnsembleLocked = impactsegModel === 'coarse';
   const flexrayHubOnline =
     isFlexray && wsConnected && Boolean(selectedRow?.probe?.online);
   const selectedHubOnline = Boolean(selectedRow?.probe?.online);
@@ -1043,7 +1090,7 @@ function EvidenceCreatorsDialog({
         return;
       }
 
-      keepOpenAfterJobRef.current = false;
+      keepOpenAfterJobRef.current = isImpactseg;
       const pin = String(selectedSubscriberName || '').trim();
       if (!pin) {
         throw new Error('No worker instance selected — refresh status.');
@@ -1058,6 +1105,21 @@ function EvidenceCreatorsDialog({
         : '';
       if (embeddingType) {
         appendLog(`TANGERINE embedding type: ${embeddingType}`);
+      }
+      const impactsegModelForHub = isImpactseg
+        ? String(impactsegModel || 'fine-3d').trim() || 'fine-3d'
+        : '';
+      const impactsegEnsembleForHub = isImpactseg
+        ? impactsegModelForHub === 'coarse'
+          ? 1
+          : Number(impactsegEnsemble) === 5
+            ? 5
+            : 1
+        : undefined;
+      if (impactsegModelForHub) {
+        appendLog(
+          `IMPACT-Seg model: ${impactsegModelForHub}, ensemble: ${impactsegEnsembleForHub}`
+        );
       }
       const flexrayQualityForHub =
         selectedServer.id === 'flexray'
@@ -1075,9 +1137,14 @@ function EvidenceCreatorsDialog({
               ? { models: modelIds }
               : embeddingType
                 ? { embeddingType }
-                : flexrayQualityForHub
-                  ? { quality: flexrayQualityForHub }
-                  : {}),
+                : impactsegModelForHub
+                  ? {
+                      model: impactsegModelForHub,
+                      ensemble: impactsegEnsembleForHub,
+                    }
+                  : flexrayQualityForHub
+                    ? { quality: flexrayQualityForHub }
+                    : {}),
           targetSubscriberName: pin,
         }
       );
@@ -1426,6 +1493,72 @@ function EvidenceCreatorsDialog({
                       </SelectTrigger>
                       <SelectContent className="max-h-72">
                         {TANGERINE_EMBEDDING_CHOICES.map(choice => (
+                          <SelectItem key={choice.id} value={choice.id}>
+                            {choice.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </>
+              ) : null}
+              {isImpactseg ? (
+                <>
+                  <Label
+                    htmlFor="ec-impactseg-model"
+                    className="hub-ec-quality-label"
+                  >
+                    Model
+                  </Label>
+                  <div className="hub-ec-model-select">
+                    <Select
+                      value={impactsegModel || 'fine-3d'}
+                      onValueChange={value => {
+                        setImpactsegModel(value);
+                        if (value === 'coarse') {
+                          setImpactsegEnsemble('1');
+                        }
+                      }}
+                    >
+                      <SelectTrigger
+                        id="ec-impactseg-model"
+                        aria-label="IMPACT-Seg model"
+                      >
+                        <SelectValue placeholder="Fine 3D" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-72">
+                        {IMPACTSEG_MODEL_CHOICES.map(choice => (
+                          <SelectItem key={choice.id} value={choice.id}>
+                            {choice.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Label
+                    htmlFor="ec-impactseg-ensemble"
+                    className="hub-ec-quality-label"
+                  >
+                    Ensemble
+                  </Label>
+                  <div className="hub-ec-model-select">
+                    <Select
+                      value={
+                        impactsegEnsembleLocked
+                          ? '1'
+                          : impactsegEnsemble || '5'
+                      }
+                      onValueChange={value => setImpactsegEnsemble(value)}
+                      disabled={impactsegEnsembleLocked}
+                    >
+                      <SelectTrigger
+                        id="ec-impactseg-ensemble"
+                        aria-label="IMPACT-Seg ensemble"
+                      >
+                        <SelectValue placeholder="1 fold" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-72">
+                        {IMPACTSEG_ENSEMBLE_CHOICES.map(choice => (
                           <SelectItem key={choice.id} value={choice.id}>
                             {choice.label}
                           </SelectItem>

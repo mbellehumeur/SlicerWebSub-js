@@ -1,3 +1,5 @@
+import { isRunningInCloud } from './deployment.js';
+
 export function httpUrlFromHubEndpoint(hubEndpoint) {
   const trimmed = String(hubEndpoint ?? '').trim();
   if (!trimmed) {
@@ -36,6 +38,69 @@ export const HUB_CLASSROOM_WINDOW_NAME = 'hubViewer-classroom';
 
 /** Named window for the Worklist SPA (focus/reclaim from IRA and reporting). */
 export const HUB_WORKLIST_WINDOW_NAME = 'hubViewer-worklist';
+
+/** Named window for the HandsHover gesture SPA (IRA / OHIF header). */
+export const HUB_HANDSHOVER_WINDOW_NAME = 'hubViewer-handshover';
+
+/** Local dual-server HandsHover SPA. */
+export const HANDSHOVER_CLIENT_LOCAL_URL = 'http://localhost:8180/';
+
+/** Hub SPA mount path for HandsHover. */
+export const HANDSHOVER_CLIENT_MOUNT_PATH = '/hands-hover-client/';
+
+/**
+ * True when HandsHover should open via same-origin hub mount.
+ * @param {Location | null | undefined} [location]
+ * @returns {boolean}
+ */
+function shouldUseHandsHoverHubMount(
+  location = typeof window !== 'undefined' ? window.location : null
+) {
+  if (!location) return false;
+  if (isRunningInCloud(location)) return true;
+  const path = String(location.pathname || '');
+  return (
+    path.startsWith('/slicerlive') ||
+    path.startsWith('/ohif') ||
+    path.startsWith('/hands-hover-client') ||
+    path.startsWith('/handshover-client') ||
+    path.startsWith('/worklist-client') ||
+    path.startsWith('/classroom-client') ||
+    path.startsWith('/reporting-client') ||
+    path.startsWith('/ihe-aira-client')
+  );
+}
+
+/**
+ * Base URL for the HandsHover SPA.
+ * @param {Location | null | undefined} [location]
+ * @returns {string}
+ */
+export function resolveHandsHoverClientUrl(
+  location = typeof window !== 'undefined' ? window.location : null
+) {
+  if (location && shouldUseHandsHoverHubMount(location)) {
+    return `${location.origin}${HANDSHOVER_CLIENT_MOUNT_PATH}`;
+  }
+  return HANDSHOVER_CLIENT_LOCAL_URL;
+}
+
+/**
+ * HandsHover deep-link with optional topic / id-token.
+ * @param {{ topic?: string, token?: string, location?: Location | null }} [opts]
+ * @returns {string}
+ */
+export function buildHandsHoverOpenUrl(opts = {}) {
+  const location =
+    opts.location ??
+    (typeof window !== 'undefined' ? window.location : null);
+  const url = new URL(resolveHandsHoverClientUrl(location));
+  const topic = String(opts.topic || '').trim();
+  const token = String(opts.token || '').trim();
+  if (topic) url.searchParams.set('topic', topic);
+  if (token) url.searchParams.set('id-token', token);
+  return url.toString();
+}
 
 /**
  * @typedef {{ left?: number, top?: number, width?: number, height?: number }} HubPopupOpenerBounds

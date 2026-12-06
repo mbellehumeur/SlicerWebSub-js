@@ -6,6 +6,10 @@ import {
   TooltipTrigger,
 } from '@ohif/ui-next';
 import { useSystem } from '@ohif/core';
+import {
+  HUB_HANDSHOVER_WINDOW_NAME,
+  buildHandsHoverOpenUrl,
+} from '@slicer-hub/client';
 import HubService from '../services/HubService';
 import EvidenceCreatorsDialog from './EvidenceCreatorsDialog';
 import ConferenceDialog from './ConferenceDialog';
@@ -18,6 +22,27 @@ import {
   hubHeaderStatusEqual,
   type HubHeaderStatusState,
 } from '../hub/hub-header-status';
+
+/** Lucide-style Hand for HandsHover. */
+function HandsHoverIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
+      <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" />
+      <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" />
+      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+    </svg>
+  );
+}
 
 /** Magic-wand icon (lucide-style) for Evidence Creators. */
 function MagicWandIcon({ className }: { className?: string }) {
@@ -70,6 +95,48 @@ function ConferencingIcon({ className }: { className?: string }) {
   );
 }
 
+function HandsHoverButton({
+  wsState,
+  onClick,
+}: {
+  wsState: string;
+  onClick: () => void;
+}) {
+  const connected = wsState === 'connected';
+  const connecting = wsState === 'connecting';
+  const colorClass = !connected
+    ? connecting
+      ? 'text-yellow-400'
+      : 'text-muted-foreground opacity-80'
+    : 'text-foreground';
+  const tooltip = connected
+    ? 'HandsHover — gesture camera control'
+    : 'HandsHover (connect to Hub first)';
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={!connected}
+            className={`hover:bg-muted ${colorClass} ${
+              connecting ? 'animate-pulse' : ''
+            }`}
+            aria-label="HandsHover"
+            onClick={onClick}
+          >
+            <HandsHoverIcon className="h-5 w-5" />
+          </Button>
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{tooltip}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 function EvidenceCreatorsButton({
   wsState,
   anyOnline,
@@ -106,6 +173,13 @@ function EvidenceCreatorsButton({
       <TooltipContent side="bottom">Evidence Creators</TooltipContent>
     </Tooltip>
   );
+}
+
+function openHandsHoverFromHub(hubService: HubService): void {
+  const topic = hubService.getSessionConfig()?.topic?.trim() ?? '';
+  const token = String(hubService.getConnectionState()?.token || '').trim();
+  const href = buildHandsHoverOpenUrl({ topic, token });
+  window.open(href, HUB_HANDSHOVER_WINDOW_NAME);
 }
 
 function conferenceTooltip(
@@ -251,6 +325,10 @@ function HubHeaderStatus() {
   return (
     <>
       <div className="mr-1 inline-flex max-w-[min(100vw,42rem)] flex-wrap items-center gap-1">
+        <HandsHoverButton
+          wsState={status.wsState}
+          onClick={() => openHandsHoverFromHub(hubService)}
+        />
         <EvidenceCreatorsButton
           wsState={status.wsState}
           anyOnline={anyOnline}

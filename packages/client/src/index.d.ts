@@ -522,6 +522,17 @@ export const HUB_REPORTING_WINDOW_NAME: string;
 export const HUB_AIRA_WINDOW_NAME: string;
 export const HUB_CLASSROOM_WINDOW_NAME: string;
 export const HUB_WORKLIST_WINDOW_NAME: string;
+export const HUB_HANDSHOVER_WINDOW_NAME: string;
+export const HANDSHOVER_CLIENT_LOCAL_URL: string;
+export const HANDSHOVER_CLIENT_MOUNT_PATH: string;
+export function resolveHandsHoverClientUrl(
+  location?: Location | null
+): string;
+export function buildHandsHoverOpenUrl(opts?: {
+  topic?: string;
+  token?: string;
+  location?: Location | null;
+}): string;
 
 export type HubPopupOpenerBounds = {
   left?: number;
@@ -551,6 +562,7 @@ export const DENTAL_SEG_PRODUCT_ALIASES: readonly string[];
 export const TORCHXRAYVISION_PRODUCT_ALIASES: readonly string[];
 export const FLEXRAY_PRODUCT_ALIASES: readonly string[];
 export const TANGERINE_PRODUCT_ALIASES: readonly string[];
+export const IMPACTSEG_PRODUCT_ALIASES: readonly string[];
 export const MHUB_PRODUCT_ALIASES: readonly string[];
 export const EUCAIM_PRODUCT_ALIASES: readonly string[];
 export const VOX2SEGLAM_PRODUCT_ALIASES: readonly string[];
@@ -622,6 +634,8 @@ export function buildInferenceRunContextExtras(
     models?: string[];
     embeddingType?: string;
     quality?: string;
+    model?: string;
+    ensemble?: number | string;
   } | null
 ): Record<string, unknown>;
 
@@ -641,6 +655,7 @@ export type CastProductMatcherKind =
   | 'txrv'
   | 'flexray'
   | 'tangerine'
+  | 'impactseg'
   | 'reporting'
   | 'classroom'
   | string;
@@ -1034,6 +1049,7 @@ export function isDentalSegProduct(name: string): boolean;
 export function isTorchXrayVisionProduct(name: string): boolean;
 export function isFlexrayProduct(name: string): boolean;
 export function isTangerineProduct(name: string): boolean;
+export function isImpactsegProduct(name: string): boolean;
 export function isMhubProduct(name: string): boolean;
 export function isEucaimProduct(name: string): boolean;
 export function isVox2seglamProduct(name: string): boolean;
@@ -1060,6 +1076,9 @@ export function torchXrayVisionAvailableFromStatusResponses(
   responses: CastRequestResponseItem[]
 ): boolean;
 export function tangerineAvailableFromStatusResponses(
+  responses: CastRequestResponseItem[]
+): boolean;
+export function impactsegAvailableFromStatusResponses(
   responses: CastRequestResponseItem[]
 ): boolean;
 export function mhubAvailableFromStatusResponses(
@@ -1215,6 +1234,11 @@ declare const HubClientLegacy: {
   HUB_AIRA_WINDOW_NAME: typeof HUB_AIRA_WINDOW_NAME;
   HUB_CLASSROOM_WINDOW_NAME: typeof HUB_CLASSROOM_WINDOW_NAME;
   HUB_WORKLIST_WINDOW_NAME: typeof HUB_WORKLIST_WINDOW_NAME;
+  HUB_HANDSHOVER_WINDOW_NAME: typeof HUB_HANDSHOVER_WINDOW_NAME;
+  HANDSHOVER_CLIENT_LOCAL_URL: typeof HANDSHOVER_CLIENT_LOCAL_URL;
+  HANDSHOVER_CLIENT_MOUNT_PATH: typeof HANDSHOVER_CLIENT_MOUNT_PATH;
+  resolveHandsHoverClientUrl: typeof resolveHandsHoverClientUrl;
+  buildHandsHoverOpenUrl: typeof buildHandsHoverOpenUrl;
   castReportingPopupPlacement: typeof castReportingPopupPlacement;
   hubReportingPopupFeatures: typeof hubReportingPopupFeatures;
   placeHubPopupWindow: typeof placeHubPopupWindow;
@@ -1245,6 +1269,11 @@ declare const HubClientLegacy: {
   HUB_AIRA_WINDOW_NAME: typeof HUB_AIRA_WINDOW_NAME;
   HUB_CLASSROOM_WINDOW_NAME: typeof HUB_CLASSROOM_WINDOW_NAME;
   HUB_WORKLIST_WINDOW_NAME: typeof HUB_WORKLIST_WINDOW_NAME;
+  HUB_HANDSHOVER_WINDOW_NAME: typeof HUB_HANDSHOVER_WINDOW_NAME;
+  HANDSHOVER_CLIENT_LOCAL_URL: typeof HANDSHOVER_CLIENT_LOCAL_URL;
+  HANDSHOVER_CLIENT_MOUNT_PATH: typeof HANDSHOVER_CLIENT_MOUNT_PATH;
+  resolveHandsHoverClientUrl: typeof resolveHandsHoverClientUrl;
+  buildHandsHoverOpenUrl: typeof buildHandsHoverOpenUrl;
   castReportingPopupPlacement: typeof castReportingPopupPlacement;
   hubReportingPopupFeatures: typeof hubReportingPopupFeatures;
   placeHubPopupWindow: typeof placeHubPopupWindow;
@@ -1320,6 +1349,7 @@ declare const HubClientLegacy: {
   isDentalSegProduct: typeof isDentalSegProduct;
   isTorchXrayVisionProduct: typeof isTorchXrayVisionProduct;
   isTangerineProduct: typeof isTangerineProduct;
+  isImpactsegProduct: typeof isImpactsegProduct;
   isMhubProduct: typeof isMhubProduct;
   isEucaimProduct: typeof isEucaimProduct;
   isVox2seglamProduct: typeof isVox2seglamProduct;
@@ -1329,6 +1359,7 @@ declare const HubClientLegacy: {
   dentalSegAvailableFromStatusResponses: typeof dentalSegAvailableFromStatusResponses;
   torchXrayVisionAvailableFromStatusResponses: typeof torchXrayVisionAvailableFromStatusResponses;
   tangerineAvailableFromStatusResponses: typeof tangerineAvailableFromStatusResponses;
+  impactsegAvailableFromStatusResponses: typeof impactsegAvailableFromStatusResponses;
   mhubAvailableFromStatusResponses: typeof mhubAvailableFromStatusResponses;
   eucaimAvailableFromStatusResponses: typeof eucaimAvailableFromStatusResponses;
   vox2seglamAvailableFromStatusResponses: typeof vox2seglamAvailableFromStatusResponses;
@@ -1374,6 +1405,8 @@ declare const HubClientLegacy: {
   resolveHubConferenceView: typeof resolveHubConferenceView;
   resolveHubFileMessage: typeof resolveHubFileMessage;
   resolveHubAdminUrl: typeof resolveHubAdminUrl;
+  resolveHandsHoverClientUrl: typeof resolveHandsHoverClientUrl;
+  buildHandsHoverOpenUrl: typeof buildHandsHoverOpenUrl;
   resolveHubPublishEnvelopeFields: typeof resolveHubPublishEnvelopeFields;
   resolveImagingStudyOpenPlan: typeof resolveImagingStudyOpenPlan;
   resolveTargetActorForWire: typeof resolveTargetActorForWire;
@@ -1392,6 +1425,7 @@ declare const HubClientLegacy: {
   DENTAL_SEG_PRODUCT_ALIASES: typeof DENTAL_SEG_PRODUCT_ALIASES;
   TORCHXRAYVISION_PRODUCT_ALIASES: typeof TORCHXRAYVISION_PRODUCT_ALIASES;
   TANGERINE_PRODUCT_ALIASES: typeof TANGERINE_PRODUCT_ALIASES;
+  IMPACTSEG_PRODUCT_ALIASES: typeof IMPACTSEG_PRODUCT_ALIASES;
   MHUB_PRODUCT_ALIASES: typeof MHUB_PRODUCT_ALIASES;
   EUCAIM_PRODUCT_ALIASES: typeof EUCAIM_PRODUCT_ALIASES;
   VOX2SEGLAM_PRODUCT_ALIASES: typeof VOX2SEGLAM_PRODUCT_ALIASES;

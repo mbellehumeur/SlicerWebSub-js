@@ -2,6 +2,7 @@ import dcmjs from 'dcmjs';
 import { DicomMetadataStore } from '@ohif/core';
 import dicomImageLoader from '@cornerstonejs/dicom-image-loader';
 import { LOG_PREFIX } from './constants';
+import { ensureSegPlaneOrientation } from './ensure-seg-plane-orientation';
 
 function hubDicomFileName(
   sopInstanceUID: string | undefined,
@@ -66,6 +67,10 @@ export function addHubDicomToMetadataStore(
     if (sourceUrl && (sourceUrl.startsWith('http://') || sourceUrl.startsWith('https://'))) {
       naturalizedDataset._hubSourceUrl = sourceUrl;
     }
+    // CR/DX FleXray SEGs often omit PlaneOrientationSequence; inject before load.
+    ensureSegPlaneOrientation(naturalizedDataset as Record<string, unknown>, {
+      getStudy: studyUID => DicomMetadataStore.getStudy(studyUID),
+    });
     DicomMetadataStore.addInstances([naturalizedDataset], true);
     const modalityRaw = naturalizedDataset.Modality;
     const modality = Array.isArray(modalityRaw)
