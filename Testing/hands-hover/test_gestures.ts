@@ -209,11 +209,38 @@ describe('HandsHover gesture port', () => {
     assert.deepEqual(commands(ev), []);
   });
 
-  it('changes view with V swipe (engine only; Hub v1 ignores)', () => {
+  it('emits swipe ±1 on V horizontal move (mode unchanged until Hub/IRA handler)', () => {
     const s = new Sim();
-    s.go('v', [0.25, 0], 0.3);
+    const ev1 = s.go('v', [0.25, 0], 0.3);
+    assert.ok(
+      kinds(ev1, 'swipe').some((e) => e[0] === 'swipe' && e[1] === 1),
+      'right swipe → +1'
+    );
+    assert.equal(s.mode, '3D');
+    const ev2 = s.go('v', [-0.25, 0], 0.3);
+    assert.ok(
+      kinds(ev2, 'swipe').some((e) => e[0] === 'swipe' && e[1] === -1),
+      'left swipe → -1'
+    );
+    assert.equal(s.mode, '3D');
+  });
+
+  it('cycleView advances local VIEW_ORDER (IRA path)', () => {
+    const s = new Sim();
+    const ev = s.p.cycleView(1);
+    assert.ok(ev.some((e) => e[0] === 'mode' && e[1] === 'Red'));
     assert.equal(s.mode, 'Red');
-    s.go('v', [0.25, 0], 0.3);
+    s.p.cycleView(1);
     assert.equal(s.mode, 'Green');
+  });
+
+  it('setMode from STATUS switches pinch to scroll on stack', () => {
+    const s = new Sim();
+    const modeEv = s.p.setMode('Red');
+    assert.ok(modeEv.some((e) => e[0] === 'mode' && e[1] === 'Red'));
+    assert.equal(s.mode, 'Red');
+    const ev = s.go('pinch', [0, 0.2]);
+    assert.ok(kinds(ev, 'scroll').length, 'pinch scrolls in Red mode');
+    assert.equal(kinds(ev, 'rotate').length, 0);
   });
 });

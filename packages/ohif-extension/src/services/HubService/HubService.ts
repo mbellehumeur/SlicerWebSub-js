@@ -14,6 +14,7 @@ import HubClient, {
   getHubEventLower,
   isRequestEvent,
   isStatusRequestDataType,
+  messageEventContext,
   normalizeConferenceParticipants,
   normalizeImagingStudyContext,
   pickDefaultProductInstance,
@@ -37,7 +38,13 @@ import HubClient, {
   type CastConferenceView,
   type CastPublishEnvelopeFields,
 } from '@slicer-hub/client';
+import { applySceneUpdateCam1 } from '../../hub/apply-scene-camera';
+import { applySceneUpdateStackScroll } from '../../hub/apply-stack-scroll';
 import { revokeRetainedNiftiBlobUrls } from '../../hub/ingest-hub-nifti';
+import {
+  wireSceneviewPublish,
+  type WireSceneviewPublishHandle,
+} from '../../hub/wire-sceneview-publish';
 
 /** Hub wire event when scene leadership transfers. */
 const CONFERENCE_LEAD = 'conference-lead';
@@ -62,9 +69,17 @@ import {
   HUB_TOPIC_SESSION_KEY,
   LOG_PREFIX,
   LUNG_SCREENING_PRODUCT_NAME,
+  MESH_SOURCE,
   NEURO_SEG_PRODUCT_NAME,
   TOTAL_SEGMENTATOR_PRODUCT_NAME,
 } from '../../hub/constants';
+import {
+  hasAnySurfaceData,
+  livesyncSnapshotContextItem,
+  packSurfacesLivesyncFromService,
+  publishPackedSurfacesLivesync,
+  publishSegSurfacesLivesync,
+} from '../../hub/publish/publish-seg-surfaces-livesync';
 import {
   HubExtensionConfig,
   ensureHubSubscribeEvents,
@@ -281,6 +296,7 @@ export default class HubService extends PubSubService {
   private _statusRequestedForSession = false;
   private _unwireSegmentLabelI18n: (() => void) | null = null;
   private _segCatalogWire: WireSegCatalogHandle | null = null;
+  private _sceneviewWire: WireSceneviewPublishHandle | null = null;
   /** Cached SegCatalog for STATUS replies (always present, may be empty). */
   private _lastSegCatalog: SegCatalog = EMPTY_SEG_CATALOG;
   /** Last ImagingStudy-open context (for STATUS replies to worklist). */
@@ -384,11 +400,23 @@ export default class HubService extends PubSubService {
       },
     });
 
+    this._sceneviewWire = wireSceneviewPublish({
+      getServicesManager: () => this._servicesManager,
+      canPublish: () => {
+        const topic = this._client.getSessionConfig().topic?.trim() ?? '';
+        return this._wsState === 'connected' && Boolean(topic);
+      },
+      getTopic: () => this._client.getSessionConfig().topic?.trim() ?? '',
+      getProductName: () => this._productName || HUB_OHIF_PRODUCT_NAME,
+      publish: message => this.hubPublish(message),
+    });
+
     this._client.onConnectionStateChange((wsState: string) => {
       this._broadcastHubStatus(wsState);
       if (wsState === 'connected') {
         // Re-push catalog so reporting/QNC that missed offline updates catch up.
         this._segCatalogWire?.refreshNow();
+        this._sceneviewWire?.publishNow();
         if (!this._statusRequestedForSession) {
           this._statusRequestedForSession = true;
           // Wait for React Router so study navigation stays SPA (no WS tear-down).
@@ -430,6 +458,10 @@ export default class HubService extends PubSubService {
     if (this._segCatalogWire) {
       this._segCatalogWire.unsubscribe();
       this._segCatalogWire = null;
+    }
+    if (this._sceneviewWire) {
+      this._sceneviewWire.unsubscribe();
+      this._sceneviewWire = null;
     }
     this._lastSegCatalog = EMPTY_SEG_CATALOG;
     void this._client.close();
@@ -1183,7 +1215,30 @@ export default class HubService extends PubSubService {
         return;
       }
       if (hubEvent === SCENE_UPDATE) {
-        console.log(`${LOG_PREFIX} ${SCENE_UPDATE}`, message);
+        // Non-leading attendees who opted out of follow ignore host camera sync.
+        if (
+          this._conferenceView &&
+          !this._conferenceFollowHost &&
+          this._conferenceView.selfRole !== 'leading'
+        ) {
+          console.info(
+            `${LOG_PREFIX} conference skip: ignoring ${SCENE_UPDATE} while not following`
+          );
+          return;
+        }
+        const context = messageEventContext(message);
+        const appliedCam = applySceneUpdateCam1(this._servicesManager, context);
+        const appliedScroll = applySceneUpdateStackScroll(
+          this._servicesManager,
+          this._commandsManager,
+          context
+        );
+        if (!appliedCam && !appliedScroll) {
+          console.debug(
+            `${LOG_PREFIX} ${SCENE_UPDATE}: no cam1/stack ops applied`,
+            message
+          );
+        }
         return;
       }
       if (hubEvent === 'conference-start') {
@@ -1317,7 +1372,10 @@ export default class HubService extends PubSubService {
     }
   }
 
-  private _handleGetRequest(message: CastMessage, event: CastMessage['event']): void {
+  private async _handleGetRequest(
+    message: CastMessage,
+    event: CastMessage['event']
+  ): Promise<void> {
     if (!this._client.sendHubRequestResponse || !event) {
       return;
     }
@@ -1332,24 +1390,7 @@ export default class HubService extends PubSubService {
     }
 
     if (isStatusRequestDataType(context.dataType)) {
-      const statusPayload = buildStatusResponsePayload(
-        this._productName,
-        this._servicesManager,
-        this._lastImagingStudyOpenContext,
-        this._lastSegCatalog
-      );
-      this._client.sendHubRequestResponse(
-        correlationId,
-        'STATUS',
-        statusPayload,
-        typeof event['hub.topic'] === 'string' ? event['hub.topic'] : undefined
-      );
-      console.info(`${LOG_PREFIX} status-response`, {
-        id: correlationId,
-        viewportCount: statusPayload.sceneview.viewports.length,
-        imagingStudy: statusPayload['context.type'] === 'ImagingStudy',
-        contextItems: statusPayload.context.length,
-      });
+      await this._handleStatusRequest(correlationId, event);
       return;
     }
 
@@ -1390,6 +1431,82 @@ export default class HubService extends PubSubService {
       },
       typeof event['hub.topic'] === 'string' ? event['hub.topic'] : undefined
     );
+  }
+
+  /**
+   * Answer STATUS. When Surfaces are loaded (MESH_SOURCE=ohif), attach Snapshot
+   * meta and republish HubBlobs→Snapshot so late WebXR can download LiveScene.
+   */
+  private async _handleStatusRequest(
+    correlationId: string,
+    event: NonNullable<CastMessage['event']>
+  ): Promise<void> {
+    const topic =
+      (typeof event['hub.topic'] === 'string' ? event['hub.topic'] : '') ||
+      this._client.getSessionConfig().topic?.trim() ||
+      '';
+    const { segmentationService } = this._servicesManager.services || {};
+
+    let livesyncItem: { key: string; resource: unknown } | null = null;
+    let packedForRepublish: Awaited<
+      ReturnType<typeof packSurfacesLivesyncFromService>
+    > | null = null;
+
+    if (
+      MESH_SOURCE === 'ohif' &&
+      segmentationService &&
+      hasAnySurfaceData(segmentationService)
+    ) {
+      try {
+        const packed = await packSurfacesLivesyncFromService(
+          segmentationService
+        );
+        if (packed.meshCount > 0) {
+          livesyncItem = livesyncSnapshotContextItem(packed.nodes);
+          packedForRepublish = packed;
+        }
+      } catch (err) {
+        console.warn(
+          `${LOG_PREFIX} STATUS LiveSync pack failed`,
+          err instanceof Error ? err.message : err
+        );
+      }
+    }
+
+    const statusPayload = buildStatusResponsePayload(
+      this._productName,
+      this._servicesManager,
+      this._lastImagingStudyOpenContext,
+      this._lastSegCatalog,
+      livesyncItem
+    );
+    this._client.sendHubRequestResponse(
+      correlationId,
+      'STATUS',
+      statusPayload,
+      typeof event['hub.topic'] === 'string' ? event['hub.topic'] : undefined
+    );
+    console.info(`${LOG_PREFIX} status-response`, {
+      id: correlationId,
+      viewportCount: statusPayload.sceneview.viewports.length,
+      imagingStudy: statusPayload['context.type'] === 'ImagingStudy',
+      contextItems: statusPayload.context.length,
+      livesyncMeshes: packedForRepublish?.meshCount ?? 0,
+    });
+
+    if (packedForRepublish && topic) {
+      void publishPackedSurfacesLivesync({
+        client: this._client,
+        topic,
+        packed: packedForRepublish,
+        logLabel: 'LiveSync STATUS republish',
+      }).catch(err => {
+        console.warn(
+          `${LOG_PREFIX} LiveSync STATUS republish failed`,
+          err instanceof Error ? err.message : err
+        );
+      });
+    }
   }
 
   private _applyStatusAvailabilityFromResponses(
@@ -1546,6 +1663,35 @@ export default class HubService extends PubSubService {
     };
     if (typedData['context.type'] !== 'ImagingStudy') {
       return null;
+    }
+    const incoming = normalizeImagingStudyContext(typedData.context);
+    if (
+      sameOpenImagingStudyContext(incoming, this._lastImagingStudyOpenContext)
+    ) {
+      console.info(
+        `${LOG_PREFIX} imagingstudy-open from STATUS skipped: same study already open`
+      );
+      this._rememberImagingStudyOpenContext(incoming);
+      if (this._viewerStudyCleared) {
+        this.beginStudySession();
+      }
+      const uiNotificationService =
+        this._servicesManager?.services?.uiNotificationService;
+      uiNotificationService?.show?.({
+        title: 'Imaging study',
+        message: SKIP_STUDY_RELOAD_TOAST,
+        type: 'info',
+        id: 'hub-imagingstudy-status-skip',
+        allowDuplicates: false,
+        duration: 2500,
+      });
+      const event: NonNullable<CastMessage['event']> = {
+        context: typedData.context,
+      };
+      const message: CastMessage = {
+        'subscriber.product.name': WORKLIST_CLIENT_ACTOR_KEYWORD,
+      };
+      return { event, message };
     }
     const event: NonNullable<CastMessage['event']> = {
       context: typedData.context,
@@ -1929,6 +2075,29 @@ export default class HubService extends PubSubService {
   }
 
   /**
+   * When MESH_SOURCE=ohif, wait for Labelmap→Surface then publish LiveSync to WEBXR.
+   * Failures are logged only — hydrate success must not depend on publish.
+   */
+  private _maybePublishSegSurfacesToWebxr(segmentationId: string): void {
+    if (MESH_SOURCE !== 'ohif') {
+      return;
+    }
+    const topic = this._client.getSessionConfig().topic?.trim() ?? '';
+    const { segmentationService } = this._servicesManager.services;
+    if (!topic || !segmentationService || !segmentationId) {
+      return;
+    }
+    void publishSegSurfacesLivesync({
+      client: { publish: message => this.hubPublish(message) },
+      topic,
+      segmentationId,
+      segmentationService,
+    }).catch(err => {
+      console.warn(`${LOG_PREFIX} LiveSync mesh publish failed`, err);
+    });
+  }
+
+  /**
    * Resolve the ingested SEG display set and hydrate onto the referenced series viewport.
    */
   private async _tryHubDicomSendAttach(meta: {
@@ -2029,6 +2198,7 @@ export default class HubService extends PubSubService {
     // Already attached: prefer representation / segmentation state over UIDs
     // (SEG is often not listed in displaySetInstanceUIDs after in-place Surface).
     if (hasSegRepOnViewport() || (hasSegmentationState() && currentUids.includes(uid))) {
+      this._maybePublishSegSurfacesToWebxr(uid);
       return { status: 'done', modality };
     }
 
@@ -2094,6 +2264,7 @@ export default class HubService extends PubSubService {
         `${LOG_PREFIX} hydrated SEG onto viewport ${viewportId}`,
         displaySet.SeriesInstanceUID || SeriesInstanceUID
       );
+      this._maybePublishSegSurfacesToWebxr(uid);
       return { status: 'done', modality };
     } catch (err) {
       console.warn(`${LOG_PREFIX} hydrateSecondaryDisplaySet failed`, err);

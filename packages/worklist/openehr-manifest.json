@@ -1,0 +1,22 @@
+{
+  "organization": "openehr",
+  "organizationLabel": "openEHR",
+  "studies": [
+    {
+      "id": "openehr-eay131-8931826",
+      "name": "EAY131-8931826",
+      "description": "openEHR demo imaging report (Imaging examination result report rich)",
+      "format": "DICOM",
+      "modalities": ["CT", "SEG"],
+      "openMode": "idc",
+      "patientID": "EAY131-8931826",
+      "studyInstanceUID": "1.3.6.1.4.1.14519.5.2.1.1620.1226.146404345227578480773206515333",
+      "seriesInstanceUID": "1.3.6.1.4.1.14519.5.2.1.1620.1226.202053791041220681475174200091",
+      "ctCrdc": "7f0b1744-0c21-40fc-86f1-3bdf76e804fd",
+      "segCrdc": "2f87c9bf-9a69-475a-8125-24a0855ca73b",
+      "bucket": "idc-open-data",
+      "segBucket": "idc-open-data",
+      "dicomwebRoot": "https://imaging-openehr.fly.dev/fake-dicomweb"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+# Fly app for EHRbase Postgres (private 6PN — no public HTTP).
+# Deploy: fly deploy -c fly.postgres.toml
+# Reachable as imaging-openehr-db.internal:5432 from other Fly apps in the org.
+
+app = "imaging-openehr-db"
+primary_region = "iad"
+
+[build]
+  image = "ehrbase/ehrbase-v2-postgres:16.2"
+
+[env]
+  POSTGRES_USER = "postgres"
+  PGDATA = "/var/lib/postgresql/data/pgdata"
+  # EHRBASE_* / POSTGRES_PASSWORD set via fly secrets (see deploy.sh)
+
+[mounts]
+  source = "ehrbase_pg_data"
+  destination = "/var/lib/postgresql/data"
+
+# TCP listener for private networking only (do not allocate a public IPv4 for this app).
+[[services]]
+  internal_port = 5432
+  protocol = "tcp"
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

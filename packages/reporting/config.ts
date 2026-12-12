@@ -14,7 +14,18 @@ import {
 export const LOG_PREFIX = '[@slicer-hub/reporting]';
 
 export const PRODUCT_NAME = 'RPT';
+/** CDA mode (`?format=cda`) Hub product — distinct from openEHR `RPT`. */
+export const PRODUCT_NAME_CDA = 'RPT-CDA';
 export const REPORTING_ACTOR = 'REPORTING_CLIENT';
+
+export type ReportFormat = 'openehr' | 'cda';
+
+export function productNameForFormat(format: ReportFormat): string {
+  return format === 'cda' ? PRODUCT_NAME_CDA : PRODUCT_NAME;
+}
+
+/** Demo EHRbase base URL (override with ?ehrbaseUrl=). */
+export const EHRBASE_URL_DEFAULT = 'https://imaging-openehr.fly.dev/ehrbase';
 
 /** Subscribe to study open/close so the report panel can show study info. */
 export const SUBSCRIBE_EVENTS = [

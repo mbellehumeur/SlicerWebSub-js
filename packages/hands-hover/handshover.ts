@@ -1,4 +1,9 @@
-import { GesturePipeline, type GestureEvent } from './gestures/gestures.ts';
+import { matchesHubProduct } from '@slicer-hub/client';
+import {
+  GesturePipeline,
+  type GestureEvent,
+  type ViewMode,
+} from './gestures/gestures.ts';
 import { POSE_LABELS, type PoseName } from './gestures/hands.ts';
 import {
   autoConnect,
@@ -6,15 +11,23 @@ import {
   hasSeededCamera,
   publishSceneOps,
   refreshSceneFromStatus,
+  setActiveViewportListener,
   setStatusListener,
+  type StatusRefreshResult,
 } from './hub.ts';
 import {
   applyLookFromA,
   applyPan,
   applyRotate,
+  applySliceScrollSteps,
   applyZoom,
+  buildActivateViewportOps,
   buildCameraPutOps,
+  buildStackPanOps,
+  buildStackScrollOps,
+  buildStackZoomOps,
   cameraPoseFromSceneDoc,
+  iraSliceLayoutFromViewMode,
   sceneDocWithCamera,
 } from './scene-update.ts';
 import { HandTracker, listVideoInputs } from './tracker.ts';
@@ -87,15 +100,24 @@ function blinkSceneLed(): void {
   led.classList.add('hh-led-blink');
 }
 
+function hasImageDisplayReady(): boolean {
+  return hasSeededCamera(state) || Boolean(state.activeViewId);
+}
+
 function render(): void {
   if (
     state.tracking &&
-    hasSeededCamera(state) &&
+    hasImageDisplayReady() &&
     state.trackingDetail.startsWith('Waiting for Image Display')
   ) {
     state.trackingDetail = 'Tracking';
   }
   setText('trackingDetail', state.trackingDetail);
+  const placeholder = document.getElementById('cameraPlaceholder');
+  if (placeholder) {
+    if (state.tracking) placeholder.setAttribute('hidden', '');
+    else placeholder.removeAttribute('hidden');
+  }
   const gestureEl = $('gestureStatus');
   const text = gestureStatusText();
   gestureEl.textContent = text;
@@ -111,6 +133,15 @@ function render(): void {
   pauseBtn.disabled = !state.tracking;
   pauseBtn.textContent = state.gesturePaused ? 'Continue' : 'Pause';
   ($('stopBtn') as HTMLButtonElement).disabled = !state.tracking;
+
+  const hud = document.getElementById('imageDisplayHud');
+  if (hud) {
+    const sub = state.activeViewportSubscriber || '—';
+    const vp = state.activeViewportName || state.activeViewId || '—';
+    const kind = state.activeViewportKind || '—';
+    const layout = state.activeLayoutName || '—';
+    hud.textContent = `${vp} · ${sub} · ${kind} · ${layout}`;
+  }
 }
 
 const MAX_SCENE_LOG_CHARS = 80_000;
@@ -147,6 +178,73 @@ function scheduleFlush(delayMs: number): void {
   }, delayMs);
 }
 
+/** Coalesce absolute puts / activateViewport to latest; merge scroll/zoom/pan. */
+function coalesceSceneOps(
+  batch: Array<Record<string, unknown>>
+): Array<Record<string, unknown>> {
+  const putsById = new Map<string, Record<string, unknown>>();
+  const other: Array<Record<string, unknown>> = [];
+  let scrollDelta = 0;
+  let scrollId = 'stack';
+  let zoomFactor = 1;
+  let zoomId = 'stack';
+  let panDx = 0;
+  let panDy = 0;
+  let panId = 'stack';
+  let activateDelta: number | null = null;
+
+  for (const op of batch) {
+    const kind = String(op.op || '').toLowerCase();
+    if (kind === 'put') {
+      const id = String(op.id || '').trim() || '_';
+      putsById.set(id, op);
+      continue;
+    }
+    if (kind === 'activateviewport') {
+      const d = Number(op.delta);
+      if (Number.isFinite(d) && d !== 0) activateDelta = Math.trunc(d);
+      continue;
+    }
+    if (kind === 'scroll') {
+      const d = Number(op.delta);
+      if (Number.isFinite(d) && d !== 0) {
+        scrollDelta += Math.trunc(d);
+        const id = String(op.id || '').trim();
+        if (id) scrollId = id;
+      }
+      continue;
+    }
+    if (kind === 'zoom') {
+      const f = Number(op.factor);
+      if (Number.isFinite(f) && f > 0) {
+        zoomFactor *= f;
+        const id = String(op.id || '').trim();
+        if (id) zoomId = id;
+      }
+      continue;
+    }
+    if (kind === 'pan') {
+      const x = Number(op.dx);
+      const y = Number(op.dy);
+      if (Number.isFinite(x)) panDx += x;
+      if (Number.isFinite(y)) panDy += y;
+      const id = String(op.id || '').trim();
+      if (id) panId = id;
+      continue;
+    }
+    other.push(op);
+  }
+
+  const out = [...putsById.values(), ...other];
+  if (activateDelta != null) {
+    out.push({ op: 'activateViewport', delta: activateDelta });
+  }
+  if (scrollDelta) out.push({ op: 'scroll', id: scrollId, delta: scrollDelta });
+  if (zoomFactor !== 1) out.push({ op: 'zoom', id: zoomId, factor: zoomFactor });
+  if (panDx || panDy) out.push({ op: 'pan', id: panId, dx: panDx, dy: panDy });
+  return out;
+}
+
 async function flushPublish(): Promise<void> {
   if (publishBusy || !pendingOps.length) return;
   const now = performance.now();
@@ -164,8 +262,8 @@ async function flushPublish(): Promise<void> {
         break;
       }
       const batch = pendingOps.splice(0, pendingOps.length);
-      const lastPut = [...batch].reverse().find((op) => op.op === 'put');
-      const ops = lastPut ? [lastPut] : batch;
+      const ops = coalesceSceneOps(batch);
+      if (!ops.length) continue;
       lastPublishAt = performance.now();
       const ok = await publishSceneOps(state, ops);
       appendSceneUpdateLog(ops, ok);
@@ -177,13 +275,17 @@ async function flushPublish(): Promise<void> {
   }
 }
 
+function queueOpsPublish(ops: Array<Record<string, unknown>>): void {
+  if (!ops.length) return;
+  if (state.connection !== 'connected') return;
+  pendingOps.push(...ops);
+  void flushPublish();
+}
+
 function queueCameraPublish(): void {
   // Only absolute puts composed from a STATUS/scene-seeded cam1 (never synthetic default).
   if (!state.cameraPose || !hasSeededCamera(state)) return;
-  if (state.connection !== 'connected') return;
-  const ops = buildCameraPutOps(state.cameraPose);
-  pendingOps.push(...ops);
-  void flushPublish();
+  queueOpsPublish(buildCameraPutOps(state.cameraPose));
 }
 
 /**
@@ -200,6 +302,54 @@ function ensureCameraPose(): boolean {
   return false;
 }
 
+function applyActiveViewportMode(mode: ViewMode): void {
+  const events = pipeline.setMode(mode);
+  if (events.length) handleEvents(events);
+  else {
+    state.gestureMode = mode;
+    render();
+  }
+}
+
+function applyStatusViewport(result: StatusRefreshResult): void {
+  if (!result.activeViewportChanged || !result.activeViewport) return;
+  applyActiveViewportMode(result.activeViewport.mode);
+}
+
+function preferOhifStackOps(): boolean {
+  return (
+    state.gestureMode === 'Stack' ||
+    matchesHubProduct(state.activeViewportProduct, 'ohif')
+  );
+}
+
+function queueSliceScroll(mode: string, steps: number): void {
+  if (!steps) return;
+  if (!preferOhifStackOps()) {
+    const layout = iraSliceLayoutFromViewMode(mode);
+    if (layout) {
+      const applied = applySliceScrollSteps(state.sceneDoc, layout, steps);
+      if (applied) {
+        state.sceneDoc = applied.sceneDoc;
+        queueOpsPublish(applied.ops);
+        return;
+      }
+    }
+  }
+  // OHIF (or IRA without seeded slice node): stack scroll op on active view.
+  queueOpsPublish(buildStackScrollOps(state.activeViewId, steps));
+}
+
+function queueSliceZoom(factor: number): void {
+  if (!(factor > 0) || factor === 1) return;
+  queueOpsPublish(buildStackZoomOps(state.activeViewId, factor));
+}
+
+function queueSlicePan(dx: number, dy: number): void {
+  if (!dx && !dy) return;
+  queueOpsPublish(buildStackPanOps(state.activeViewId, dx, dy));
+}
+
 function handleEvents(events: GestureEvent[]): void {
   for (const ev of events) {
     const kind = ev[0];
@@ -210,6 +360,29 @@ function handleEvents(events: GestureEvent[]): void {
       state.gestureProgress = { key: ev[1], fraction: ev[2] };
     } else if (kind === 'action') {
       state.gestureAction = ev[1];
+    } else if (kind === 'swipe') {
+      if (state.gesturePaused) continue;
+      const step = Number(ev[1]) || 0;
+      if (!step) continue;
+      if (preferOhifStackOps()) {
+        queueOpsPublish(buildActivateViewportOps(step));
+      } else {
+        for (const me of pipeline.cycleView(step)) {
+          if (me[0] === 'mode') {
+            state.gestureMode = me[1];
+            state.gesturePaused = me[2];
+          }
+        }
+      }
+    } else if (kind === 'scroll') {
+      if (state.gesturePaused || state.gestureMode === '3D') continue;
+      queueSliceScroll(String(ev[1] || state.gestureMode), Number(ev[2]) || 0);
+    } else if (kind === 'slice_zoom') {
+      if (state.gesturePaused || state.gestureMode === '3D') continue;
+      queueSliceZoom(Number(ev[2]) || 1);
+    } else if (kind === 'slice_pan') {
+      if (state.gesturePaused || state.gestureMode === '3D') continue;
+      queueSlicePan(Number(ev[2]) || 0, Number(ev[3]) || 0);
     } else if (kind === 'rotate') {
       if (state.gesturePaused || state.gestureMode !== '3D') continue;
       if (!ensureCameraPose()) continue;
@@ -247,19 +420,24 @@ async function startTracking(): Promise<void> {
 
   state.trackingDetail = 'Syncing Image Display camera…';
   render();
+  let statusResult: StatusRefreshResult | null = null;
   if (state.connection === 'connected') {
-    const ok = await refreshSceneFromStatus(state);
-    if (!ok && !hasSeededCamera(state)) {
-      state.trackingDetail = 'Waiting for Image Display camera…';
+    statusResult = await refreshSceneFromStatus(state);
+    if (
+      !statusResult.sceneOk &&
+      !hasSeededCamera(state) &&
+      !statusResult.activeViewport
+    ) {
+      state.trackingDetail = 'Waiting for Image Display…';
       render();
     }
   }
 
   tracker = new HandTracker({
     onStatus: (detail) => {
-      state.trackingDetail = hasSeededCamera(state)
+      state.trackingDetail = hasImageDisplayReady()
         ? detail
-        : 'Waiting for Image Display camera…';
+        : 'Waiting for Image Display…';
       render();
     },
     onError: (err) => {
@@ -281,10 +459,16 @@ async function startTracking(): Promise<void> {
   state.gestureProgress = { key: null, fraction: 0 };
   seenPose = null;
   state.tracking = true;
-  if (hasSeededCamera(state)) {
+  if (statusResult?.activeViewport) {
+    applyStatusViewport({
+      ...statusResult,
+      activeViewportChanged: true,
+    });
+  }
+  if (hasImageDisplayReady()) {
     state.trackingDetail = 'Opening camera…';
   } else {
-    state.trackingDetail = 'Waiting for Image Display camera…';
+    state.trackingDetail = 'Waiting for Image Display…';
   }
   render();
   try {
@@ -390,7 +574,6 @@ function wireUi(): void {
   $('startBtn').addEventListener('click', () => void startTracking());
   $('pauseBtn').addEventListener('click', () => togglePause());
   $('stopBtn').addEventListener('click', () => void stopTracking());
-  $('refreshCamerasBtn').addEventListener('click', () => void refreshCameras());
   $('clearSceneLogBtn').addEventListener('click', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
@@ -399,6 +582,13 @@ function wireUi(): void {
 
   wireMenus();
   setStatusListener(() => render());
+  setActiveViewportListener((_appState, info) => {
+    if (!state.tracking) {
+      render();
+      return;
+    }
+    applyActiveViewportMode(info.mode);
+  });
   render();
   void refreshCameras();
 

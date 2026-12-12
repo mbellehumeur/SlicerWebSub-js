@@ -168,6 +168,15 @@
           </button>
           <button
             type="button"
+            id="openSlimBtn"
+            class="wl-viewer-btn"
+            title="Subscribe to the hub first"
+            disabled
+          >
+            Slim
+          </button>
+          <button
+            type="button"
             id="openSlicerBtn"
             class="wl-viewer-btn"
             title="Subscribe to the hub first"
@@ -195,12 +204,12 @@
           </button>
           <button
             type="button"
-            id="openSlimBtn"
+            id="openWebxrBtn"
             class="wl-viewer-btn"
             title="Subscribe to the hub first"
             disabled
           >
-            Slim
+            WebXR
           </button>
           <span class="wl-viewer-label" data-i18n="chrome:reportingClients">Report Creators:</span>
           <button
@@ -211,6 +220,15 @@
             disabled
           >
             openEHR
+          </button>
+          <button
+            type="button"
+            id="openCdaBtn"
+            class="wl-viewer-btn"
+            title="Subscribe to the hub first"
+            disabled
+          >
+            CDA
           </button>
           <span class="wl-viewer-label" data-i18n="chrome:qualityNoteCreators">Quality Note Creators:</span>
           <button
@@ -294,15 +312,15 @@
               aria-label="Worklist filter"
             >
               <option value="mine">My Worklist</option>
-              <option value="">All</option>
+              <option value="xds-i.b">XDS-I.b</option>
+              <option value="openehr">openEHR</option>
               <option value="3d-slicer" hidden>3D Slicer</option>
               <option value="slicer-scenes">Slicer scenes</option>
               <option value="cbct-dental">CBCT Dental</option>
               <option value="torchxrayvision">TorchXRayVision</option>
-              <option value="flexray" selected>FleXray</option>
+              <option value="flexray">FleXray</option>
               <option value="vox2seglam">Vox2SegLAM</option>
-              <option value="idc-wsi">IDC - Whole Slide Imaging</option>
-              <option value="idc-category:ABDOMEN:CT">IDC · ABDOMEN · CT</option>
+              <option value="idc-category:ABDOMEN:CT" selected>IDC · ABDOMEN · CT</option>
               <option value="idc-category:ABDOMEN:MR">IDC · ABDOMEN · MR</option>
               <option value="idc-category:ADRENAL">IDC · ADRENAL</option>
               <option value="idc-category:BRAIN">IDC · BRAIN</option>
@@ -321,6 +339,7 @@
               <option value="idc-category:PELVIS">IDC · PELVIS</option>
               <option value="idc-category:PROSTATE">IDC · PROSTATE</option>
               <option value="idc-category:WHOLEBODY">IDC · WHOLEBODY</option>
+              <option value="idc-wsi">IDC - Whole Slide Imaging</option>
             </select>
           </div>
         </div>

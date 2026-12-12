@@ -7,19 +7,20 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build -w @slicer-hub/client && npm run build -w @slicer-hub/conference-ui && npm run build -w @slicer-hub/websub-worker-clients && npm run build -w @slicer-hub/worklist && npm run build -w @slicer-hub/reporting && npm run build -w @slicer-hub/ihe-aira && npm run build -w @slicer-hub/classroom && npm run build -w @slicer-hub/hands-hover && npm run build -w @slicer-hub/ohif-extension",
+    "build": "npm run build -w @slicer-hub/client && npm run build -w @slicer-hub/conference-ui && npm run build -w @slicer-hub/websub-worker-clients && npm run build -w @slicer-hub/worklist && npm run build -w @slicer-hub/reporting && npm run build -w @slicer-hub/ihe-aira && npm run build -w @slicer-hub/classroom && npm run build -w @slicer-hub/hands-hover && npm run build -w @slicer-hub/webxr && npm run build -w @slicer-hub/ohif-extension",
     "build:client": "npm run build -w @slicer-hub/client",
     "build:conference-ui": "npm run build -w @slicer-hub/conference-ui",
     "build:websub-worker-clients": "npm run build -w @slicer-hub/websub-worker-clients",
     "build:ohif-extension": "npm run build -w @slicer-hub/ohif-extension",
-    "build:apps": "npm run build -w @slicer-hub/client && npm run build -w @slicer-hub/conference-ui && npm run build -w @slicer-hub/websub-worker-clients && npm run build -w @slicer-hub/worklist && npm run build -w @slicer-hub/reporting && npm run build -w @slicer-hub/ihe-aira && npm run build -w @slicer-hub/classroom && npm run build -w @slicer-hub/hands-hover",
+    "build:apps": "npm run build -w @slicer-hub/client && npm run build -w @slicer-hub/conference-ui && npm run build -w @slicer-hub/websub-worker-clients && npm run build -w @slicer-hub/worklist && npm run build -w @slicer-hub/reporting && npm run build -w @slicer-hub/ihe-aira && npm run build -w @slicer-hub/classroom && npm run build -w @slicer-hub/hands-hover && npm run build -w @slicer-hub/webxr",
     "serve:worklist": "npm run build -w @slicer-hub/worklist && npm run serve -w @slicer-hub/worklist",
     "serve:reporting": "npm run build -w @slicer-hub/reporting && npm run serve -w @slicer-hub/reporting",
     "serve:ihe-aira": "npm run build -w @slicer-hub/ihe-aira && npm run serve -w @slicer-hub/ihe-aira",
     "serve:classroom": "npm run build -w @slicer-hub/classroom && npm run serve -w @slicer-hub/classroom",
     "serve:hands-hover": "npm run build -w @slicer-hub/hands-hover && npm run serve -w @slicer-hub/hands-hover",
+    "serve:webxr": "npm run build -w @slicer-hub/webxr && npm run serve -w @slicer-hub/webxr",
     "serve:worklist:watch": "npm run serve:watch -w @slicer-hub/worklist",
-    "test": "node --test Testing/client/test_event_names.js Testing/client/test_imaging_study_identity.js Testing/client/test_hub_client_ctor.js Testing/client/test_hub_client_401_reauth.js && node --experimental-strip-types --test Testing/ohif-extension/test_ensure_seg_plane_orientation.ts Testing/hands-hover/test_gestures.ts",
+    "test": "node --test Testing/client/test_event_names.js Testing/client/test_imaging_study_identity.js Testing/client/test_hub_client_ctor.js Testing/client/test_hub_client_401_reauth.js && node --experimental-strip-types --test Testing/ohif-extension/test_ensure_seg_plane_orientation.ts Testing/ohif-extension/test_apply_scene_camera.ts Testing/hands-hover/test_gestures.ts",
     "test:live": "node Testing/run_live_smokes.js"
   },
   "engines": {

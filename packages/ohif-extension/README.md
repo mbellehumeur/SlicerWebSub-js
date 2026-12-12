@@ -51,6 +51,10 @@ Runtime deps: `@slicer-hub/client`, `dcmjs`, `jszip`.
 - **Receive:** binary-family events via `resolveHubFileMessage` /
   `fetchAllPayloads`, then DICOM/NIfTI ingest.
 - **Publish:** series/study `dicom-send` through client `publish` / binary batch.
+- **WebXR meshes:** `MESH_SOURCE` in `src/hub/constants.ts` (default `ohif`) —
+  after Hub SEG hydrate + Labelmap→Surface, publishes LiveSync `scene-update`
+  (HubBlobs then Snapshot) to product `WEBXR`. Set to `segmesh` to leave meshing
+  to the SEGMESH worker (keep in sync with `@slicer-hub/webxr` `MESH_SOURCE`).
 - **Requests:** STATUS, thumbnails, SCENEVIEW; imaging-study open/close helpers
   from `@slicer-hub/client`.
 

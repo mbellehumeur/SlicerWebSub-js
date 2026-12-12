@@ -1,6 +1,6 @@
 // ../client/dist/hub-client.js
 var fe = "UNKNOWN";
-var Fe = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+var De = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 function rt(e, t = fe) {
   return String(e || t).trim().replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "") || t;
 }
@@ -10,12 +10,12 @@ function _t(e) {
 function W(e) {
   return typeof crypto < "u" && crypto.randomUUID ? e + crypto.randomUUID().replace(/-/g, "").slice(0, 16) : e + Math.random().toString(36).substring(2, 18);
 }
-function De(e = fe) {
+function Fe(e = fe) {
   const t = rt(e);
   let n = "";
   for (let r = 0; r < 6; r++) {
-    const i = Math.floor(Math.random() * Fe.length);
-    n += Fe[i];
+    const i = Math.floor(Math.random() * De.length);
+    n += De[i];
   }
   return `${t}-${n}`;
 }
@@ -56,7 +56,7 @@ async function K(e) {
     "HubClient: binary resource.data must be ArrayBuffer, TypedArray, DataView, Blob, or File"
   );
 }
-function D(e) {
+function F(e) {
   const t = e && e.context;
   if (!t || typeof t != "object" || Array.isArray(t))
     return [];
@@ -90,7 +90,7 @@ function de(e) {
   return { payloadIds: [], chunkByteLengths: [] };
 }
 function Rt(e) {
-  const t = D(e);
+  const t = F(e);
   for (let n = 0; n < t.length; n++) {
     const r = t[n];
     if (r.data == null) {
@@ -121,7 +121,7 @@ function le(e) {
 }
 function se(e) {
   const t = e && e.event;
-  if (!t || !$(t["hub.event"]) || D(t).length)
+  if (!t || !$(t["hub.event"]) || F(t).length)
     return e;
   const n = t["hub.event"], r = t.context;
   let i = [];
@@ -183,7 +183,7 @@ function Pt(e) {
   const t = e && e.event;
   if (!t || !$(t["hub.event"]))
     return false;
-  const n = D(t);
+  const n = F(t);
   return n.length ? n.some(
     (r) => r.data != null && !Z(r)
   ) : false;
@@ -249,7 +249,7 @@ async function Be(e) {
   const t = e && e.event;
   if (!t)
     return [];
-  const r = D(t).filter(
+  const r = F(t).filter(
     (i) => i && typeof i == "object" && i.data != null && !Z(i)
   );
   return Promise.all(r.map((i) => K(i.data)));
@@ -276,7 +276,7 @@ Content-Type: ${u}\r
   return o(`--${e}--\r
 `), new Blob(s2);
 }
-async function Ft({
+async function Dt({
   msg: e,
   fileBytesList: t,
   hub: n,
@@ -284,7 +284,7 @@ async function Ft({
 }) {
   const i = await Ot(e), s2 = await Promise.all(
     (t || []).map((f) => K(f))
-  ), o = D(i.event), c = kt(o);
+  ), o = F(i.event), c = kt(o);
   if (s2.length !== c.length)
     throw new Error(
       `HubClient: binary batch publish expected ${c.length} file part(s), got ${s2.length}`
@@ -314,7 +314,7 @@ async function Ft({
     return console.debug("HubClient:", h), null;
   }
 }
-function Dt() {
+function Ft() {
   return {
     name: "",
     friendlyName: "",
@@ -623,10 +623,10 @@ var he = class _he {
     this._config = { ...Jt, ...r }, this._session = {
       ...Mt(),
       ...n || {}
-    }, (!this._session.subscriberName || !String(this._session.subscriberName).trim()) && (this._session.subscriberName = De(
+    }, (!this._session.subscriberName || !String(this._session.subscriberName).trim()) && (this._session.subscriberName = Fe(
       this._session.productName || this._config.productName || "UNKNOWN"
     )), this._hub = {
-      ...Dt(),
+      ...Ft(),
       ...t || {},
       ...xt()
     }, this._reconnectInterval = null, this._onMessageCallback = null, this._onConnectionStateChangeCallback = null, this._payloadFetchApi = Yt(() => ({
@@ -946,7 +946,7 @@ var he = class _he {
     const n = this._session.topic && this._session.topic.trim();
     if (!n)
       return console.warn("HubClient: Error. subscription not sent. No topic defined."), "error: topic not defined";
-    if ((!this._session.subscriberName || !String(this._session.subscriberName).trim()) && (this._session.subscriberName = De(
+    if ((!this._session.subscriberName || !String(this._session.subscriberName).trim()) && (this._session.subscriberName = Fe(
       this._session.productName || this._config.productName || "UNKNOWN"
     )), !this._hub.token)
       return console.warn("HubClient: Error. subscription not sent. No token available."), "error: no token";
@@ -1143,7 +1143,7 @@ var he = class _he {
   async publishBinaryBatch(t, n, r = this._hub, i = false) {
     const s2 = se(
       this._preparePublishMessage(t, r)
-    ), o = await Ft({
+    ), o = await Dt({
       msg: s2,
       fileBytesList: n,
       hub: r,
@@ -1323,8 +1323,8 @@ function me(e) {
     return null;
   }
 }
-var Xs = "hubViewer-worklist";
-var to = [
+var zs = "hubViewer-worklist";
+var no = [
   "Anatomy class",
   "Tumor Board",
   "Case discussion",
@@ -1374,7 +1374,7 @@ function bt(e, t, n) {
     (r) => ht(e, t, r)
   ) || null;
 }
-async function no(e, t) {
+async function ro(e, t) {
   const n = M(e, "/api/hub/conference-topics");
   if (!n)
     return [];
@@ -1423,7 +1423,7 @@ async function mt(e, t) {
     return [];
   }
 }
-async function ro(e, t, n, r, i, s2) {
+async function io(e, t, n, r, i, s2) {
   const o = M(e, "/api/hub/conference");
   if (!o)
     throw new Error("Invalid hub endpoint");
@@ -1443,7 +1443,7 @@ async function ro(e, t, n, r, i, s2) {
     throw new Error(l || `HTTP ${u.status}`);
   }
 }
-async function io(e, t, n, r, i) {
+async function so(e, t, n, r, i) {
   const s2 = M(e, "/api/hub/conference/join");
   if (!s2)
     throw new Error("Invalid hub endpoint");
@@ -1462,7 +1462,7 @@ async function io(e, t, n, r, i) {
     throw new Error(u || `HTTP ${a.status}`);
   }
 }
-async function so(e, t, n, r) {
+async function oo(e, t, n, r) {
   const i = M(e, "/api/hub/conference");
   if (!i)
     throw new Error("Invalid hub endpoint");
@@ -1512,11 +1512,11 @@ function cn(e, t) {
     participants: c
   };
 }
-async function ao(e, t, n, r, i) {
+async function uo(e, t, n, r, i) {
   const s2 = await mt(e, i), o = bt(t, n, s2);
   return cn({ topic: t, subscriberName: n, userName: r }, o);
 }
-function uo() {
+function lo() {
   return typeof document > "u" ? Promise.resolve() : an().then(un);
 }
 function an() {
@@ -1556,11 +1556,12 @@ var fn = Object.freeze({
   flexray: (e) => e === "FLEXRAY" || e.startsWith("FLEXRAY") || e === "FLEX_RAY" || e.startsWith("FLEX_RAY"),
   tangerine: (e) => e === "TANGERINE" || e.startsWith("TANGERINE"),
   impactseg: (e) => e === "IMPACTSEG" || e.startsWith("IMPACTSEG") || e === "IMPACT_SEG" || e.startsWith("IMPACT_SEG") || e === "IMPACT-SEG" || e.startsWith("IMPACT-SEG"),
-  reporting: (e) => e === "RPT" || e.startsWith("RPT-") || e === "CAST-RPT" || e.startsWith("CAST-RPT"),
+  reporting: (e) => e === "RPT" || e.startsWith("RPT-") && !e.startsWith("RPT-CDA") || e === "CAST-RPT" || e.startsWith("CAST-RPT-") && !e.startsWith("CAST-RPT-CDA"),
+  cda: (e) => e === "RPT-CDA" || e.startsWith("RPT-CDA") || e === "CAST-RPT-CDA" || e.startsWith("CAST-RPT-CDA"),
   aira: (e) => e === "AIRA" || e.startsWith("AIRA-") || e === "CAST-AIRA" || e.startsWith("CAST-AIRA"),
   classroom: (e) => e === "CLASSROOM" || e.startsWith("CLASSROOM-") || e === "CAST-CLASSROOM" || e.startsWith("CAST-CLASSROOM")
 });
-function lo(e, t) {
+function fo(e, t) {
   const n = fn[t];
   return n ? n(ln(e)) : false;
 }
@@ -1582,7 +1583,7 @@ function w(e) {
 function Xe(e) {
   return typeof e == "string" ? e.trim().toLowerCase() : "";
 }
-function F(e, t) {
+function D(e, t) {
   if (!Array.isArray(e))
     return null;
   const n = String(t || "").trim().toLowerCase(), r = e.find(
@@ -1591,7 +1592,7 @@ function F(e, t) {
   return !(r != null && r.resource) || typeof r.resource != "object" ? null : r.resource;
 }
 function A(e, t) {
-  const n = F(e, "study");
+  const n = D(e, "study");
   if (!n)
     return "";
   const r = Array.isArray(n.identifier) ? n.identifier : [], i = Xe(t), s2 = r.find(
@@ -1600,14 +1601,14 @@ function A(e, t) {
   return typeof (s2 == null ? void 0 : s2.value) == "string" ? s2.value.trim() : "";
 }
 function U(e) {
-  const t = F(e, "study");
+  const t = D(e, "study");
   return t ? w(t.uid) || w(A(e, ee)) : "";
 }
 function T(e) {
-  const t = F(e, "series");
+  const t = D(e, "series");
   if (t)
     return w(t.uid);
-  const n = F(e, "study"), i = (Array.isArray(n == null ? void 0 : n.series) ? n.series : [])[0];
+  const n = D(e, "study"), i = (Array.isArray(n == null ? void 0 : n.series) ? n.series : [])[0];
   return !i || typeof i != "object" ? "" : w(i.uid);
 }
 function ze(e) {
@@ -1672,7 +1673,7 @@ function te(e) {
   };
 }
 function H(e) {
-  const t = F(e, "files"), r = (Array.isArray(t == null ? void 0 : t.files) ? t.files : []).map((s2) => te(s2)).filter((s2) => s2 !== null);
+  const t = D(e, "files"), r = (Array.isArray(t == null ? void 0 : t.files) ? t.files : []).map((s2) => te(s2)).filter((s2) => s2 !== null);
   if (r.length > 0)
     return r;
   const i = q(e);
@@ -1690,8 +1691,8 @@ function mn(e) {
   const t = A(e, x);
   return t === G || t === pe || t === O || t === Se || t === Ce ? t : H(e).length > 0 || q(e) ? O : U(e) && !q(e) ? G : "";
 }
-var yo = "Study already open - skipped reload";
-function po(e, t) {
+var po = "Study already open - skipped reload";
+function So(e, t) {
   if (!(e != null && e.length) || !(t != null && t.length)) return false;
   const n = X(e), r = X(t);
   if (n && r && n === r) return true;
@@ -1804,8 +1805,8 @@ var Pr = "Dental Segmentator";
 var vr = "Paris, France";
 var Or = "Fully automatic CT/CBCT dental segmentation (maxilla, mandible, upper/lower teeth, mandibular canal).";
 var Hr = "https://github.com/gaudot/SlicerDentalSegmentator";
-var Fr = "https://www.kitware.com/dental-segmentator/";
-var Dr = "Apache-2.0";
+var Dr = "https://www.kitware.com/dental-segmentator/";
+var Fr = "Apache-2.0";
 var Mr = "https://www.apache.org/licenses/LICENSE-2.0";
 var Br = "dicom-send";
 var xr = true;
@@ -1816,8 +1817,8 @@ var Wr = {
   location: vr,
   summary: Or,
   githubUrl: Hr,
-  websiteUrl: Fr,
-  license: Dr,
+  websiteUrl: Dr,
+  license: Fr,
   licenseUrl: Mr,
   hubEvent: Br,
   enabled: xr
@@ -1913,8 +1914,8 @@ var Pi = "IMPACTSEG";
 var vi = "IMPACT-Seg";
 var Oi = "Munich, Germany";
 var Hi = "One model for CT, CBCT and MRI: 126 whole-body anatomical structures (or 11 coarse tissue/region classes) for radiotherapy imaging. Research use only.";
-var Fi = "https://github.com/HEMONCedric/IMPACTSeg";
 var Di = "https://github.com/HEMONCedric/IMPACTSeg";
+var Fi = "https://github.com/HEMONCedric/IMPACTSeg";
 var Mi = "Apache-2.0";
 var Bi = "https://www.apache.org/licenses/LICENSE-2.0";
 var xi = "Research use only; training sources include non-commercial terms \u2014 check the dataset card";
@@ -1928,8 +1929,8 @@ var qi = {
   title: vi,
   location: Oi,
   summary: Hi,
-  websiteUrl: Fi,
-  githubUrl: Di,
+  websiteUrl: Di,
+  githubUrl: Fi,
   license: Mi,
   licenseUrl: Bi,
   licenseRestriction: xi,
@@ -1983,14 +1984,14 @@ var _ = Object.freeze(
     qi
   ].filter($i).map(Yi)
 );
-var Oo = Object.freeze(
+var Ho = Object.freeze(
   _.filter((e) => e.localCapable === true)
 );
 function re(e) {
   const t = e == null ? void 0 : e["hub.event"];
   return typeof t == "string" ? t.trim().toLowerCase() : "";
 }
-function Vo(e) {
+function jo(e) {
   if (!Array.isArray(e))
     return [];
   try {
@@ -2003,19 +2004,19 @@ function Vo(e) {
     }
   }
 }
-function jo(e) {
+function Go(e) {
   const t = e == null ? void 0 : e.event;
   return t && typeof t == "object" && t.context != null ? t.context : [];
 }
-function Go(e) {
+function qo(e) {
   return String(
     (e == null ? void 0 : e["subscriber.name"]) || (e == null ? void 0 : e.subscriber) || ""
   ).trim() || null;
 }
-function qo(e) {
+function Xo(e) {
   return String((e == null ? void 0 : e["subscriber.product.name"]) || "").trim();
 }
-function Xo(e) {
+function zo(e) {
   const t = String((e == null ? void 0 : e["subscriber.actor"]) || "").trim();
   if (t)
     return t;
@@ -2039,7 +2040,7 @@ function as(e) {
   const t = e == null ? void 0 : e.event;
   return !!(t && ae(t));
 }
-async function nc(e, t) {
+async function rc(e, t) {
   var i, s2;
   if (!(((i = e == null ? void 0 : e.hasPendingPayload) == null ? void 0 : i.call(e, t)) || as(t)))
     return t;
@@ -2333,7 +2334,7 @@ function ut2(e) {
     A2.replaceChildren();
     const f = document.createElement("option");
     f.value = "", f.textContent = a.selectConferenceTitle, A2.appendChild(f);
-    for (const m of to) {
+    for (const m of no) {
       const L = document.createElement("option");
       L.value = m, L.textContent = m, m === "Anatomy class" && (L.selected = true), A2.appendChild(L);
     }
@@ -2391,7 +2392,7 @@ function ut2(e) {
     const h = String(r || "").trim();
     if (!h) return false;
     const m = _2(), L = String(m.topic || "").trim(), x2 = String(m.userName || "").trim();
-    return f.excludeSelf !== false && (h === L || h === x2) || !m.hubEndpoint ? false : (await no(
+    return f.excludeSelf !== false && (h === L || h === x2) || !m.hubEndpoint ? false : (await ro(
       m.hubEndpoint,
       m.accessToken
     )).some((R2) => String((R2 == null ? void 0 : R2.topic) || "").trim() === h);
@@ -2585,7 +2586,7 @@ function ut2(e) {
     if (!r.hubEndpoint || !r.connected)
       return ye([]), Se2([], r.topic), ce(null), pe2(null), null;
     const [f, h] = await Promise.all([
-      no(r.hubEndpoint, r.accessToken),
+      ro(r.hubEndpoint, r.accessToken),
       mt(r.hubEndpoint, r.accessToken)
     ]), m = bt(
       r.topic,
@@ -2616,7 +2617,7 @@ function ut2(e) {
     }
     y = true, F2 && (F2.disabled = true, F2.textContent = a.creating), j2("", "");
     try {
-      await ro(
+      await io(
         r.hubEndpoint,
         r.topic,
         f,
@@ -2650,7 +2651,7 @@ function ut2(e) {
     }
     y = true, k2 && (k2.disabled = true, k2.textContent = a.joining), j2("", "");
     try {
-      await io(
+      await so(
         r.hubEndpoint,
         f,
         r.topic,
@@ -2905,7 +2906,7 @@ function ft2(e) {
     }
   });
   async function a() {
-    const d = n(), i = await ao(
+    const d = n(), i = await uo(
       d.hubEndpoint || "",
       d.topic || "",
       d.subscriberName || "",
@@ -2922,7 +2923,7 @@ function ft2(e) {
       const v = String(b.topic || "").trim();
       if (v)
         try {
-          await so(
+          await oo(
             b.hubEndpoint || "",
             p,
             v,
@@ -2936,7 +2937,7 @@ function ft2(e) {
     const C = String(b.topic || "").trim();
     if (!C)
       throw new Error("Hub topic is required to join a conference.");
-    await io(
+    await so(
       b.hubEndpoint || "",
       p,
       C,
@@ -4519,8 +4520,8 @@ var en2 = {
   reportingLabel: "Reporting:",
   worklist: "Worklist",
   worklistTitle: "Open Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "Open DICOM SR Report Creator",
+  dicomSr: "openEHR",
+  dicomSrTitle: "Open openEHR",
   remoteAi: "Inference",
   remoteAiTitle: "Inference \u2014 inference servers",
   loadStudy: "Load study",
@@ -4532,8 +4533,8 @@ var de3 = {
   reportingLabel: "Reporting:",
   worklist: "Worklist",
   worklistTitle: "Worklist \xF6ffnen",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "DICOM-SR-Report-Creator \xF6ffnen",
+  dicomSr: "openEHR",
+  dicomSrTitle: "openEHR \xF6ffnen",
   remoteAi: "Remote-KI",
   remoteAiTitle: "Remote-KI \u2014 Inferenzserver",
   loadStudy: "Studie laden",
@@ -4545,8 +4546,8 @@ var fr3 = {
   reportingLabel: "Reporting :",
   worklist: "Worklist",
   worklistTitle: "Ouvrir Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "Ouvrir le Report Creator DICOM SR",
+  dicomSr: "openEHR",
+  dicomSrTitle: "Ouvrir openEHR",
   remoteAi: "IA distante",
   remoteAiTitle: "IA distante \u2014 serveurs d\u2019inf\xE9rence",
   loadStudy: "Charger une \xE9tude",
@@ -4558,8 +4559,8 @@ var es3 = {
   reportingLabel: "Informes:",
   worklist: "Worklist",
   worklistTitle: "Abrir Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "Abrir el Report Creator DICOM SR",
+  dicomSr: "openEHR",
+  dicomSrTitle: "Abrir openEHR",
   remoteAi: "IA remota",
   remoteAiTitle: "IA remota \u2014 servidores de inferencia",
   loadStudy: "Cargar estudio",
@@ -4571,8 +4572,8 @@ var ca2 = {
   reportingLabel: "Informes:",
   worklist: "Worklist",
   worklistTitle: "Obrir Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "Obrir el Report Creator DICOM SR",
+  dicomSr: "openEHR",
+  dicomSrTitle: "Obrir openEHR",
   remoteAi: "IA remota",
   remoteAiTitle: "IA remota \u2014 servidors d\u2019infer\xE8ncia",
   loadStudy: "Carregar estudi",
@@ -4584,8 +4585,8 @@ var it3 = {
   reportingLabel: "Reporting:",
   worklist: "Worklist",
   worklistTitle: "Apri Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "Apri il Report Creator DICOM SR",
+  dicomSr: "openEHR",
+  dicomSrTitle: "Apri openEHR",
   remoteAi: "IA remota",
   remoteAiTitle: "IA remota \u2014 server di inferenza",
   loadStudy: "Carica studio",
@@ -4597,8 +4598,8 @@ var pt4 = {
   reportingLabel: "Reporting:",
   worklist: "Worklist",
   worklistTitle: "Abrir Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "Abrir o Report Creator DICOM SR",
+  dicomSr: "openEHR",
+  dicomSrTitle: "Abrir openEHR",
   remoteAi: "IA remota",
   remoteAiTitle: "IA remota \u2014 servidores de infer\xEAncia",
   loadStudy: "Carregar estudo",
@@ -4610,8 +4611,8 @@ var ko2 = {
   reportingLabel: "\uB9AC\uD3EC\uD305:",
   worklist: "Worklist",
   worklistTitle: "Worklist \uC5F4\uAE30",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "DICOM SR Report Creator \uC5F4\uAE30",
+  dicomSr: "openEHR",
+  dicomSrTitle: "openEHR \uC5F4\uAE30",
   remoteAi: "\uC6D0\uACA9 AI",
   remoteAiTitle: "\uC6D0\uACA9 AI \u2014 \uCD94\uB860 \uC11C\uBC84",
   loadStudy: "\uAC80\uC0AC \uBD88\uB7EC\uC624\uAE30",
@@ -4623,8 +4624,8 @@ var pl2 = {
   reportingLabel: "Reporting:",
   worklist: "Worklist",
   worklistTitle: "Otw\xF3rz Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "Otw\xF3rz Report Creator DICOM SR",
+  dicomSr: "openEHR",
+  dicomSrTitle: "Otw\xF3rz openEHR",
   remoteAi: "Zdalne AI",
   remoteAiTitle: "Zdalne AI \u2014 serwery wnioskowania",
   loadStudy: "Wczytaj badanie",
@@ -4636,8 +4637,8 @@ var uk2 = {
   reportingLabel: "\u0417\u0432\u0456\u0442\u0443\u0432\u0430\u043D\u043D\u044F:",
   worklist: "Worklist",
   worklistTitle: "\u0412\u0456\u0434\u043A\u0440\u0438\u0442\u0438 Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "\u0412\u0456\u0434\u043A\u0440\u0438\u0442\u0438 Report Creator DICOM SR",
+  dicomSr: "openEHR",
+  dicomSrTitle: "\u0412\u0456\u0434\u043A\u0440\u0438\u0442\u0438 openEHR",
   remoteAi: "\u0412\u0456\u0434\u0434\u0430\u043B\u0435\u043D\u0438\u0439 \u0428\u0406",
   remoteAiTitle: "\u0412\u0456\u0434\u0434\u0430\u043B\u0435\u043D\u0438\u0439 \u0428\u0406 \u2014 \u0441\u0435\u0440\u0432\u0435\u0440\u0438 \u0432\u0438\u0441\u043D\u043E\u0432\u043A\u0443",
   loadStudy: "\u0417\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0438\u0442\u0438 \u0434\u043E\u0441\u043B\u0456\u0434\u0436\u0435\u043D\u043D\u044F",
@@ -4649,8 +4650,8 @@ var cs2 = {
   reportingLabel: "Reporting:",
   worklist: "Worklist",
   worklistTitle: "Otev\u0159\xEDt Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "Otev\u0159\xEDt Report Creator DICOM SR",
+  dicomSr: "openEHR",
+  dicomSrTitle: "Otev\u0159\xEDt openEHR",
   remoteAi: "Vzd\xE1len\xE1 AI",
   remoteAiTitle: "Vzd\xE1len\xE1 AI \u2014 inferen\u010Dn\xED servery",
   loadStudy: "Na\u010D\xEDst studii",
@@ -4662,8 +4663,8 @@ var nl2 = {
   reportingLabel: "Reporting:",
   worklist: "Worklist",
   worklistTitle: "Worklist openen",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "DICOM SR Report Creator openen",
+  dicomSr: "openEHR",
+  dicomSrTitle: "openEHR openen",
   remoteAi: "Externe AI",
   remoteAiTitle: "Externe AI \u2014 inferentieservers",
   loadStudy: "Studie laden",
@@ -4675,8 +4676,8 @@ var el2 = {
   reportingLabel: "\u0391\u03BD\u03B1\u03C6\u03BF\u03C1\u03AD\u03C2:",
   worklist: "Worklist",
   worklistTitle: "\u0386\u03BD\u03BF\u03B9\u03B3\u03BC\u03B1 Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "\u0386\u03BD\u03BF\u03B9\u03B3\u03BC\u03B1 Report Creator DICOM SR",
+  dicomSr: "openEHR",
+  dicomSrTitle: "\u0386\u03BD\u03BF\u03B9\u03B3\u03BC\u03B1 openEHR",
   remoteAi: "\u0391\u03C0\u03BF\u03BC\u03B1\u03BA\u03C1\u03C5\u03C3\u03BC\u03AD\u03BD\u03B7 \u03A4\u039D",
   remoteAiTitle: "\u0391\u03C0\u03BF\u03BC\u03B1\u03BA\u03C1\u03C5\u03C3\u03BC\u03AD\u03BD\u03B7 \u03A4\u039D \u2014 \u03B4\u03B9\u03B1\u03BA\u03BF\u03BC\u03B9\u03C3\u03C4\u03AD\u03C2 \u03C3\u03C5\u03BC\u03C0\u03B5\u03C1\u03B1\u03C3\u03BC\u03BF\u03CD",
   loadStudy: "\u03A6\u03CC\u03C1\u03C4\u03C9\u03C3\u03B7 \u03BC\u03B5\u03BB\u03AD\u03C4\u03B7\u03C2",
@@ -4688,8 +4689,8 @@ var lv2 = {
   reportingLabel: "Zi\u0146o\u0161ana:",
   worklist: "Worklist",
   worklistTitle: "Atv\u0113rt Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "Atv\u0113rt DICOM SR Report Creator",
+  dicomSr: "openEHR",
+  dicomSrTitle: "Atv\u0113rt openEHR",
   remoteAi: "Att\u0101lais MI",
   remoteAiTitle: "Att\u0101lais MI \u2014 secin\u0101\u0161anas serveri",
   loadStudy: "Iel\u0101d\u0113t p\u0113t\u012Bjumu",
@@ -4701,8 +4702,8 @@ var hu2 = {
   reportingLabel: "Jelent\xE9s:",
   worklist: "Worklist",
   worklistTitle: "Worklist megnyit\xE1sa",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "DICOM SR Report Creator megnyit\xE1sa",
+  dicomSr: "openEHR",
+  dicomSrTitle: "openEHR megnyit\xE1sa",
   remoteAi: "T\xE1voli MI",
   remoteAiTitle: "T\xE1voli MI \u2014 k\xF6vetkeztet\u0151 kiszolg\xE1l\xF3k",
   loadStudy: "Vizsg\xE1lat bet\xF6lt\xE9se",
@@ -4714,8 +4715,8 @@ var lt3 = {
   reportingLabel: "Ataskaitos:",
   worklist: "Worklist",
   worklistTitle: "Atidaryti Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "Atidaryti DICOM SR Report Creator",
+  dicomSr: "openEHR",
+  dicomSrTitle: "Atidaryti openEHR",
   remoteAi: "Nuotolinis DI",
   remoteAiTitle: "Nuotolinis DI \u2014 i\u0161vad\u0173 serveriai",
   loadStudy: "\u012Ekelti tyrim\u0105",
@@ -4727,8 +4728,8 @@ var ro3 = {
   reportingLabel: "Raportare:",
   worklist: "Worklist",
   worklistTitle: "Deschide Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "Deschide Report Creator DICOM SR",
+  dicomSr: "openEHR",
+  dicomSrTitle: "Deschide openEHR",
   remoteAi: "IA la distan\u021B\u0103",
   remoteAiTitle: "IA la distan\u021B\u0103 \u2014 servere de inferen\u021B\u0103",
   loadStudy: "\xCEncarc\u0103 studiul",
@@ -4740,8 +4741,8 @@ var noNb = {
   reportingLabel: "Reporting:",
   worklist: "Worklist",
   worklistTitle: "\xC5pne Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "\xC5pne DICOM SR Report Creator",
+  dicomSr: "openEHR",
+  dicomSrTitle: "\xC5pne openEHR",
   remoteAi: "Ekstern AI",
   remoteAiTitle: "Ekstern AI \u2014 inferensservere",
   loadStudy: "Last studie",
@@ -4753,8 +4754,8 @@ var ar3 = {
   reportingLabel: "\u0627\u0644\u062A\u0642\u0627\u0631\u064A\u0631:",
   worklist: "Worklist",
   worklistTitle: "\u0641\u062A\u062D Worklist",
-  dicomSr: "DICOM SR",
-  dicomSrTitle: "\u0641\u062A\u062D \u0645\u0646\u0634\u0626 \u062A\u0642\u0627\u0631\u064A\u0631 DICOM SR",
+  dicomSr: "openEHR",
+  dicomSrTitle: "\u0641\u062A\u062D openEHR",
   remoteAi: "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A \u0639\u0646 \u0628\u064F\u0639\u062F",
   remoteAiTitle: "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A \u0639\u0646 \u0628\u064F\u0639\u062F \u2014 \u062E\u0648\u0627\u062F\u0645 \u0627\u0644\u0627\u0633\u062A\u062F\u0644\u0627\u0644",
   loadStudy: "\u062A\u062D\u0645\u064A\u0644 \u062F\u0631\u0627\u0633\u0629",
@@ -8152,7 +8153,7 @@ function createInitialState() {
     client: null,
     hubKey: resolvedKey,
     topic: urlTopic,
-    subscriberName: De(PRODUCT_NAME),
+    subscriberName: Fe(PRODUCT_NAME),
     userName: urlUserName || getStoredUserName(),
     hubStartedAt: "",
     lastAuthCode: "",
@@ -8235,7 +8236,7 @@ async function syncConferenceView(state) {
     return;
   }
   try {
-    const view = await ao(
+    const view = await uo(
       hubEndpoint(state),
       state.topic,
       state.subscriberName,
@@ -8370,13 +8371,13 @@ function isReportingStatusRow(row) {
 }
 function isIdStatusRow(row) {
   if (statusRowActor(row) === IMAGE_DISPLAY_ACTOR) return true;
-  return lo(statusRowProduct(row), "ira");
+  return fo(statusRowProduct(row), "ira");
 }
 function isIraStatusRow(row) {
-  return lo(statusRowProduct(row), "ira");
+  return fo(statusRowProduct(row), "ira");
 }
 function isIraPeer(productName, actor, subscriber = "") {
-  if (lo(productName, "ira")) return true;
+  if (fo(productName, "ira")) return true;
   const sub = String(subscriber || "").trim().toUpperCase();
   if (sub.startsWith("IRA-") || sub.startsWith("SLICERLIVE-IRA")) return true;
   const actorKey = String(actor || "").trim().toUpperCase();
@@ -8401,10 +8402,10 @@ function syncPresenceFlags(state) {
   state.worklistOnline = worklistOnline;
 }
 function markConnectedAppFromMessage(state, message) {
-  const subscriber = Go(message);
+  const subscriber = qo(message);
   if (!subscriber) return;
-  const productName = qo(message);
-  const actor = Xo(message);
+  const productName = Xo(message);
+  const actor = zo(message);
   if (!isIraPeer(productName, actor, subscriber) && !isWorklistPeer(productName, actor)) {
     return;
   }
@@ -8456,7 +8457,7 @@ function handleSubscriptionRemoved(state, message) {
   if (!event || re(event) !== "subscription-removed") {
     return false;
   }
-  const subscriber = Go(message);
+  const subscriber = qo(message);
   if (!subscriber || !state.connectedApps.has(subscriber)) return false;
   state.connectedApps.delete(subscriber);
   syncPresenceFlags(state);
@@ -8487,7 +8488,7 @@ function parseStatusResponses(responses) {
       const payload2 = data;
       const ctx2 = payload2.context;
       if (payload2["context.type"] === "ImagingStudy" && Array.isArray(ctx2) && ctx2.length > 0 && !worklistImagingContext) {
-        worklistImagingContext = Vo(ctx2);
+        worklistImagingContext = jo(ctx2);
       }
       continue;
     }
@@ -8502,7 +8503,7 @@ function parseStatusResponses(responses) {
     }
     const payload = data;
     const ctx = payload.context;
-    const imaging = payload["context.type"] === "ImagingStudy" && Array.isArray(ctx) && ctx.length > 0 ? Vo(ctx) : null;
+    const imaging = payload["context.type"] === "ImagingStudy" && Array.isArray(ctx) && ctx.length > 0 ? jo(ctx) : null;
     const parsedCat = segCatalogFromContext(ctx);
     if (parsedCat && !catalog) {
       catalog = parsedCat;
@@ -8944,7 +8945,7 @@ function setVolumeRoiVisible(state, on2) {
 }
 function adoptImagingStudyContext(state, context) {
   if (!context?.length) return false;
-  state.lastImagingStudyOpenContext = Vo(context);
+  state.lastImagingStudyOpenContext = jo(context);
   state.openStudy = studyInfoFromContext(context);
   return true;
 }
@@ -9218,7 +9219,7 @@ async function handlePngSend(state, message) {
     }
   }
   try {
-    const resolved = await nc(
+    const resolved = await rc(
       state.client,
       message
     );
@@ -9377,7 +9378,7 @@ async function handleDicomSendMessage(state, message) {
   if (re(event) !== "dicom-send") return false;
   if (!state.client) return true;
   try {
-    const resolved = await nc(
+    const resolved = await rc(
       state.client,
       message
     );
@@ -9479,7 +9480,7 @@ function handleIncomingStatusRequest(state, message) {
   notifyStatus(state);
   const responseData = state.lastImagingStudyOpenContext.length ? {
     "context.type": "ImagingStudy",
-    context: Vo(state.lastImagingStudyOpenContext)
+    context: jo(state.lastImagingStudyOpenContext)
   } : {
     source: "status",
     product: PRODUCT_NAME,
@@ -9530,7 +9531,7 @@ function handleImagingStudyMessage(state, message) {
   if (state.conference && !state.conferenceFollowHost && state.conference.selfRole !== "leading") {
     return true;
   }
-  const context = Vo(jo(message));
+  const context = jo(Go(message));
   state.lastImagingStudyOpenContext = context;
   state.openStudy = studyInfoFromContext(context);
   console.info(
@@ -9553,7 +9554,7 @@ function handleStructureReportUpdate(state, message) {
   const event = message?.event;
   if (re(event) !== Ps) return false;
   const prevCount = countCatalogSegments(state.segCatalog);
-  const context = Vo(jo(message));
+  const context = jo(Go(message));
   const catalog = segCatalogFromContext(context) ?? EMPTY_SEG_CATALOG;
   state.segCatalog = catalog;
   applyCatalogMeasurements(state);
@@ -9561,7 +9562,7 @@ function handleStructureReportUpdate(state, message) {
   const n = countCatalogSegments(catalog);
   state.segLoadDetail = withResponderName(
     n > 0 ? `Updated ${n} segment${n === 1 ? "" : "s"} from Image Display` : "Image Display has no segmentation loaded",
-    Go(message)
+    qo(message)
   );
   console.info(`${LOG_PREFIX} StructureReport-update segments=`, n);
   notifyStudy(state);
@@ -9688,7 +9689,7 @@ async function publishImagingStudyClose(state) {
     console.warn(`${LOG_PREFIX} close study: no open context`);
     return false;
   }
-  const context = Vo(state.lastImagingStudyOpenContext);
+  const context = jo(state.lastImagingStudyOpenContext);
   const payload = buildPublishPayload(state, ws, context);
   try {
     const res = await state.client.publish(payload);
@@ -9765,16 +9766,16 @@ async function requestStatusFromHostWorklist(state, hostTopic) {
       );
       return;
     }
-    const context = Vo(chosen.context);
+    const context = jo(chosen.context);
     if (!context.length) {
       console.info(`${LOG_PREFIX} host STATUS: ImagingStudy context empty`);
       return;
     }
-    if (po(context, state.lastImagingStudyOpenContext)) {
+    if (So(context, state.lastImagingStudyOpenContext)) {
       console.info(
         `${LOG_PREFIX} host STATUS: same study already open \u2014 skip refresh`
       );
-      yt2(yo);
+      yt2(po);
       return;
     }
     state.lastImagingStudyOpenContext = context;
@@ -9832,7 +9833,7 @@ async function rebindSessionUserName(state, userName) {
   }
 }
 async function autoConnect(state) {
-  await uo();
+  await lo();
   const params = new URLSearchParams(window.location.search);
   const urlToken = params.get("id-token")?.trim() || "";
   if (params.get("topic")?.trim()) {
@@ -11201,7 +11202,7 @@ var TITLE_IRA_OFFLINE = "Open SlicerLive (no IRA responded on this topic)";
 var TITLE_WORKLIST = "Open Worklist";
 var TITLE_WORKLIST_ONLINE = "Worklist is connected on this topic";
 var TITLE_WORKLIST_OFFLINE = "Open Worklist (no worklist responded on this topic)";
-var WORKLIST_WINDOW_NAME = Xs;
+var WORKLIST_WINDOW_NAME = zs;
 var worklistWindow = null;
 var iraWindow = null;
 function sessionToken(state) {
@@ -11779,7 +11780,7 @@ function boot() {
       const s2 = conferenceStringsFor(resolveStoredLocale());
       endBtn.textContent = hostAction ? s2.ending : s2.leaving;
     }
-    void so(
+    void oo(
       hubEndpoint(state),
       view.hostTopic,
       hostAction ? void 0 : state.topic,

@@ -840,10 +840,255 @@ function segsAllVisible(state: AppState): boolean {
   return !Object.values(state.segmentVisible).some((v) => v === false);
 }
 
+export function renderOpenehrComposition(
+  container: HTMLElement,
+  state: AppState
+): void {
+  if (state.openehrLoading && !state.openehrReport) {
+    container.innerHTML = `<div class="rp-empty">Loading openEHR composition…</div>`;
+    return;
+  }
+  if (state.openehrLoadError && !state.openehrReport) {
+    container.innerHTML = `
+      <h2 class="rp-openehr-title">Imaging examination result composition</h2>
+      <div class="rp-openehr-error">${escapeHtml(state.openehrLoadError)}</div>
+      <div class="rp-openehr-actions">
+        <button type="button" class="rp-openehr-sync-btn" data-openehr-sync>Sync to openEHR</button>
+      </div>
+    `;
+    return;
+  }
+  const report = state.openehrReport;
+  if (!report) {
+    container.innerHTML = `
+      <h2 class="rp-openehr-title">Imaging examination result composition</h2>
+      <div class="rp-empty">No openEHR composition loaded</div>
+      <div class="rp-openehr-actions">
+        <button type="button" class="rp-openehr-sync-btn" data-openehr-sync>Sync to openEHR</button>
+      </div>
+    `;
+    return;
+  }
+  const row = (label: string, value: string) =>
+    value
+      ? `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`
+      : '';
+  const seriesRows = (report.series || [])
+    .map(
+      (s) => `<li><strong>${escapeHtml(s.modality || 'Series')}</strong>
+        ${escapeHtml(s.seriesDescription || '')}
+        <div class="rp-openehr-mono">${escapeHtml(s.seriesInstanceUid || '')}</div>
+        ${s.seriesEndPoint ? `<div class="rp-openehr-mono">${escapeHtml(s.seriesEndPoint)}</div>` : ''}
+      </li>`
+    )
+    .join('');
+  const measRows = (report.idcRefs || [])
+    .filter((r) => r.kind === 'measurement')
+    .map(
+      (r) => `<li>${escapeHtml(r.label || r.idcId)}
+        ${r.value != null ? `: ${escapeHtml(String(r.value))} ${escapeHtml(r.units || '')}` : ''}
+        ${r.segmentLabel ? ` (${escapeHtml(r.segmentLabel)})` : ''}
+        ${r.idcS3Uri ? `<div class="rp-openehr-mono">${escapeHtml(r.idcS3Uri)}</div>` : ''}
+      </li>`
+    )
+    .join('');
+  const keyRows = [
+    ...(report.mediaFiles || []).map(
+      (m) => `<li>${escapeHtml(m.contentName)}
+        <div class="rp-openehr-mono">${escapeHtml(m.content)}</div></li>`
+    ),
+    ...(report.idcRefs || [])
+      .filter((r) => r.kind === 'key_image')
+      .map(
+        (r) => `<li>${escapeHtml(r.label || r.idcId)}
+          ${r.idcS3Uri ? `<div class="rp-openehr-mono">${escapeHtml(r.idcS3Uri)}</div>` : ''}</li>`
+      ),
+  ].join('');
+  const imageDetails = (report.imageDetailUris || [])
+    .map((u) => `<li class="rp-openehr-mono">${escapeHtml(u)}</li>`)
+    .join('');
+
+  container.innerHTML = `
+    <div class="rp-openehr-head">
+      <h2 class="rp-openehr-title">Imaging examination result composition</h2>
+      <button type="button" class="rp-openehr-sync-btn" data-openehr-sync
+        ${state.openehrSyncing ? 'disabled' : ''}>
+        ${state.openehrSyncing ? 'Syncing…' : 'Sync to openEHR'}
+      </button>
+    </div>
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">Narrative</h3>
+      <dl class="rp-openehr-dl">
+        ${row('Study name', report.studyName)}
+        ${row('Modality', report.modality)}
+        ${row('Body site', report.targetBodySite)}
+        ${row('Indication', report.clinicalIndication)}
+        ${row('Study date', report.studyDate)}
+        ${row('Findings', report.findings)}
+        ${row('Impression', report.impression)}
+        ${row('Summary', report.clinicalSummary)}
+        ${row('Comment', report.comment)}
+        ${row('Composer', report.composer)}
+      </dl>
+    </section>
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">DICOM refs</h3>
+      <dl class="rp-openehr-dl">
+        ${row('Study UID', report.studyUid)}
+        ${row('Study end point', report.studyEndPoint)}
+        ${row('Study description', report.studyDescription)}
+      </dl>
+      ${imageDetails ? `<ul class="rp-openehr-list"><li>Image details (IDC S3)</li>${imageDetails}</ul>` : ''}
+    </section>
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">Series</h3>
+      ${seriesRows ? `<ul class="rp-openehr-list">${seriesRows}</ul>` : `<div class="rp-empty">No series</div>`}
+    </section>
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">Measurements (IDC)</h3>
+      ${measRows ? `<ul class="rp-openehr-list">${measRows}</ul>` : `<div class="rp-empty">No measurements</div>`}
+    </section>
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">Key images</h3>
+      ${keyRows ? `<ul class="rp-openehr-list">${keyRows}</ul>` : `<div class="rp-empty">No key images</div>`}
+    </section>
+    <dl class="rp-openehr-dl rp-openehr-meta">
+      ${row('Composition', report.compositionUid)}
+      ${row('EHR', report.ehrId)}
+      ${row('Template', report.templateId)}
+    </dl>
+    ${
+      state.openehrLoadError
+        ? `<div class="rp-openehr-error">${escapeHtml(state.openehrLoadError)}</div>`
+        : ''
+    }
+    ${
+      state.openehrSyncDetail
+        ? `<div class="rp-openehr-sync-detail">${escapeHtml(state.openehrSyncDetail)}</div>`
+        : ''
+    }
+  `;
+}
+
+export function renderCdaDocument(
+  container: HTMLElement,
+  state: AppState
+): void {
+  if (state.cdaLoading && !state.cdaReport) {
+    container.innerHTML = `<div class="rp-empty">Loading CDA document…</div>`;
+    return;
+  }
+  if (state.cdaLoadError && !state.cdaReport) {
+    container.innerHTML = `
+      <h2 class="rp-openehr-title">Imaging examination result (CDA)</h2>
+      <div class="rp-openehr-error">${escapeHtml(state.cdaLoadError)}</div>
+      <div class="rp-openehr-actions">
+        <button type="button" class="rp-openehr-sync-btn" data-cda-sync>Sync to XDS</button>
+      </div>
+    `;
+    return;
+  }
+  const report = state.cdaReport;
+  if (!report) {
+    container.innerHTML = `
+      <h2 class="rp-openehr-title">Imaging examination result (CDA)</h2>
+      <div class="rp-empty">No CDA document loaded</div>
+      <div class="rp-openehr-actions">
+        <button type="button" class="rp-openehr-sync-btn" data-cda-sync>Sync to XDS</button>
+      </div>
+    `;
+    return;
+  }
+  const row = (label: string, value: string) =>
+    value
+      ? `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`
+      : '';
+  const seriesRows = (report.series || [])
+    .map(
+      (s) => `<li><strong>${escapeHtml(s.modality || 'Series')}</strong>
+        ${escapeHtml(s.seriesDescription || '')}
+        <div class="rp-openehr-mono">${escapeHtml(s.seriesInstanceUid || '')}</div>
+      </li>`
+    )
+    .join('');
+  const measRows = (report.measurements || [])
+    .map(
+      (r) => `<li>${escapeHtml(r.label || r.id)}
+        ${r.value != null ? `: ${escapeHtml(String(r.value))} ${escapeHtml(r.units || '')}` : ''}
+        ${r.segmentLabel ? ` (${escapeHtml(r.segmentLabel)})` : ''}
+      </li>`
+    )
+    .join('');
+  const keyRows = (report.keyImages || [])
+    .map((r) => `<li>${escapeHtml(r.label || r.id)}</li>`)
+    .join('');
+
+  container.innerHTML = `
+    <div class="rp-openehr-head">
+      <h2 class="rp-openehr-title">Imaging examination result (CDA)</h2>
+      <button type="button" class="rp-openehr-sync-btn" data-cda-sync
+        ${state.cdaSyncing ? 'disabled' : ''}>
+        ${state.cdaSyncing ? 'Syncing…' : 'Sync to XDS'}
+      </button>
+    </div>
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">Narrative</h3>
+      <dl class="rp-openehr-dl">
+        ${row('Study name', report.studyName)}
+        ${row('Modality', report.modality)}
+        ${row('Body site', report.targetBodySite)}
+        ${row('Indication', report.clinicalIndication)}
+        ${row('Study date', report.studyDate)}
+        ${row('Findings', report.findings)}
+        ${row('Impression', report.impression)}
+        ${row('Summary', report.clinicalSummary)}
+      </dl>
+    </section>
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">DICOM refs</h3>
+      <dl class="rp-openehr-dl">
+        ${row('Study UID', report.studyUid)}
+      </dl>
+    </section>
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">Series</h3>
+      ${seriesRows ? `<ul class="rp-openehr-list">${seriesRows}</ul>` : `<div class="rp-empty">No series</div>`}
+    </section>
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">Measurements</h3>
+      ${measRows ? `<ul class="rp-openehr-list">${measRows}</ul>` : `<div class="rp-empty">No measurements</div>`}
+    </section>
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">Key images</h3>
+      ${keyRows ? `<ul class="rp-openehr-list">${keyRows}</ul>` : `<div class="rp-empty">No key images</div>`}
+    </section>
+    <dl class="rp-openehr-dl rp-openehr-meta">
+      ${row('Document UID', report.documentUniqueId)}
+      ${row('Repository UID', report.repositoryUniqueId)}
+      ${row('Patient', report.patientId)}
+      ${row('Title', report.title)}
+    </dl>
+    ${
+      state.cdaLoadError
+        ? `<div class="rp-openehr-error">${escapeHtml(state.cdaLoadError)}</div>`
+        : ''
+    }
+    ${
+      state.cdaSyncDetail
+        ? `<div class="rp-openehr-sync-detail">${escapeHtml(state.cdaSyncDetail)}</div>`
+        : ''
+    }
+  `;
+}
+
 export function renderReportDisplay(container: HTMLElement, state: AppState): void {
   const allOn = segsAllVisible(state);
   const rp = reportingChromeFor();
   container.innerHTML = `
+    <div class="rp-section-head rp-panel-title-head">
+      <h2 class="rp-section-title">DICOM and AI results</h2>
+      ${columnOrderSwitchHtml('rpColumnOrderSwitch')}
+    </div>
     <div class="rp-section">
       <div class="rp-section-head">
         <h2 class="rp-section-title">${escapeHtml(rp.snapshots)}</h2>
@@ -861,7 +1106,6 @@ export function renderReportDisplay(container: HTMLElement, state: AppState): vo
     <div class="rp-section">
       <div class="rp-section-head">
         <h2 class="rp-section-title">${escapeHtml(rp.volumes)}</h2>
-        ${columnOrderSwitchHtml('rpColumnOrderSwitch')}
       </div>
       ${volumesTableHtml(state)}
     </div>
@@ -869,7 +1113,6 @@ export function renderReportDisplay(container: HTMLElement, state: AppState): vo
       <div class="rp-section-head">
         <h2 class="rp-section-title">${escapeHtml(rp.segmentations)}</h2>
         ${loadStatusHtml(state)}
-        ${columnOrderSwitchHtml('rpColumnOrderSwitchSeg')}
       </div>
       ${segmentationsTableHtml(
         state.segCatalog,

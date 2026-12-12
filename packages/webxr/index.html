@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en" data-theme="slicerlive">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebXR WebSub client</title>
+  <link rel="stylesheet" href="themes.css">
+</head>
+<body>
+  <div id="app">
+    <header class="rp-header">
+      <div class="rp-header-start">
+        <span class="rp-brand">WebXR WebSub client</span>
+        <button
+          type="button"
+          id="openWorklistBtn"
+          class="rp-viewer-btn"
+          title="Subscribe to the hub first"
+          disabled
+        >
+          Worklist
+        </button>
+        <button
+          type="button"
+          id="openOhifBtn"
+          class="rp-viewer-btn"
+          title="Subscribe to the hub first"
+          disabled
+        >
+          OHIF
+        </button>
+      </div>
+      <div class="rp-header-center">
+        <section class="rp-panel rp-panel-compact rp-capsule" aria-labelledby="webxrContext">
+          <div class="rp-panel-header">
+            <h1 id="webxrContext" aria-live="polite">
+              <span class="rp-context-label">Current context:</span>
+              <span class="rp-context-value">none</span>
+            </h1>
+            <div class="rp-panel-header-end">
+              <button
+                type="button"
+                id="closeContextBtn"
+                class="rp-viewer-btn"
+                title="Close current context"
+                hidden
+                disabled
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="rp-header-actions">
+        <button
+          type="button"
+          id="xrBtn"
+          class="rp-viewer-btn"
+          disabled
+        >
+          Checking WebXR…
+        </button>
+        <button
+          type="button"
+          id="startConferenceBtn"
+          class="rp-icon-btn"
+          aria-label="Conferencing"
+          title="Subscribe to the hub first"
+          disabled
+        ></button>
+        <button
+          type="button"
+          id="endConferenceBtn"
+          class="rp-conference-leave-badge"
+          aria-label="Leave conference"
+          title="Leave conference"
+          hidden
+          disabled
+        >
+          Leave conference
+        </button>
+        <div class="rp-lang-wrap">
+          <button
+            type="button"
+            id="langPickerBtn"
+            class="rp-icon-btn"
+            aria-label="Language"
+            title="Language"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.25"/>
+              <path fill="none" stroke="currentColor" stroke-width="1.25" d="M2 8h12M8 2c1.8 1.8 2.7 3.7 2.7 6S9.8 12.2 8 14C6.2 12.2 5.3 10.3 5.3 8S6.2 3.8 8 2z"/>
+            </svg>
+          </button>
+          <ul id="langPickerMenu" class="rp-lang-menu" role="listbox" hidden></ul>
+        </div>
+        <div class="rp-menu-wrap">
+          <button
+            type="button"
+            id="castSettingsBtn"
+            class="rp-icon-btn"
+            aria-label="Help"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            title="Help"
+          >
+            ?
+          </button>
+          <div id="castSettingsMenu" class="rp-menu" role="menu" hidden>
+            <button
+              type="button"
+              class="rp-menu-item"
+              role="menuitemradio"
+              aria-checked="true"
+              data-theme-option="slicerlive"
+            >
+              SlicerLive theme
+            </button>
+            <button
+              type="button"
+              class="rp-menu-item"
+              role="menuitemradio"
+              aria-checked="false"
+              data-theme-option="ohif"
+            >
+              OHIF theme
+            </button>
+            <div class="rp-menu-sep" role="separator"></div>
+            <button type="button" id="castAboutBtn" class="rp-menu-item" role="menuitem">
+              About…
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="rp-main wx-main">
+      <canvas id="view3d" aria-label="WebXR mesh preview"></canvas>
+      <p id="wxEmptyHint" class="wx-empty-hint" role="status" aria-live="polite">
+        Open a label map segmentation in OHIF 3D viewer to have the surfaces (mesh) calculated and transferred to WebXR.
+      </p>
+    </main>
+  </div>
+
+  <div id="segmeshProgressDialog" class="rp-modal-backdrop" hidden>
+    <div class="rp-modal wx-segmesh-modal" role="dialog" aria-labelledby="segmeshProgressTitle" aria-modal="true">
+      <div class="rp-modal-header">
+        <h2 id="segmeshProgressTitle">SEGMESH</h2>
+        <button type="button" class="rp-modal-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="rp-modal-body">
+        <pre id="segmeshProgressLog" class="wx-segmesh-log" aria-live="polite"></pre>
+        <div class="wx-segmesh-actions">
+          <button
+            type="button"
+            id="segmeshProgressDismiss"
+            class="rp-viewer-btn"
+            disabled
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="aboutModal" class="rp-modal-backdrop" hidden>
+    <div class="rp-modal" role="dialog" aria-labelledby="aboutTitle">
+      <div class="rp-modal-header">
+        <h2 id="aboutTitle">About</h2>
+        <button type="button" class="rp-modal-close" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="rp-modal-body">
+        <p>
+          WebXR WebSub client — LiveSync mesh preview and immersive XR for Hub
+          topics (<code>WEBXR</code>). Opens studies with SEG send to
+          <code>SEGMESH</code> when present.
+        </p>
+        <p class="rp-muted">Uses <code>@slicer-hub/client</code> and Three.js.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="webxr.js"></script>
+</body>
+</html>

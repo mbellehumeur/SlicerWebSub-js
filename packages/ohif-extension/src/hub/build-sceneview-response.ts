@@ -19,6 +19,8 @@ export type SceneviewViewport = {
   viewId: string;
   slotIndex: number;
   name: string;
+  /** Cornerstone viewportOptions.viewportType (stack / volume3d / orthographic / …). */
+  viewportType?: string;
   screenRect: SceneviewScreenRect | null;
   layoutRect: SceneviewScreenRect | null;
   studyInstanceUID?: string;
@@ -148,10 +150,14 @@ export function buildSceneviewResponsePayload(
       }
 
       const thumbnail = captureViewportThumbnailPng(viewId);
+      const viewportType = String(vp.viewportOptions?.viewportType || '')
+        .trim()
+        .toLowerCase();
       viewports.push({
         viewId,
         slotIndex: slotIndex++,
         name: viewId,
+        ...(viewportType ? { viewportType } : {}),
         screenRect: elementScreenRect(element),
         layoutRect: elementLayoutRect(element, gridRoot),
         studyInstanceUID,
@@ -168,6 +174,15 @@ export function buildSceneviewResponsePayload(
         height: Math.round(gridRoot.clientHeight),
       }
     : null;
+
+  const hangingProtocolService = servicesManager.services.hangingProtocolService;
+  const layoutNameFromActive = String(
+    hangingProtocolService?.getActiveProtocol?.()?.protocol?.id || ''
+  ).trim();
+  const layoutNameFromState = String(
+    hangingProtocolService?.getState?.()?.protocolId || ''
+  ).trim();
+  const layoutName = layoutNameFromActive || layoutNameFromState || null;
 
   return {
     source: 'sceneview',
@@ -191,7 +206,7 @@ export function buildSceneviewResponsePayload(
             innerHeight: 0,
           },
     display: {
-      layoutName: null,
+      layoutName,
       activeViewId,
       layoutScreenRect: elementScreenRect(gridRoot),
       layoutClientSize,

@@ -1107,6 +1107,30 @@ button {
   background: var(--rp-border);
 }
 
+.rp-menu-spa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: default;
+}
+
+.rp-menu-spa:hover {
+  background: transparent;
+}
+
+.rp-menu-spa .rp-spa-select {
+  background: var(--rp-surface-2);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  padding: 4px 8px;
+  min-width: 7.5rem;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--rp-fg);
+  flex: 0 0 auto;
+}
+
 /* ---- viewers / remote AI (worklist-matched) ---- */
 .rp-apps {
   display: flex;
@@ -1334,12 +1358,44 @@ button {
 
 /* ---- main / report ---- */
 .rp-main {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-height: 0;
   padding: 0;
-  overflow: visible;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+.rp-split {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 0;
+  overflow: hidden;
+}
+
+.rp-split-left,
+.rp-split-right {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.rp-split-right {
+  border-left: 1px solid var(--rp-border);
+}
+
+@media (max-width: 900px) {
+  .rp-split {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+
+  .rp-split-right {
+    border-left: none;
+    border-top: 1px solid var(--rp-border);
+  }
 }
 
 .rp-panel {
@@ -1349,6 +1405,113 @@ button {
   flex-direction: column;
   background: var(--rp-bg);
   overflow: visible;
+}
+
+.rp-openehr-display {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  overflow: auto;
+}
+
+.rp-openehr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rp-openehr-display .rp-openehr-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.rp-openehr-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.rp-openehr-sync-btn {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid var(--rp-border, #555);
+  border-radius: 4px;
+  background: var(--rp-btn-bg, transparent);
+  color: var(--rp-fg, inherit);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.rp-openehr-sync-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.rp-openehr-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rp-openehr-h {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--rp-fg-muted);
+}
+
+.rp-openehr-dl {
+  display: grid;
+  grid-template-columns: minmax(7rem, 9rem) 1fr;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.rp-openehr-dl dt {
+  margin: 0;
+  color: var(--rp-fg-muted);
+  font-size: 0.85rem;
+}
+
+.rp-openehr-dl dd {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rp-openehr-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.rp-openehr-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  word-break: break-all;
+  color: var(--rp-fg-muted);
+}
+
+.rp-openehr-meta {
+  opacity: 0.85;
+}
+
+.rp-openehr-error {
+  color: var(--rp-danger, #c0392b);
+  white-space: pre-wrap;
+}
+
+.rp-openehr-sync-detail {
+  font-size: 0.85rem;
+  color: var(--rp-fg-muted);
+  white-space: pre-wrap;
 }
 
 .rp-report-display {
@@ -1381,6 +1544,11 @@ button {
   flex-wrap: wrap;
   gap: 10px;
   margin: 0 0 10px;
+}
+
+.rp-panel-title-head {
+  align-items: center;
+  margin: 0;
 }
 
 .rp-section-head .rp-load-detail {

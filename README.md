@@ -16,6 +16,7 @@ JavaScript monorepo for **Slicer WebSub** browser apps and the shared hub client
 | `packages/reporting` | `@slicer-hub/reporting` |
 | `packages/classroom` | `@slicer-hub/classroom` |
 | `packages/hands-hover` | `@slicer-hub/hands-hover` |
+| `packages/webxr` | `@slicer-hub/webxr` |
 | `packages/ohif-extension` | `@slicer-hub/ohif-extension` |
 
 ## Worklist and Classroom
@@ -57,6 +58,7 @@ npm run serve:reporting   # http://127.0.0.1:8150
 npm run serve:ihe-aira    # http://127.0.0.1:8170
 npm run serve:classroom   # http://127.0.0.1:8160
 npm run serve:hands-hover # http://127.0.0.1:8180
+npm run serve:webxr       # http://127.0.0.1:8190
 
 # worklist with esbuild watch
 npm run serve:worklist:watch

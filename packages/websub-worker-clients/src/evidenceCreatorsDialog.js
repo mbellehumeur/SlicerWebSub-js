@@ -1735,13 +1735,20 @@ export function createEvidenceCreatorsDialog(options) {
     const probe = /** @type {{ error?: string, items?: unknown[] } | null} */ (
       row.probe
     );
+    /** Identity / routing keys — not useful as user-facing detail. */
+    const HIDDEN_PROBE_KEYS = new Set([
+      'availability',
+      'subscriber_name',
+      'display_name',
+      'priority',
+    ]);
     const lines = [];
     if (probe?.error) lines.push(`Probe error: ${probe.error}`);
     if (probe?.items?.length) {
       for (const it of probe.items) {
         const k = String(/** @type {{ key?: unknown }} */ (it).key ?? '').trim();
         const v = String(/** @type {{ value?: unknown }} */ (it).value ?? '').trim();
-        if (k && v && k !== 'availability') lines.push(`${k}: ${v}`);
+        if (k && v && !HIDDEN_PROBE_KEYS.has(k)) lines.push(`${k}: ${v}`);
       }
     }
     detailEl.className = `${c('detail')} is-card`;

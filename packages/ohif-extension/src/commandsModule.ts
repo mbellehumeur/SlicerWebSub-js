@@ -1,4 +1,8 @@
 import { Types } from '@ohif/core';
+import {
+  HUB_HANDSHOVER_WINDOW_NAME,
+  buildHandsHoverOpenUrl,
+} from '@slicer-hub/client';
 import HubService from './services/HubService';
 
 const commandsModule = ({
@@ -14,6 +18,17 @@ const commandsModule = ({
     hubPublishDicomStudy: async () => {
       return getHubService().publishDicomSendStudy();
     },
+    hubOpenHandsHover: () => {
+      const hubService = getHubService();
+      const topic = hubService.getSessionConfig()?.topic?.trim() ?? '';
+      const token = String(hubService.getConnectionState()?.token || '').trim();
+      if (!topic && !token) {
+        return false;
+      }
+      const href = buildHandsHoverOpenUrl({ topic, token });
+      window.open(href, HUB_HANDSHOVER_WINDOW_NAME);
+      return true;
+    },
   };
 
   const definitions = {
@@ -24,6 +39,11 @@ const commandsModule = ({
     },
     hubPublishDicomStudy: {
       commandFn: actions.hubPublishDicomStudy,
+      storeContexts: [],
+      options: {},
+    },
+    hubOpenHandsHover: {
+      commandFn: actions.hubOpenHandsHover,
       storeContexts: [],
       options: {},
     },

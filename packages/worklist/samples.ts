@@ -10,6 +10,7 @@ import {
   WORKLIST_ORG_IDC_SEG,
   WORKLIST_ORG_IDC_WSI,
   WORKLIST_ORG_MINE,
+  WORKLIST_ORG_OPENEHR,
   WORKLIST_ORG_SLICER_SCENES,
   WORKLIST_ORG_CBCT_DENTAL,
   WORKLIST_ORG_TXRV,
@@ -778,6 +779,109 @@ export async function loadCbctDentalStudies(): Promise<WorklistSample[]> {
       files,
       url: files[0]?.url,
       filename: files[0]?.fileName,
+    });
+  }
+  return out;
+}
+
+export function isOpenehrSample(sample: WorklistSample | undefined): boolean {
+  return sample?.organization === WORKLIST_ORG_OPENEHR;
+}
+
+export function withoutOpenehrSamples(
+  studies: WorklistSample[]
+): WorklistSample[] {
+  return studies.filter((s) => !isOpenehrSample(s));
+}
+
+/** Replace all openEHR rows with a fresh manifest mapping. */
+export function replaceOpenehrStudies(
+  studies: WorklistSample[],
+  openehrSamples: WorklistSample[]
+): WorklistSample[] {
+  return [...withoutOpenehrSamples(studies), ...openehrSamples];
+}
+
+type OpenehrManifestStudy = {
+  id?: string;
+  name?: string;
+  description?: string;
+  size?: string;
+  format?: string;
+  modalities?: unknown;
+  openMode?: string;
+  patientID?: string;
+  studyInstanceUID?: string;
+  seriesInstanceUID?: string;
+  ctCrdc?: string;
+  segCrdc?: string;
+  bucket?: string;
+  segBucket?: string;
+  dicomwebRoot?: string;
+};
+
+type OpenehrManifest = {
+  studies?: OpenehrManifestStudy[];
+};
+
+/** Load builtin openEHR demo studies (org: openehr). */
+export async function loadOpenehrStudies(): Promise<WorklistSample[]> {
+  const res = await fetch('./openehr-manifest.json');
+  if (!res.ok) {
+    throw new Error(`Failed to load openEHR manifest (${res.status})`);
+  }
+  const data = (await res.json()) as OpenehrManifest;
+  const rows = Array.isArray(data.studies) ? data.studies : [];
+  const out: WorklistSample[] = [];
+  for (const entry of rows) {
+    const id = String(entry?.id || '').trim();
+    const studyInstanceUID = String(entry?.studyInstanceUID || '').trim();
+    const seriesRaw = String(entry?.seriesInstanceUID || '').trim();
+    const ctCrdc = String(entry?.ctCrdc || '').trim();
+    const segCrdc = String(entry?.segCrdc || '').trim() || undefined;
+    if (!id || !ctCrdc) continue;
+    const modalities = Array.isArray(entry.modalities)
+      ? entry.modalities.map((m) => String(m).toUpperCase()).filter(Boolean)
+      : ['CT', 'SEG'];
+    const bucket = String(entry.bucket || '').trim() || 'idc-open-data';
+    const segBucket =
+      String(entry.segBucket || '').trim() || bucket;
+    const files: WorklistSample['files'] = [
+      {
+        url: idcBucketPrefixUrl(bucket, ctCrdc),
+        fileName: `${ctCrdc}/`,
+        role: 'volume',
+      },
+    ];
+    if (segCrdc) {
+      files.push({
+        url: idcBucketPrefixUrl(segBucket, segCrdc),
+        fileName: `${segCrdc}/`,
+        role: 'seg',
+      });
+    }
+    out.push({
+      id,
+      name: String(entry.name || id).trim() || id,
+      description:
+        String(entry.description || '').trim() ||
+        'openEHR demo imaging report',
+      size: String(entry.size || '').trim() || undefined,
+      format: String(entry.format || FORMAT_DICOM).trim() || FORMAT_DICOM,
+      organization: WORKLIST_ORG_OPENEHR,
+      modalities,
+      patientID: String(entry.patientID || '').trim() || undefined,
+      studyInstanceUID: studyInstanceUID || undefined,
+      seriesInstanceUID: dicomSeriesUidOrUndefined(seriesRaw),
+      openMode:
+        String(entry.openMode || HUB_OPEN_MODE_IDC).trim() ||
+        HUB_OPEN_MODE_IDC,
+      ctCrdc,
+      segCrdc,
+      bucket,
+      segBucket,
+      dicomwebRoot: String(entry.dicomwebRoot || '').trim() || undefined,
+      files,
     });
   }
   return out;

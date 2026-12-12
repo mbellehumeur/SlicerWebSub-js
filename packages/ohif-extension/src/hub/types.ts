@@ -108,7 +108,9 @@ export type ServicesManagerLike = {
     };
     viewportGridService: {
       getActiveViewportId: () => string | undefined;
+      setActiveViewportId?: (viewportId: string) => void;
       getState: () => {
+        activeViewportId?: string;
         viewports?: Map<
           string,
           {
@@ -125,9 +127,40 @@ export type ServicesManagerLike = {
           displaySetInstanceUIDs: string[];
         }>
       ) => void | Promise<void>;
+      EVENTS?: {
+        ACTIVE_VIEWPORT_ID_CHANGED?: string;
+        LAYOUT_CHANGED?: string;
+      };
+      subscribe?: (
+        eventName: string,
+        callback: (evt?: unknown) => void
+      ) => { unsubscribe: () => void };
+    };
+    hangingProtocolService?: {
+      getActiveProtocol?: () => {
+        protocol?: { id?: string };
+      };
+      getState?: () => { protocolId?: string } | undefined;
+      EVENTS?: {
+        PROTOCOL_CHANGED?: string;
+        NEW_LAYOUT?: string;
+      };
+      subscribe?: (
+        eventName: string,
+        callback: (evt?: unknown) => void
+      ) => { unsubscribe: () => void };
     };
     cornerstoneViewportService?: {
       getViewportInfo: (viewportId: string) => unknown;
+      getCornerstoneViewport?: (viewportId: string) => {
+        render?: () => void;
+        getZoom?: () => number;
+        setZoom?: (zoom: number) => void;
+        getPan?: () => [number, number];
+        setPan?: (pan: [number, number]) => void;
+        getCamera?: () => { parallelScale?: number };
+        setCamera?: (patch: Record<string, unknown>) => void;
+      } | null;
     };
     uiNotificationService?: {
       show: (options: {

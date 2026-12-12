@@ -80,7 +80,7 @@
   --hub-ec-fg: var(--wl-fg);
   --hub-ec-muted: var(--wl-fg-muted);
   --hub-ec-accent: var(--wl-accent);
-  --hub-ec-width: min(600px, calc(100vw - 24px));
+  --hub-ec-width: min(910px, calc(100vw - 24px));
   --hub-ec-max-height: min(75vh, 680px);
   --hub-ec-log-max-height: 10rem;
 }

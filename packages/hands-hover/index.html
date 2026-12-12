@@ -11,22 +11,12 @@
     <header class="rp-header">
       <div class="rp-header-start">
         <span class="rp-brand">HandsHover</span>
-        <span id="trackingDetail" class="hh-tracking-status rp-muted" aria-live="polite">
-          Camera idle
-        </span>
-        <span
-          id="gestureStatus"
-          class="hh-gesture-status rp-muted"
-          aria-live="polite"
-        ></span>
-        <span
-          id="sceneLed"
-          class="hh-led"
-          title="Blinks when a scene-update is sent"
-          aria-hidden="true"
-        ></span>
-      </div>
-      <div class="rp-header-center">
+        <select
+          id="cameraSelect"
+          class="hh-camera-select"
+          aria-label="Camera device"
+          title="Camera device"
+        ></select>
         <div class="hh-header-controls" role="group" aria-label="HandsHover control">
           <button type="button" id="startBtn" class="rp-viewer-btn">
             Start
@@ -38,8 +28,30 @@
             Stop
           </button>
         </div>
+        <span
+          id="sceneLed"
+          class="hh-led"
+          title="Blinks when a scene-update is sent"
+          aria-hidden="true"
+        ></span>
+        <span id="trackingDetail" class="hh-tracking-status" aria-live="polite">
+          Camera idle
+        </span>
+        <span
+          id="gestureStatus"
+          class="hh-gesture-status rp-muted"
+          aria-live="polite"
+        ></span>
       </div>
       <div class="rp-header-actions">
+        <p
+          id="imageDisplayHud"
+          class="hh-id-hud"
+          aria-live="polite"
+          title="Image Display from STATUS"
+        >
+          — · — · — · —
+        </p>
         <div class="rp-menu-wrap">
           <button
             type="button"
@@ -66,34 +78,31 @@
         <div class="hh-preview">
           <video id="previewVideo" playsinline muted></video>
           <canvas id="previewOverlay"></canvas>
+          <p id="cameraPlaceholder" class="hh-camera-placeholder">
+            Press Start to turn on camera (images stay on this computer)
+          </p>
         </div>
       </section>
 
       <section class="rp-panel hh-help" aria-label="Gestures">
         <p class="hh-intro">
-          Touchless 3D camera control via webcam hand tracking. Publishes MRSON
+          Touchless 3D camera control via webcam hand tracking. Publishes medical
+          reality scripted object notation
+          (<a href="https://github.com/pieper/SlicerLive/blob/main/docs/MRSON-LIVESCENE.md" target="_blank" rel="noopener">MRSON</a>)
           <code>scene-update</code> events to Image Display actors.
         </p>
         <p class="rp-muted hh-intro-credit">
           Gesture engine from
           <a href="https://github.com/PaulMLH/HandsHover" target="_blank" rel="noopener">HandsHover</a>
           by Dr Paul Martre (Apache 2.0). Uses <code>@slicer-hub/client</code>.
-          Camera images stay on this computer. Research tool — not a medical device.
+          Research tool — not a medical device.
         </p>
-        <div class="hh-device-row">
-          <label class="hh-field hh-field-inline">
-            <span class="rp-muted">Device</span>
-            <select id="cameraSelect"></select>
-          </label>
-          <button type="button" id="refreshCamerasBtn" class="rp-viewer-btn">
-            Refresh
-          </button>
-        </div>
-        <h2 class="hh-panel-title">3D gestures (v1)</h2>
+        <h2 class="hh-panel-title">Gestures</h2>
         <ul class="hh-gesture-list">
-          <li><strong>Pinch + move</strong> — rotate</li>
+          <li><strong>Pinch + move</strong> — rotate (3D), scroll (stack)</li>
           <li><strong>Index + move</strong> — pan</li>
           <li><strong>Fist + up/down</strong> — zoom</li>
+          <li><strong>V + swipe</strong> — next / previous viewport (OHIF)</li>
           <li><strong>Thumb up (1 s)</strong> — Reset view</li>
           <li><strong>Two fists (1 s)</strong> — pause / resume</li>
         </ul>

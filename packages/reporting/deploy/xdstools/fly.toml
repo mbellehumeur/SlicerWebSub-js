@@ -1,0 +1,32 @@
+# Fly app for NIST XDS Toolkit (XDS-I.b Registry/Repository simulators).
+# Deploy from this directory: ./deploy.sh
+# Vendored from https://github.com/medblocks/xds-starter
+
+app = "imaging-xds"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Toolkit cold start is slow; keep one machine up for demos.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "10s"
+    grace_period = "180s"
+    method = "GET"
+    path = "/xdstools6/"
+
+[[mounts]]
+  source = "xdstools_cache"
+  destination = "/your/external/cache/location"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "2gb"

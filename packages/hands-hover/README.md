@@ -18,14 +18,19 @@ pure-Python engine to TypeScript and drives IRA / Image Display over Hub.
 
 | Gesture | Effect |
 |---|---|
-| Pinch + move | Rotate 3D camera |
-| Index + move | Pan |
-| Fist + up/down | Zoom |
-| Thumb up (1 s) | Recenter on volume |
+| Pinch + move (3D viewport) | Rotate 3D camera (`cam1`) |
+| Pinch + move (stack viewport) | Scroll slices (`iraSlice-*` or OHIF `{op:scroll}`) |
+| Index + move | Pan (3D cam1, or OHIF stack `{op:pan}`) |
+| Fist + up/down | Zoom (3D cam1, or OHIF stack `{op:zoom}`) |
+| V + horizontal swipe | OHIF: next/prev grid viewport (`activateViewport`); IRA: cycle local view mode |
+| Thumb up (1 s) | Recenter on volume (3D) |
 | Two fists (1 s) | Pause / resume |
 
-Slice scroll / zoom / pan and V-swipe view switching are implemented in the
-engine (and covered by tests) but **not published** yet.
+Active viewport comes from Image Display **STATUS** `sceneview` on connect/Start
+(camera + mode seed). When both OHIF and IRA answer, HandsHover locks to that
+OHIF subscriber until Hub `subscription-removed`. While tracking, OHIF pushes
+`sceneview` on Hub `scene-update` when the active viewport or hanging protocol
+changes.
 
 ## Run
 

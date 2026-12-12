@@ -12,8 +12,22 @@ import {
   type RawHand,
 } from './hands.ts';
 
-export const VIEW_ORDER = ['3D', 'Red', 'Green', 'Yellow'] as const;
+export const VIEW_ORDER = [
+  '3D',
+  'Red',
+  'Green',
+  'Yellow',
+  'Oblique',
+  'Stack',
+] as const;
 export type ViewMode = (typeof VIEW_ORDER)[number];
+
+export function isViewMode(value: unknown): value is ViewMode {
+  return (
+    typeof value === 'string' &&
+    (VIEW_ORDER as readonly string[]).includes(value)
+  );
+}
 
 export type GestureEvent =
   | ['mode', ViewMode, boolean]
@@ -23,6 +37,7 @@ export type GestureEvent =
   | ['slice_zoom', ViewMode, number]
   | ['slice_pan', ViewMode, number, number]
   | ['slice_fit', ViewMode]
+  | ['swipe', number]
   | ['rotate', number, number]
   | ['pan', number, number]
   | ['zoom', number]
@@ -150,6 +165,15 @@ export class GestureEngine {
     return events;
   }
 
+  /** Force view mode (e.g. from Image Display STATUS sceneview). */
+  setMode(mode: ViewMode): GestureEvent[] {
+    if (mode === this.mode) return [];
+    const events = this.release();
+    this.mode = mode;
+    events.push(['mode', this.mode, this.paused]);
+    return events;
+  }
+
   release(): GestureEvent[] {
     const events: GestureEvent[] = [];
     if (this.action != null) {
@@ -253,7 +277,8 @@ export class GestureEngine {
     return events;
   }
 
-  private _changeView(step: number): GestureEvent[] {
+  /** Cycle local VIEW_ORDER (IRA); OHIF uses Hub activateViewport instead. */
+  cycleView(step: number): GestureEvent[] {
     const i = VIEW_ORDER.indexOf(this.mode);
     this.mode = VIEW_ORDER[(i + step + VIEW_ORDER.length) % VIEW_ORDER.length];
     return [['mode', this.mode, this.paused]];
@@ -301,7 +326,7 @@ export class GestureEngine {
           const sy = c.y - y0;
           if (Math.abs(sx) >= cfg.swipe_distance && Math.abs(sx) > 2 * Math.abs(sy)) {
             a.swiped = true;
-            events.push(...this._changeView(sx > 0 ? 1 : -1));
+            events.push(['swipe', sx > 0 ? 1 : -1]);
             break;
           }
         }
@@ -415,6 +440,14 @@ export class GesturePipeline {
       this.filters[r].reset();
     }
     return this.engine.reset();
+  }
+
+  setMode(mode: ViewMode): GestureEvent[] {
+    return this.engine.setMode(mode);
+  }
+
+  cycleView(step: number): GestureEvent[] {
+    return this.engine.cycleView(step);
   }
 
   setFilter(min_cutoff?: number | null, beta?: number | null): void {

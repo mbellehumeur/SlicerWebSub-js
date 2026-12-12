@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DICOM SR — Measurements</title>
-  <link rel="stylesheet" href="themes.css?v=ira-presence">
+  <title>openEHR — Report</title>
+  <link rel="stylesheet" href="themes.css?v=no-image-displays">
 </head>
 <body>
   <div id="app">
     <header class="rp-header">
       <div class="rp-header-start">
-        <span class="rp-brand">DICOM SR</span>
+        <span class="rp-brand">openEHR</span>
         <button
           type="button"
           id="openWorklistBtn"
@@ -20,6 +20,24 @@
           disabled
         >
           Worklist
+        </button>
+        <button
+          type="button"
+          id="openOhifBtn"
+          class="rp-viewer-btn"
+          title="Subscribe to the hub first"
+          disabled
+        >
+          OHIF
+        </button>
+        <button
+          type="button"
+          id="openOsirixBtn"
+          class="rp-viewer-btn"
+          title="Not wired yet"
+          disabled
+        >
+          OsiriX
         </button>
       </div>
       <div class="rp-header-center">
@@ -118,71 +136,40 @@
             <button type="button" id="castAboutBtn" class="rp-menu-item" role="menuitem">
               About…
             </button>
+            <div class="rp-menu-sep" role="separator"></div>
+            <label
+              class="rp-menu-item rp-menu-spa"
+              title="Open viewers via Auto, local Dev ports, or Hub mounts"
+            >
+              <span>SPA</span>
+              <select
+                id="spaSourceSelect"
+                class="rp-spa-select"
+                aria-label="SPA URL source"
+              >
+                <option value="auto">Auto</option>
+                <option value="dev">Dev ports</option>
+                <option value="hub">Hub mounts</option>
+              </select>
+            </label>
           </div>
         </div>
       </div>
     </header>
 
-    <section class="rp-apps" aria-label="Clients and image displays">
-      <div class="rp-viewer-btns">
-        <label class="rp-spa-source" title="Open viewers via Auto, local Dev ports, or Hub mounts">
-          <span class="rp-viewer-label rp-viewer-label-first">SPA:</span>
-          <select
-            id="spaSourceSelect"
-            class="rp-spa-select"
-            aria-label="SPA URL source"
-          >
-            <option value="auto">Auto</option>
-            <option value="dev">Dev ports</option>
-            <option value="hub">Hub mounts</option>
-          </select>
-        </label>
-        <span class="rp-viewer-label" data-i18n-rp="viewers">Image Displays:</span>
-        <button
-          type="button"
-          id="openSlicerBtn"
-          class="rp-viewer-btn"
-          title="Subscribe to the hub first"
-          disabled
-        >
-          SlicerDesktop
-        </button>
-        <button
-          type="button"
-          id="openIraBtn"
-          class="rp-viewer-btn"
-          title="Subscribe to the hub first"
-          disabled
-        >
-          SlicerLive
-        </button>
-        <button
-          type="button"
-          id="openOhifBtn"
-          class="rp-viewer-btn"
-          title="Subscribe to the hub first"
-          disabled
-        >
-          OHIF
-        </button>
-        <button
-          type="button"
-          id="openSlimBtn"
-          class="rp-viewer-btn"
-          title="Subscribe to the hub first"
-          disabled
-        >
-          Slim
-        </button>
-      </div>
-    </section>
-
     <main class="rp-main">
-      <section class="rp-panel" aria-label="Measurements" data-i18n-rp-aria="measurements">
-        <div id="reportDisplay" class="rp-report-display">
-          <div class="rp-empty" data-i18n-rp="noReportSelected">No report selected</div>
-        </div>
-      </section>
+      <div class="rp-split">
+        <section class="rp-panel rp-split-left" aria-label="Measurements" data-i18n-rp-aria="measurements">
+          <div id="reportDisplay" class="rp-report-display">
+            <div class="rp-empty" data-i18n-rp="noReportSelected">No report selected</div>
+          </div>
+        </section>
+        <section class="rp-panel rp-split-right" aria-label="openEHR composition">
+          <div id="openehrComposition" class="rp-openehr-display">
+            <div class="rp-empty">Loading openEHR composition…</div>
+          </div>
+        </section>
+      </div>
     </main>
 
     <footer class="rp-footer" aria-label="Report actions">
@@ -214,6 +201,6 @@
     </div>
   </div>
 
-  <script type="module" src="reporting.js?v=png-send"></script>
+  <script type="module" src="reporting.js?v=no-image-displays"></script>
 </body>
 </html>

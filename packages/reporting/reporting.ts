@@ -74,10 +74,14 @@ import {
   mountVolShiftSlider,
   renderReportContext,
   renderReportDisplay,
+  renderOpenehrComposition,
+  renderCdaDocument,
   renderConferenceRoster,
   setSessionStatusControl,
   updateConnectionStatusUi,
 } from './reporting-ui';
+import { loadDemoCdaReport, syncAppStateToCda } from './cda';
+import { loadDemoOpenehrReport, syncAppStateToOpenehr } from './openehr';
 import {
   setViewerButtonsEnabled,
   updateViewerPresenceButtons,
@@ -96,8 +100,101 @@ function applyTheme(theme: string): void {
     });
 }
 
+function applyReportFormatChrome(state: AppState): void {
+  const isCda = state.reportFormat === 'cda';
+  document.title = isCda ? 'CDA — Report' : 'openEHR — Report';
+  const brand = document.querySelector('.rp-brand');
+  if (brand) brand.textContent = isCda ? 'CDA' : 'openEHR';
+  const panel = document.querySelector('.rp-split-right');
+  if (panel) {
+    panel.setAttribute(
+      'aria-label',
+      isCda ? 'CDA document' : 'openEHR composition'
+    );
+  }
+}
+
+function remountRightPanel(state: AppState): void {
+  const el = document.getElementById('openehrComposition');
+  if (!el) return;
+  if (state.reportFormat === 'cda') {
+    renderCdaDocument(el, state);
+  } else {
+    renderOpenehrComposition(el, state);
+  }
+}
+
+function wireOpenehrPanel(state: AppState): void {
+  const el = document.getElementById('openehrComposition');
+  if (!el || el.dataset.openehrWired === '1') return;
+  el.dataset.openehrWired = '1';
+  el.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (!t?.closest('[data-openehr-sync]')) return;
+    if (state.reportFormat !== 'openehr') return;
+    if (state.openehrSyncing) return;
+    state.openehrSyncing = true;
+    state.openehrSyncDetail = '';
+    remountRightPanel(state);
+    void syncAppStateToOpenehr(state)
+      .then((report) => {
+        state.openehrReport = report;
+        state.openehrLoadError = '';
+        state.openehrSyncing = false;
+        state.openehrSyncDetail = `Synced ${new Date().toLocaleTimeString()}`;
+        remountRightPanel(state);
+        console.info(
+          '[@slicer-hub/reporting] openEHR sync',
+          report.compositionUid
+        );
+      })
+      .catch((err) => {
+        state.openehrSyncing = false;
+        state.openehrSyncDetail =
+          err instanceof Error ? err.message : String(err);
+        remountRightPanel(state);
+        console.error('[@slicer-hub/reporting] openEHR sync failed', err);
+      });
+  });
+}
+
+function wireCdaPanel(state: AppState): void {
+  const el = document.getElementById('openehrComposition');
+  if (!el || el.dataset.cdaWired === '1') return;
+  el.dataset.cdaWired = '1';
+  el.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (!t?.closest('[data-cda-sync]')) return;
+    if (state.reportFormat !== 'cda') return;
+    if (state.cdaSyncing) return;
+    state.cdaSyncing = true;
+    state.cdaSyncDetail = '';
+    remountRightPanel(state);
+    void syncAppStateToCda(state)
+      .then((report) => {
+        state.cdaReport = report;
+        state.cdaLoadError = '';
+        state.cdaSyncing = false;
+        state.cdaSyncDetail = `Synced ${new Date().toLocaleTimeString()}`;
+        remountRightPanel(state);
+        console.info(
+          '[@slicer-hub/reporting] CDA sync',
+          report.documentUniqueId
+        );
+      })
+      .catch((err) => {
+        state.cdaSyncing = false;
+        state.cdaSyncDetail =
+          err instanceof Error ? err.message : String(err);
+        remountRightPanel(state);
+        console.error('[@slicer-hub/reporting] CDA sync failed', err);
+      });
+  });
+}
+
 function remountDisplay(state: AppState, reportDisplay: HTMLElement): void {
   renderReportDisplay(reportDisplay, state);
+  remountRightPanel(state);
   mountVolOpacityChip(
     reportDisplay,
     () => state.volumeOpacity,
@@ -554,6 +651,53 @@ function boot(): void {
     'topic=',
     state.topic || '(from token)'
   );
+
+  applyReportFormatChrome(state);
+  if (state.reportFormat === 'cda') {
+    wireCdaPanel(state);
+    state.cdaLoading = true;
+    remountRightPanel(state);
+    loadDemoCdaReport(window.location, state)
+      .then((report) => {
+        state.cdaReport = report;
+        state.cdaLoadError = '';
+        state.cdaLoading = false;
+        remountRightPanel(state);
+        console.info(
+          '[@slicer-hub/reporting] CDA document',
+          report.documentUniqueId || '(local demo)'
+        );
+      })
+      .catch((err) => {
+        state.cdaLoading = false;
+        state.cdaLoadError =
+          err instanceof Error ? err.message : String(err);
+        remountRightPanel(state);
+        console.error('[@slicer-hub/reporting] CDA load failed', err);
+      });
+  } else {
+    wireOpenehrPanel(state);
+    state.openehrLoading = true;
+    remountRightPanel(state);
+    loadDemoOpenehrReport()
+      .then((report) => {
+        state.openehrReport = report;
+        state.openehrLoadError = '';
+        state.openehrLoading = false;
+        remountRightPanel(state);
+        console.info(
+          '[@slicer-hub/reporting] openEHR composition',
+          report.compositionUid
+        );
+      })
+      .catch((err) => {
+        state.openehrLoading = false;
+        state.openehrLoadError =
+          err instanceof Error ? err.message : String(err);
+        remountRightPanel(state);
+        console.error('[@slicer-hub/reporting] openEHR load failed', err);
+      });
+  }
 
   autoConnect(state).catch((err) => {
     console.error('[@slicer-hub/reporting] auto-connect error', err);

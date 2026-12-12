@@ -1,0 +1,17 @@
+{
+  "xdsBaseUrl": "https://imaging-xds.fly.dev/xdstools6",
+  "registrySimId": "default__testreg",
+  "repositorySimId": "default__testrepo",
+  "systemConfigName": "TestSite",
+  "patientId": "EAY131-8931826^^^&1.3.6.1.4.1.21367.13.20.1000&ISO",
+  "patientIdShort": "EAY131-8931826",
+  "documentUniqueId": "",
+  "repositoryUniqueId": "",
+  "provideAndRegisterPath": "/sim/default__testrepo/rep/prb",
+  "studyUid": "1.3.6.1.4.1.14519.5.2.1.1620.1226.146404345227578480773206515333",
+  "ctSeriesUid": "1.3.6.1.4.1.14519.5.2.1.1620.1226.202053791041220681475174200091",
+  "segSeriesUid": "1.2.826.0.1.3680043.8.498.52542327624918514048237542526299160969",
+  "dicomwebRoot": "https://imaging-openehr.fly.dev/fake-dicomweb",
+  "ctS3Prefix": "https://idc-open-data.s3.amazonaws.com/7f0b1744-0c21-40fc-86f1-3bdf76e804fd/",
+  "segS3Prefix": "https://idc-open-data.s3.amazonaws.com/2f87c9bf-9a69-475a-8125-24a0855ca73b/"
+}

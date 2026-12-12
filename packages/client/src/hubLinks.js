@@ -30,6 +30,9 @@ export function resolveHubAdminUrl(hubEndpoint) {
 /** Named window reused by worklist and IRA DICOM SR buttons. */
 export const HUB_REPORTING_WINDOW_NAME = 'hubViewer-reporting';
 
+/** Named window for reporting SPA in CDA mode (`?format=cda`). */
+export const HUB_CDA_WINDOW_NAME = 'hubViewer-cda';
+
 /** Named window for the IHE AIRA SPA (worklist Report Creators button). */
 export const HUB_AIRA_WINDOW_NAME = 'hubViewer-aira';
 

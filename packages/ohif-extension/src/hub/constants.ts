@@ -2,6 +2,18 @@ export const HUB_TOPIC_SESSION_KEY = 'ohif.hub.sessionTopic';
 export const HUB_OHIF_PRODUCT_NAME = 'OHIF';
 export const LOG_PREFIX = 'HubService(OHIF):';
 
+/**
+ * Who produces WebXR meshes.
+ * - `ohif` (default): after Labelmap→Surface, publish LiveSync scene-update to WEBXR.
+ * - `segmesh`: leave meshing to the SEGMESH worker (WebXR dicom-sends SEG).
+ * Keep in sync with `@slicer-hub/webxr` `MESH_SOURCE`.
+ */
+export type MeshSource = 'ohif' | 'segmesh';
+export const MESH_SOURCE: MeshSource = 'ohif';
+
+/** Wire ``target.product.name`` for WebXR LiveSync mesh consumers. */
+export const WEBXR_PRODUCT_NAME = 'WEBXR';
+
 /** Wire ``target.product.name`` for TotalSegmentator hub subscribers. */
 export const TOTAL_SEGMENTATOR_PRODUCT_NAME = 'TOTALSEG';
 

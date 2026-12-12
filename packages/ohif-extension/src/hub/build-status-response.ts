@@ -10,6 +10,10 @@ import {
   totalSegmentatorAvailableFromStatusResponses,
 } from '@slicer-hub/client';
 import {
+  buildCam1SceneDoc,
+  withSceneContext,
+} from './apply-scene-camera';
+import {
   buildSceneviewResponsePayload,
   type SceneviewResponsePayload,
 } from './build-sceneview-response';
@@ -35,6 +39,8 @@ export function withSegmentationContext(
   withoutSeg.push({ key: 'segmentation', resource });
   return withoutSeg;
 }
+
+export { withSceneContext };
 
 export type StatusItem = {
   key: string;
@@ -145,16 +151,35 @@ export function imagingStudyContextFromViewer(
   });
 }
 
+/** Attach or replace a ``livesync`` Snapshot row (STATUS late-join meta). */
+export function withLivesyncSnapshotContext(
+  context: unknown[],
+  snapshotItem: { key: string; resource: unknown } | null | undefined
+): unknown[] {
+  const without = (Array.isArray(context) ? context : []).filter(item => {
+    if (!item || typeof item !== 'object') return true;
+    return (item as { key?: string }).key !== 'livesync';
+  });
+  if (snapshotItem?.key === 'livesync' && snapshotItem.resource) {
+    without.push(snapshotItem);
+  }
+  return without;
+}
+
 export function buildStatusResponsePayload(
   productName: string,
   servicesManager: ServicesManagerLike,
   imagingStudyContext?: unknown[],
-  segCatalog?: SegCatalog | null
+  segCatalog?: SegCatalog | null,
+  livesyncSnapshotItem?: { key: string; resource: unknown } | null
 ): StatusResponsePayload {
   const stored = cloneContextArray(imagingStudyContext);
   const baseContext =
     stored.length > 0 ? stored : imagingStudyContextFromViewer(servicesManager);
-  const context = withSegmentationContext(baseContext, segCatalog);
+  const withSeg = withSegmentationContext(baseContext, segCatalog);
+  const sceneDoc = buildCam1SceneDoc(servicesManager);
+  const withScene = withSceneContext(withSeg, sceneDoc);
+  const context = withLivesyncSnapshotContext(withScene, livesyncSnapshotItem);
   // context.type reflects ImagingStudy rows only (ignore the segmentation key).
   const hasImagingStudy = baseContext.length > 0;
   return {

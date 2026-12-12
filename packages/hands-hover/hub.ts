@@ -1,11 +1,19 @@
 import HubClient, {
   SCENE_UPDATE,
+  SUBSCRIPTION_REMOVED,
   generateSubscriberName,
   isRunningInCloud,
   parseCollatedRequestResult,
   requestHubStatus,
   selectFirstMatchingHubKey,
 } from '@slicer-hub/client';
+import {
+  activeViewportFromSceneview,
+  activeViewportFromStatusResponses,
+  isOhifProduct,
+  sceneviewFromContext,
+  type ActiveViewportInfo,
+} from './active-viewport.ts';
 import {
   HANDSHOVER_ACTOR,
   LOG_PREFIX,
@@ -69,6 +77,25 @@ export type AppState = {
   sceneDoc: SceneDoc | null;
   /** Optimistic camera pose used between STATUS refreshes. */
   cameraPose: CameraPose | null;
+  /** Last STATUS sceneview.activeViewId (OHIF viewport id or IRA cell). */
+  activeViewId: string | null;
+  /** Last STATUS viewportType for the active view. */
+  activeViewportType: string | null;
+  /** Display name for the active viewport (sceneview viewport name). */
+  activeViewportName: string;
+  /** Coarse kind for HUD: 2D stack/MPR vs 3D volume. */
+  activeViewportKind: '2D' | '3D' | '';
+  /** Hanging protocol / IRA layout from sceneview.display.layoutName. */
+  activeLayoutName: string | null;
+  /** Product that supplied the last sceneview (OHIF / IRA / …). */
+  activeViewportProduct: string;
+  /** Image Display subscriber.name from the STATUS response used for sceneview. */
+  activeViewportSubscriber: string;
+  /**
+   * When set, HandsHover is locked to this OHIF subscriber until Hub
+   * subscription-removed for that name (ignore IRA / other IDs meanwhile).
+   */
+  preferredOhifSubscriber: string;
   gestureMode: string;
   gesturePaused: boolean;
   gestureAction: string | null;
@@ -78,8 +105,13 @@ export type AppState = {
 };
 
 type StatusListener = (state: AppState) => void;
+type ActiveViewportListener = (
+  state: AppState,
+  info: ActiveViewportInfo
+) => void;
 
 let onStatusChange: StatusListener | null = null;
+let onActiveViewportChange: ActiveViewportListener | null = null;
 
 export function createInitialState(): AppState {
   const hubs = getHubDefinitions();
@@ -114,6 +146,14 @@ export function createInitialState(): AppState {
     connectionDetail: 'Not connected',
     sceneDoc: null,
     cameraPose: null,
+    activeViewId: null,
+    activeViewportType: null,
+    activeViewportName: '',
+    activeViewportKind: '',
+    activeLayoutName: null,
+    activeViewportProduct: '',
+    activeViewportSubscriber: '',
+    preferredOhifSubscriber: '',
     gestureMode: '3D',
     gesturePaused: false,
     gestureAction: null,
@@ -123,8 +163,42 @@ export function createInitialState(): AppState {
   };
 }
 
+function adoptActiveViewport(
+  state: AppState,
+  info: ActiveViewportInfo | null
+): boolean {
+  if (!info) return false;
+  const changed =
+    state.activeViewId !== info.activeViewId ||
+    state.activeViewportType !== info.viewportType ||
+    state.activeViewportName !== info.viewportName ||
+    state.activeViewportKind !== info.viewportKind ||
+    state.activeLayoutName !== info.layoutName ||
+    state.gestureMode !== info.mode ||
+    state.activeViewportProduct !== info.productName ||
+    state.activeViewportSubscriber !== info.subscriberName;
+  state.activeViewId = info.activeViewId;
+  state.activeViewportType = info.viewportType;
+  state.activeViewportName = info.viewportName;
+  state.activeViewportKind = info.viewportKind;
+  state.activeLayoutName = info.layoutName;
+  state.activeViewportProduct = info.productName;
+  state.activeViewportSubscriber = info.subscriberName;
+  state.gestureMode = info.mode;
+  if (isOhifProduct(info.productName) && info.subscriberName) {
+    state.preferredOhifSubscriber = info.subscriberName;
+  }
+  if (changed) onActiveViewportChange?.(state, info);
+  return changed;
+}
+
 export function setStatusListener(fn: StatusListener): void {
   onStatusChange = fn;
+}
+
+/** Fired when STATUS or inbound sceneview changes active viewport / mode. */
+export function setActiveViewportListener(fn: ActiveViewportListener): void {
+  onActiveViewportChange = fn;
 }
 
 function notify(state: AppState): void {
@@ -251,20 +325,78 @@ function ensureClient(state: AppState, recreate = false): HubClient {
   return state.client;
 }
 
+function productAndSubscriberFromMessage(message: Record<string, unknown>): {
+  productName: string;
+  subscriberName: string;
+} {
+  const subscriberName = String(
+    message['subscriber.name'] ?? message.subscriber ?? ''
+  ).trim();
+  const productName = String(
+    message['subscriber.product.name'] ??
+      message.productName ??
+      message.product ??
+      ''
+  ).trim();
+  return { productName, subscriberName };
+}
+
+function messageSubscriberName(message: Record<string, unknown>): string {
+  return String(
+    message['subscriber.name'] ?? message.subscriber ?? ''
+  ).trim();
+}
+
 async function handleInboundMessage(
   state: AppState,
   message: Record<string, unknown>
 ): Promise<void> {
   const event = message.event as { 'hub.event'?: string; context?: unknown } | undefined;
   const hubEvent = String(event?.['hub.event'] || '').trim().toLowerCase();
+
+  if (hubEvent === SUBSCRIPTION_REMOVED.toLowerCase()) {
+    const removed = messageSubscriberName(message);
+    if (removed && removed === state.preferredOhifSubscriber) {
+      state.preferredOhifSubscriber = '';
+      await refreshSceneFromStatus(state);
+    }
+    return;
+  }
+
   if (hubEvent === 'status' || hubEvent === SCENE_UPDATE.toLowerCase()) {
+    const { productName, subscriberName } =
+      productAndSubscriberFromMessage(message);
+    // Locked to OHIF: ignore other Image Displays until subscription-removed.
+    if (
+      state.preferredOhifSubscriber &&
+      subscriberName &&
+      subscriberName !== state.preferredOhifSubscriber
+    ) {
+      return;
+    }
+    let dirty = false;
     const scene = sceneDocFromContext(event?.context);
     if (scene?.nodes) {
       adoptSceneDoc(state, scene, {
         preferStatusCamera: hubEvent === 'status',
       });
-      notify(state);
+      dirty = true;
     }
+    const sceneview = sceneviewFromContext(event?.context);
+    if (sceneview) {
+      const fromSv = (sceneview as { product?: unknown }).product;
+      const product =
+        productName ||
+        String(fromSv || '').trim() ||
+        state.activeViewportProduct;
+      const info = activeViewportFromSceneview(
+        sceneview,
+        product,
+        subscriberName || state.activeViewportSubscriber
+      );
+      if (adoptActiveViewport(state, info)) dirty = true;
+    }
+    if (dirty) notify(state);
   }
 }
 
@@ -285,6 +417,8 @@ export async function publishSceneOps(
         context: [{ key: 'scene', resource: { ops } }],
       },
       actor: HANDSHOVER_ACTOR,
+      // Fan out to every Image Display (OHIF, WebXR, IRA, …). preferredOhifSubscriber
+      // only gates inbound scene-update / STATUS from a single ID, not outbound product.
       'target.actor': 'ID',
       'target.product.name': '*',
     });
@@ -295,8 +429,24 @@ export async function publishSceneOps(
   }
 }
 
-export async function refreshSceneFromStatus(state: AppState): Promise<boolean> {
-  if (!state.client) return false;
+export type StatusRefreshResult = {
+  /** True when cam1 (or any scene) was adopted from STATUS. */
+  sceneOk: boolean;
+  /** Active viewport from OHIF/IRA sceneview, if present. */
+  activeViewport: ActiveViewportInfo | null;
+  /** True when gestureMode / activeView* changed from sceneview. */
+  activeViewportChanged: boolean;
+};
+
+export async function refreshSceneFromStatus(
+  state: AppState
+): Promise<StatusRefreshResult> {
+  const empty: StatusRefreshResult = {
+    sceneOk: false,
+    activeViewport: null,
+    activeViewportChanged: false,
+  };
+  if (!state.client) return empty;
   try {
     const result = await requestHubStatus(state.client, {
       subscriberName: state.subscriberName,
@@ -308,8 +458,34 @@ export async function refreshSceneFromStatus(state: AppState): Promise<boolean> 
     const { responses } = parseCollatedRequestResult(
       (result as { data?: unknown })?.data ?? result
     );
+    const activeViewport = activeViewportFromStatusResponses(responses);
+    const activeViewportChanged = adoptActiveViewport(state, activeViewport);
+
     let fallback: SceneDoc | null = null;
-    for (const item of responses) {
+    let sceneOk = false;
+    const preferSub = activeViewport?.subscriberName || '';
+    // Prefer scene/cam1 from the chosen Image Display (OHIF when both answered).
+    const ordered = preferSub
+      ? [
+          ...responses.filter(
+            (item) =>
+              item &&
+              typeof item === 'object' &&
+              String((item as { subscriber?: unknown }).subscriber ?? '').trim() ===
+                preferSub
+          ),
+          ...responses.filter(
+            (item) =>
+              !(
+                item &&
+                typeof item === 'object' &&
+                String((item as { subscriber?: unknown }).subscriber ?? '').trim() ===
+                  preferSub
+              )
+          ),
+        ]
+      : responses;
+    for (const item of ordered) {
       if (!item || typeof item !== 'object') continue;
       const row = item as Record<string, unknown>;
       const data = row.data;
@@ -319,20 +495,21 @@ export async function refreshSceneFromStatus(state: AppState): Promise<boolean> 
       if (!scene?.nodes) continue;
       if (cameraPoseFromSceneDoc(scene)) {
         adoptSceneDoc(state, scene, { replace: true, preferStatusCamera: true });
-        notify(state);
-        return true;
+        sceneOk = true;
+        break;
       }
       if (!fallback) fallback = scene;
     }
-    if (fallback) {
+    if (!sceneOk && fallback) {
       adoptSceneDoc(state, fallback, { replace: true, preferStatusCamera: true });
-      notify(state);
-      return Boolean(cameraPoseFromSceneDoc(state.sceneDoc));
+      sceneOk = Boolean(cameraPoseFromSceneDoc(state.sceneDoc));
     }
+    notify(state);
+    return { sceneOk, activeViewport, activeViewportChanged };
   } catch (err) {
     console.warn(`${LOG_PREFIX} STATUS failed`, err);
   }
-  return false;
+  return empty;
 }
 
 /** True when Image Display has given us a real cam1 to compose against. */

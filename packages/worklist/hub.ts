@@ -9,6 +9,7 @@ import HubClient, {
   HUB_OPEN_MODE_IDC,
   HUB_OPEN_MODE_LOCAL_DICOM,
   HUB_REPORTING_WINDOW_NAME,
+  HUB_CDA_WINDOW_NAME,
   HUB_AIRA_WINDOW_NAME,
   HUB_CLASSROOM_WINDOW_NAME,
   hubReportingPopupFeatures,
@@ -62,11 +63,13 @@ import {
   PRODUCT_NAME,
   resolveSlicerMirrorUrl,
   resolveViewerUrls,
+  resolveWebxrUrl,
   setStoredUserName,
   SUBSCRIBE_EVENTS,
   VIEWER_OPEN_TITLE_IRA,
   VIEWER_OPEN_TITLE_DISABLED,
   VIEWER_OPEN_TITLE_REPORTING,
+  VIEWER_OPEN_TITLE_CDA,
   VIEWER_OPEN_TITLE_AIRA,
   VIEWER_OPEN_TITLE_OHIF,
   VIEWER_OPEN_TITLE_SCENEVIEWS,
@@ -75,11 +78,13 @@ import {
   VIEWER_OPEN_TITLE_SLICER_MIRROR_ACTIVE,
   VIEWER_OPEN_TITLE_SLICER,
   VIEWER_OPEN_TITLE_SLICER_INACTIVE,
+  VIEWER_OPEN_TITLE_WEBXR,
   ViewerKind,
   WORKLIST_ACTOR,
   WORKLIST_ORG_IDC_SEG,
   WORKLIST_ORG_IDC_WSI,
   WORKLIST_ORG_MINE,
+  WORKLIST_ORG_OPENEHR,
   WORKLIST_ORG_SLICER_SCENES,
   WORKLIST_ORG_CBCT_DENTAL,
   WORKLIST_ORG_TXRV,
@@ -105,6 +110,7 @@ import {
   isSampleInMyWorklist,
   liveSceneDocFromSample,
   loadCbctDentalStudies,
+  loadOpenehrStudies,
   loadTxrvStudies,
   loadFlexrayStudies,
   loadVox2SegLamStudies,
@@ -112,6 +118,7 @@ import {
   loadIdcWsiStudies,
   loadSlicerSceneStudies,
   replaceCbctDentalStudies,
+  replaceOpenehrStudies,
   replaceTxrvStudies,
   replaceFlexrayStudies,
   replaceVox2SegLamStudies,
@@ -139,6 +146,11 @@ export type ConnectedAppInfo = {
   productName: string;
   /** IHE / Hub actor from STATUS (e.g. ID). */
   actor: string;
+  /**
+   * From Slicer ID STATUS ``shareDicomDb``. True → worklist may enter Slicer DICOM table mode.
+   * Undefined/false when Share my DICOMDB is off or peer is not Slicer.
+   */
+  shareDicomDb?: boolean;
 };
 
 /** Selected Slicer study detail from ``slicerstudyinfo-response``. */
@@ -436,6 +448,11 @@ const CONNECTED_PRODUCT_BUTTONS: Array<{
     match: (p) => matchesHubProduct(p, 'reporting'),
   },
   {
+    // CDA mode reporting SPA (`RPT-CDA`)
+    id: 'openCdaBtn',
+    match: (p) => matchesHubProduct(p, 'cda'),
+  },
+  {
     // UI label is "EUCAIM"
     id: 'openAiraBtn',
     match: (p) => matchesHubProduct(p, 'aira'),
@@ -487,25 +504,34 @@ function markConnectedApp(
   const subscriber = messageSubscriberName(message);
   if (!subscriber) return;
   const productName = messageProductName(message);
+  // Inbound status-request has no shareDicomDb — preserve any flag from a prior STATUS probe.
+  const prior = state.connectedApps.get(subscriber);
   upsertConnectedApp(state, {
     subscriber,
     productName,
     actor: messageActor(message),
+    shareDicomDb: prior?.shareDicomDb,
   });
-  if (matchesHubProduct(productName, 'slicer')) {
-    enterSlicerWorklistMode(state);
-  }
+  // Do not enter Slicer DICOM mode here — wait for STATUS probe shareDicomDb.
+  syncSlicerWorklistModeFromPresence(state);
 }
 
 function upsertConnectedApp(
   state: AppState,
-  info: { subscriber: string; productName: string; actor: string }
+  info: {
+    subscriber: string;
+    productName: string;
+    actor: string;
+    shareDicomDb?: boolean;
+  }
 ): void {
   const subscriber = String(info.subscriber || '').trim();
   if (!subscriber) return;
   const productName = String(info.productName || '').trim();
   const productKey = productName.toUpperCase();
   const actor = String(info.actor || '').trim();
+  const shareDicomDb =
+    info.shareDicomDb === undefined ? undefined : Boolean(info.shareDicomDb);
 
   // Reload/reconnect uses a new subscriber name — drop prior peers for same product.
   let replacedSlicerPeer = false;
@@ -526,9 +552,12 @@ function upsertConnectedApp(
 
   cancelConnectedAppRemoval(subscriber);
   const isNewSubscriber = !state.connectedApps.has(subscriber);
+  const prev = state.connectedApps.get(subscriber);
   state.connectedApps.set(subscriber, {
     productName,
     actor,
+    shareDicomDb:
+      shareDicomDb === undefined ? prev?.shareDicomDb : shareDicomDb,
   });
   if (
     matchesHubProduct(productName, 'slicer') &&
@@ -560,22 +589,33 @@ function applyConnectedAppsFromStatusResponses(
     const productName = String(item.productName ?? '').trim();
     const actor = String(item.actor ?? '').trim();
     const data = item.data;
-    const dataProduct =
+    const dataObj =
       data && typeof data === 'object'
-        ? String((data as { product?: unknown }).product ?? '').trim()
-        : '';
+        ? (data as { product?: unknown; shareDicomDb?: unknown })
+        : null;
+    const dataProduct = dataObj
+      ? String(dataObj.product ?? '').trim()
+      : '';
     const resolvedProduct = productName || dataProduct;
     if (!subscriber) continue;
     if (!isPresenceStatusResponder(actor, resolvedProduct)) continue;
+    const shareRaw = dataObj?.shareDicomDb;
+    const shareDicomDb =
+      typeof shareRaw === 'boolean'
+        ? shareRaw
+        : shareRaw === 'true' || shareRaw === 1
+          ? true
+          : shareRaw === 'false' || shareRaw === 0
+            ? false
+            : undefined;
     upsertConnectedApp(state, {
       subscriber,
       productName: resolvedProduct,
       actor,
+      ...(shareDicomDb !== undefined ? { shareDicomDb } : {}),
     });
-    if (matchesHubProduct(resolvedProduct, 'slicer')) {
-      enterSlicerWorklistMode(state);
-    }
   }
+  syncSlicerWorklistModeFromPresence(state);
 }
 
 function selectThreeDSlicerOrg(): void {
@@ -591,7 +631,7 @@ function selectThreeDSlicerOrg(): void {
 }
 
 function defaultWorklistOrgFilter(): string {
-  return WORKLIST_ORG_FLEXRAY;
+  return 'idc-category:ABDOMEN:CT';
 }
 
 export function selectDefaultWorklistOrg(): void {
@@ -619,12 +659,40 @@ function syncThreeDSlicerOrgOption(state: AppState): void {
   }
 }
 
+/** True when a connected 3D Slicer ID peer has Share my DICOMDB on. */
+function hasSharingThreeDSlicer(state: AppState): boolean {
+  return [...state.connectedApps.values()].some(
+    (info) =>
+      matchesHubProduct(info.productName, 'slicer') && info.shareDicomDb === true
+  );
+}
+
 export function isSlicerWorklistMode(state: AppState): boolean {
-  return hasConnectedThreeDSlicer(state);
+  return hasSharingThreeDSlicer(state);
+}
+
+/** Enter or leave Slicer DICOM table mode from presence + shareDicomDb. */
+function syncSlicerWorklistModeFromPresence(state: AppState): void {
+  if (hasSharingThreeDSlicer(state)) {
+    enterSlicerWorklistMode(state);
+    return;
+  }
+  // Slicer present without Share (or gone): leave dedicated table if we were in it.
+  if (state.slicerWorklistFetched || state.slicerStudyInfo) {
+    onThreeDSlicerDisconnected(state);
+    return;
+  }
+  const orgSelect = document.getElementById(
+    'worklistOrgSelect'
+  ) as HTMLSelectElement | null;
+  if (orgSelect?.value === WORKLIST_ORG_3D_SLICER) {
+    onThreeDSlicerDisconnected(state);
+  }
 }
 
 /** Enter dedicated Slicer table mode and fetch study-level rows once. */
 function enterSlicerWorklistMode(state: AppState): void {
+  if (!hasSharingThreeDSlicer(state)) return;
   selectThreeDSlicerOrg();
   notifyWorklist(state);
   void fetchSlicerWorklist(state);
@@ -709,7 +777,7 @@ function imagingStudyResourceFromStudyInfoResult(
 async function fetchSlicerWorklist(state: AppState): Promise<void> {
   if (state.slicerWorklistFetched) return;
   if (state.connection !== 'connected') return;
-  if (!hasConnectedThreeDSlicer(state)) return;
+  if (!hasSharingThreeDSlicer(state)) return;
   if (!state.client) return;
   const subscriber =
     state.subscriberName ||
@@ -725,7 +793,7 @@ async function fetchSlicerWorklist(state: AppState): Promise<void> {
       topic: state.topic || undefined,
       targetActor: IMAGE_DISPLAY_ACTOR,
     });
-    if (state.connection !== 'connected' || !hasConnectedThreeDSlicer(state)) {
+    if (state.connection !== 'connected' || !hasSharingThreeDSlicer(state)) {
       return;
     }
     const rows = studiesFromSlicerWorklistResult(result);
@@ -747,7 +815,7 @@ async function fetchSlicerWorklist(state: AppState): Promise<void> {
     );
   } catch (err) {
     console.warn(`${LOG_PREFIX} slicerworklist-request failed`, err);
-    if (state.connection === 'connected' && hasConnectedThreeDSlicer(state)) {
+    if (state.connection === 'connected' && hasSharingThreeDSlicer(state)) {
       state.slicerWorklistFetched = true;
       notifyWorklist(state);
     }
@@ -839,6 +907,12 @@ function hasConnectedSlicerMirror(state: AppState): boolean {
 function hasConnectedReporting(state: AppState): boolean {
   return [...state.connectedApps.values()].some((info) =>
     matchesHubProduct(info.productName, 'reporting')
+  );
+}
+
+function hasConnectedCda(state: AppState): boolean {
+  return [...state.connectedApps.values()].some((info) =>
+    matchesHubProduct(info.productName, 'cda')
   );
 }
 
@@ -993,7 +1067,7 @@ function removeConnectedApp(
     updateConnectedAppButtons(state);
     // Only leave Slicer worklist mode when a Slicer peer actually left —
     // not when OHIF/IRA/etc. disconnect while Slicer was never connected.
-    if (removedWasSlicer && !hasConnectedThreeDSlicer(state)) {
+    if (removedWasSlicer && !hasSharingThreeDSlicer(state)) {
       onThreeDSlicerDisconnected(state);
     }
     if (
@@ -1293,6 +1367,7 @@ function placeSlicerLiveWindow(win: Window): void {
 }
 
 const REPORTING_WINDOW_NAME = HUB_REPORTING_WINDOW_NAME;
+const CDA_WINDOW_NAME = HUB_CDA_WINDOW_NAME;
 const AIRA_WINDOW_NAME = HUB_AIRA_WINDOW_NAME;
 const CLASSROOM_WINDOW_NAME = HUB_CLASSROOM_WINDOW_NAME;
 
@@ -1300,6 +1375,7 @@ let slicerLiveWindow: Window | null = null;
 let slicerMirrorWindow: Window | null = null;
 let ohifWindow: Window | null = null;
 let reportingWindow: Window | null = null;
+let cdaWindow: Window | null = null;
 let airaWindow: Window | null = null;
 let classroomWindow: Window | null = null;
 
@@ -1398,7 +1474,7 @@ function popupFeaturesFromPlacement(place: PopupPlacement): string {
 
 function viewerPopupFeatures(kind: ViewerKind): string {
   const place =
-    kind === 'reporting' || kind === 'aira'
+    kind === 'reporting' || kind === 'cda' || kind === 'aira'
       ? reportingPopupPlacement()
       : kind === 'ira'
         ? iraPopupPlacement()
@@ -1409,8 +1485,13 @@ function viewerPopupFeatures(kind: ViewerKind): string {
             top: Math.max(0, Math.floor((window.screen.height - 600) / 2)),
           };
   const parts = [popupFeaturesFromPlacement(place)];
-  // Keep a Window handle for reporting / AIRA / IRA (needed for focus + resize).
-  if (kind !== 'reporting' && kind !== 'aira' && kind !== 'ira') {
+  // Keep a Window handle for reporting / CDA / AIRA / IRA (needed for focus + resize).
+  if (
+    kind !== 'reporting' &&
+    kind !== 'cda' &&
+    kind !== 'aira' &&
+    kind !== 'ira'
+  ) {
     parts.push('noopener', 'noreferrer');
   }
   return parts.join(',');
@@ -1495,6 +1576,83 @@ function openReportingViewer(state: AppState): void {
   );
   if (!win) return;
   reportingWindow = win;
+  placePopupWindow(win, place);
+}
+
+function focusExistingCdaWindow(): boolean {
+  if (!cdaWindow || cdaWindow.closed) {
+    cdaWindow = null;
+    return false;
+  }
+  try {
+    cdaWindow.focus();
+  } catch {
+    /* ignore */
+  }
+  return true;
+}
+
+function reclaimCdaWindowByName(): boolean {
+  let existing: Window | null = null;
+  try {
+    existing = window.open('', CDA_WINDOW_NAME);
+  } catch {
+    return false;
+  }
+  if (!existing || existing.closed) return false;
+  let blank = false;
+  try {
+    const href = String(existing.location?.href || '');
+    blank = !href || href === 'about:blank';
+  } catch {
+    // Cross-origin CDA window — still focus if we got a handle.
+  }
+  if (blank) {
+    try {
+      existing.close();
+    } catch {
+      /* ignore */
+    }
+    return false;
+  }
+  try {
+    existing.focus();
+  } catch {
+    /* ignore */
+  }
+  cdaWindow = existing;
+  return true;
+}
+
+function openCdaViewer(state: AppState): void {
+  if (focusExistingCdaWindow()) return;
+
+  // Already on this topic — focus only, never another popup.
+  if (hasConnectedCda(state)) {
+    reclaimCdaWindowByName();
+    return;
+  }
+
+  const url = new URL(
+    resolveViewerUrls(undefined, spaResolveOpts(state)).cda
+  );
+  url.searchParams.set('format', 'cda');
+  if (state.topic) {
+    url.searchParams.set('topic', state.topic);
+  }
+  const token = state.client?.getConnectionState?.()?.token?.trim();
+  if (token) {
+    url.searchParams.set('id-token', token);
+  }
+  applySpaParam(url);
+  const place = reportingPopupPlacement();
+  const win = window.open(
+    url.toString(),
+    CDA_WINDOW_NAME,
+    viewerPopupFeatures('cda')
+  );
+  if (!win) return;
+  cdaWindow = win;
   placePopupWindow(win, place);
 }
 
@@ -1743,6 +1901,10 @@ export function openHubViewer(state: AppState, kind: ViewerKind): boolean {
     openReportingViewer(state);
     return true;
   }
+  if (kind === 'cda') {
+    openCdaViewer(state);
+    return true;
+  }
   if (kind === 'aira') {
     openAiraViewer(state);
     return true;
@@ -1850,6 +2012,89 @@ export function openSlicerMirrorViewer(state: AppState): void {
   if (win) {
     slicerMirrorWindow = win;
     placePopupWindow(win, place);
+  }
+}
+
+function contextHasSegRole(context: unknown[]): boolean {
+  for (const item of context) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as { key?: unknown; resource?: unknown };
+    if (String(row.key || '').toLowerCase() !== 'files') continue;
+    const resource = row.resource;
+    if (!resource || typeof resource !== 'object') continue;
+    const files = (resource as { files?: unknown }).files;
+    if (!Array.isArray(files)) continue;
+    for (const file of files) {
+      if (!file || typeof file !== 'object') continue;
+      const role = String((file as { role?: unknown }).role || '')
+        .trim()
+        .toLowerCase();
+      const label = String((file as { label?: unknown }).label || '')
+        .trim()
+        .toUpperCase();
+      const name = String((file as { fileName?: unknown }).fileName || '')
+        .trim()
+        .toLowerCase();
+      if (role === 'seg' || label === 'SEG' || name.includes('.seg.dcm')) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function webxrWindowName(state: AppState): string {
+  const topic = String(state.topic || '')
+    .trim()
+    .replace(/[^\w.-]+/g, '_');
+  return topic ? `hubViewer-webxr-${topic}` : 'hubViewer-webxr';
+}
+
+/**
+ * Open Hub WebXR mesh client with topic/token. If a study with SEG is already
+ * open, re-publish imagingstudy-open so a late WebXR tab receives it.
+ */
+export function openWebxrViewer(state: AppState): void {
+  if (state.connection !== 'connected' || !state.client) {
+    console.warn(`${LOG_PREFIX} WebXR skipped: not connected`);
+    return;
+  }
+  const url = new URL(resolveWebxrUrl(undefined, spaResolveOpts(state)));
+  if (state.topic) {
+    url.searchParams.set('topic', state.topic);
+  }
+  const token = state.client.getConnectionState?.()?.token?.trim();
+  if (token) {
+    url.searchParams.set('id-token', token);
+  }
+  applySpaParam(url);
+  const win = window.open(url.toString(), webxrWindowName(state));
+  if (win) {
+    try {
+      win.focus();
+    } catch {
+      /* ignore */
+    }
+  } else {
+    console.warn(
+      `${LOG_PREFIX} WebXR window.open blocked (popup blocker or no user gesture)`
+    );
+    showHubInfoToast(
+      'Browser blocked opening WebXR — click WebXR or allow popups'
+    );
+  }
+
+  const context = state.lastImagingStudyOpenContext;
+  if (context.length && contextHasSegRole(context)) {
+    void publishImagingStudyOpen(state, cloneContextArray(context)).then(
+      (ok) => {
+        if (!ok) {
+          console.warn(
+            `${LOG_PREFIX} WebXR late-join imagingstudy-open republish failed`
+          );
+        }
+      }
+    );
   }
 }
 
@@ -2017,10 +2262,12 @@ export function setViewerButtonsEnabled(
   );
   const buttons: Array<{ id: string; title: string }> = [
     { id: 'openReportingBtn', title: VIEWER_OPEN_TITLE_REPORTING },
+    { id: 'openCdaBtn', title: VIEWER_OPEN_TITLE_CDA },
     { id: 'openAiraBtn', title: VIEWER_OPEN_TITLE_AIRA },
     { id: 'openSt444Btn', title: t('chrome:anatomicalPlanes') },
     { id: 'openSlicerBtn', title: VIEWER_OPEN_TITLE_SLICER },
     { id: 'openSlicerMirrorBtn', title: VIEWER_OPEN_TITLE_SLICER_MIRROR },
+    { id: 'openWebxrBtn', title: VIEWER_OPEN_TITLE_WEBXR },
     { id: 'openIraBtn', title: VIEWER_OPEN_TITLE_IRA },
     { id: 'openOhifBtn', title: VIEWER_OPEN_TITLE_OHIF },
     { id: 'openSlimBtn', title: 'Slim' },
@@ -2424,6 +2671,42 @@ export async function ensureCbctDentalLoaded(
     }
   })();
   return cbctDentalLoadPromise;
+}
+
+let openehrLoadPromise: Promise<void> | null = null;
+let openehrLoaded = false;
+
+/** Load builtin openEHR demo studies once (org: openehr). */
+export async function ensureOpenehrLoaded(
+  state: AppState,
+  onStatus?: (msg: string) => void
+): Promise<void> {
+  if (openehrLoaded) return;
+  if (openehrLoadPromise) return openehrLoadPromise;
+  openehrLoadPromise = (async () => {
+    onStatus?.('Loading openEHR…');
+    try {
+      const samples = await loadOpenehrStudies();
+      state.allStudies = replaceOpenehrStudies(state.allStudies, samples);
+      openehrLoaded = true;
+      notifyWorklist(state);
+      onStatus?.(
+        `openEHR · ${samples.length.toLocaleString()} studies`
+      );
+      console.info(
+        `${LOG_PREFIX} loaded openEHR`,
+        samples.length,
+        WORKLIST_ORG_OPENEHR
+      );
+    } catch (err) {
+      openehrLoadPromise = null;
+      onStatus?.(
+        err instanceof Error ? err.message : 'Failed to load openEHR'
+      );
+      throw err;
+    }
+  })();
+  return openehrLoadPromise;
 }
 
 let txrvLoadPromise: Promise<void> | null = null;

@@ -90,9 +90,14 @@ export const HUB_PRODUCT_MATCHERS = Object.freeze({
     p.startsWith('IMPACT-SEG'),
   reporting: (p) =>
     p === 'RPT' ||
-    p.startsWith('RPT-') ||
+    (p.startsWith('RPT-') && !p.startsWith('RPT-CDA')) ||
     p === 'CAST-RPT' ||
-    p.startsWith('CAST-RPT'),
+    (p.startsWith('CAST-RPT-') && !p.startsWith('CAST-RPT-CDA')),
+  cda: (p) =>
+    p === 'RPT-CDA' ||
+    p.startsWith('RPT-CDA') ||
+    p === 'CAST-RPT-CDA' ||
+    p.startsWith('CAST-RPT-CDA'),
   aira: (p) =>
     p === 'AIRA' ||
     p.startsWith('AIRA-') ||

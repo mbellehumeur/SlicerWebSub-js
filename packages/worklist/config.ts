@@ -32,6 +32,8 @@ export const PATIENT_REFERENCE =
   'Patient/503824b8-fe8c-4227-b061-7181ba6c3926';
 
 export const WORKLIST_ORG_MINE = 'mine';
+export const WORKLIST_ORG_XDSI_B = 'xds-i.b';
+export const WORKLIST_ORG_OPENEHR = 'openehr';
 export const WORKLIST_ORG_IDC_SEG = 'idc-segmentations';
 export const WORKLIST_ORG_IDC_WSI = 'idc-wsi';
 export const WORKLIST_ORG_SLICER_SCENES = 'slicer-scenes';
@@ -238,6 +240,7 @@ export function idcCategoryFromFilterValue(value: string): string | null {
 
 export const VIEWER_OPEN_TITLE_DISABLED = 'Subscribe to the hub first';
 export const VIEWER_OPEN_TITLE_REPORTING = 'Open IRA Report Creator';
+export const VIEWER_OPEN_TITLE_CDA = 'Open CDA report viewer';
 export const VIEWER_OPEN_TITLE_AIRA = 'Open EUCAIM';
 export const VIEWER_OPEN_TITLE_CLASSROOM = 'Anatomical Planes';
 export const VIEWER_OPEN_TITLE_IRA = 'Open SlicerLive';
@@ -249,6 +252,8 @@ export const VIEWER_OPEN_TITLE_SLICER_MIRROR =
   'Open 3D Slicer web mirror (slicer-mirror LiveScene stream)';
 export const VIEWER_OPEN_TITLE_SLICER_MIRROR_ACTIVE =
   '3D Slicer web mirror is active';
+export const VIEWER_OPEN_TITLE_WEBXR =
+  'Open Image Display WebXR client';
 export const VIEWER_OPEN_TITLE_OHIF = 'Open an OHIF viewer instance';
 export const VIEWER_OPEN_TITLE_SLIM = 'Open a Slim viewer instance';
 export const VIEWER_OPEN_TITLE_SCENEVIEWS = 'Scene Views for connected image displays';
@@ -257,6 +262,7 @@ export const VIEWER_OPEN_TITLE_SEGROULETTE =
 
 export type ViewerKind =
   | 'reporting'
+  | 'cda'
   | 'aira'
   | 'classroom'
   | 'ira'
@@ -265,6 +271,8 @@ export type ViewerKind =
 
 const VIEWER_URLS_LOCAL: Record<ViewerKind, string> = {
   reporting: 'http://localhost:8150/',
+  // Same SPA as reporting; openCdaViewer adds ?format=cda.
+  cda: 'http://localhost:8150/',
   aira: 'http://localhost:8170/',
   classroom: 'http://localhost:8160/',
   ira: 'http://localhost:8130/ira/ira.html',
@@ -275,6 +283,8 @@ const VIEWER_URLS_LOCAL: Record<ViewerKind, string> = {
 /** Local slicer-mirror Four-Up LiveScene client (Hub scene-update + hub payloads). */
 export const SLICER_MIRROR_URL_LOCAL =
   'http://localhost:8130/slicer-mirror/slicer-mirror.html';
+/** Local Hub WebXR client. */
+export const WEBXR_URL_LOCAL = 'http://localhost:8190/';
 
 /** @deprecated Prefer resolveViewerUrls() — kept for callers that need the local defaults. */
 export const VIEWER_URLS = VIEWER_URLS_LOCAL;
@@ -552,6 +562,7 @@ export function resolveViewerUrls(
   const origin = resolveMountOrigin(location, opts.hubOrigin);
   return {
     reporting: `${origin}/reporting-client/`,
+    cda: `${origin}/reporting-client/`,
     aira: `${origin}/ihe-aira-client/`,
     classroom: `${origin}/classroom-client/`,
     ira: `${origin}/slicerlive/`,
@@ -569,6 +580,17 @@ export function resolveSlicerMirrorUrl(
     return SLICER_MIRROR_URL_LOCAL;
   }
   return `${resolveMountOrigin(location, opts.hubOrigin)}/slicer-mirror/`;
+}
+
+/** Hub WebXR client URL. */
+export function resolveWebxrUrl(
+  location: Location = window.location,
+  opts: ResolveUrlOpts = {}
+): string {
+  if (!shouldUseHubMountUrls(location)) {
+    return WEBXR_URL_LOCAL;
+  }
+  return `${resolveMountOrigin(location, opts.hubOrigin)}/webxr-client/`;
 }
 
 export function hubOriginFromEndpoint(hubEndpoint: string): string | null {

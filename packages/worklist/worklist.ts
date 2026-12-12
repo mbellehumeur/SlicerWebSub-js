@@ -30,6 +30,7 @@ import {
   createInitialState,
   dismissOpenStartHint,
   ensureCbctDentalLoaded,
+  ensureOpenehrLoaded,
   ensureTxrvLoaded,
   ensureFlexrayLoaded,
   ensureVox2SegLamLoaded,
@@ -42,6 +43,7 @@ import {
   hubEndpoint,
   openHubViewer,
   openSlicerMirrorViewer,
+  openWebxrViewer,
   publishSegrouletteOpen,
   rebindSessionUserName,
   requestStatusFromHostWorklist,
@@ -59,6 +61,7 @@ import {
   LOG_PREFIX,
   WORKLIST_ACTOR,
   WORKLIST_ORG_MINE,
+  WORKLIST_ORG_OPENEHR,
   WORKLIST_ORG_TXRV,
   WORKLIST_ORG_FLEXRAY,
   WORKLIST_ORG_VOX2SEGLAM,
@@ -155,6 +158,7 @@ function wireMenus(): void {
 function wireViewerButtons(state: AppState, onWorklistChanged: () => void): void {
   const map: Array<{ id: string; kind: ViewerKind }> = [
     { id: 'openReportingBtn', kind: 'reporting' },
+    { id: 'openCdaBtn', kind: 'cda' },
     { id: 'openAiraBtn', kind: 'aira' },
     { id: 'openIraBtn', kind: 'ira' },
     { id: 'openOhifBtn', kind: 'ohif' },
@@ -170,6 +174,9 @@ function wireViewerButtons(state: AppState, onWorklistChanged: () => void): void
   });
   document.getElementById('openSlicerMirrorBtn')?.addEventListener('click', () => {
     openSlicerMirrorViewer(state);
+  });
+  document.getElementById('openWebxrBtn')?.addEventListener('click', () => {
+    openWebxrViewer(state);
   });
   document.getElementById('openSegrouletteBtn')?.addEventListener('click', () => {
     openSegrouletteDialog({
@@ -581,6 +588,15 @@ async function boot(): Promise<void> {
           refreshTable();
         });
     }
+    if (orgSelect.value === WORKLIST_ORG_OPENEHR) {
+      void ensureOpenehrLoaded(state, setFooter)
+        .then(() => {
+          refreshTable();
+        })
+        .catch(() => {
+          refreshTable();
+        });
+    }
     if (orgSelect.value === WORKLIST_ORG_TXRV) {
       void ensureTxrvLoaded(state, setFooter)
         .then(() => {
@@ -651,6 +667,14 @@ async function boot(): Promise<void> {
     });
 
   void ensureCbctDentalLoaded(state, setFooter)
+    .then(() => {
+      refreshTable();
+    })
+    .catch(() => {
+      refreshTable();
+    });
+
+  void ensureOpenehrLoaded(state, setFooter)
     .then(() => {
       refreshTable();
     })

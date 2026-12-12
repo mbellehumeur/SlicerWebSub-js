@@ -268,8 +268,10 @@ export function applyRotate(
   dAzimuth: number,
   dElevation: number
 ): CameraPose {
-  const az = clampDeg(dAzimuth);
-  const el = clampDeg(dElevation);
+  // Negate both axes: selfie-mirrored landmarks + VTK-style rotate felt inverted
+  // on IRA/OHIF (hand drag direction vs orbit).
+  const az = clampDeg(-dAzimuth);
+  const el = clampDeg(-dElevation);
   let position = [...pose.position] as [number, number, number];
   let focal = [...pose.focalPoint] as [number, number, number];
   let viewUp = normalize(pose.viewUp);
@@ -360,6 +362,131 @@ export function buildCameraPutOps(pose: CameraPose): Array<Record<string, unknow
       },
     },
   ];
+}
+
+/** IRA layoutName for HandsHover ViewMode (Red/Green/Yellow/Oblique). */
+export function iraSliceLayoutFromViewMode(mode: string): string | null {
+  if (mode === 'Red' || mode === 'Green' || mode === 'Yellow' || mode === 'Oblique') {
+    return mode;
+  }
+  return null;
+}
+
+export function iraSliceNodeId(layout: string): string {
+  return `iraSlice-${layout}`;
+}
+
+function sliceNodeCenterAndNormal(
+  node: Record<string, unknown>
+): {
+  center: [number, number, number];
+  normal: [number, number, number];
+  slabMm: number;
+  node: Record<string, unknown>;
+} | null {
+  const m = node.sliceToRAS;
+  if (!Array.isArray(m) || m.length < 16) return null;
+  const nums = m.map(Number);
+  if (!nums.every(Number.isFinite)) return null;
+  const normal: [number, number, number] = [nums[2], nums[6], nums[10]];
+  const center: [number, number, number] = [nums[3], nums[7], nums[11]];
+  const nLen = Math.hypot(normal[0], normal[1], normal[2]);
+  if (!(nLen > 1e-9)) return null;
+  const unit: [number, number, number] = [
+    normal[0] / nLen,
+    normal[1] / nLen,
+    normal[2] / nLen,
+  ];
+  const fov = node.fieldOfView;
+  let slabMm = 1;
+  if (Array.isArray(fov) && fov.length >= 3) {
+    const s = Number(fov[2]);
+    if (Number.isFinite(s) && s > 0) slabMm = s;
+  }
+  return { center, normal: unit, slabMm, node };
+}
+
+/**
+ * Nudge iraSlice-{layout} center along plane normal by `steps` slabs.
+ * Returns put ops + updated scene doc, or null when the slice node is missing.
+ */
+export function applySliceScrollSteps(
+  doc: SceneDoc | null | undefined,
+  layout: string,
+  steps: number
+): { ops: Array<Record<string, unknown>>; sceneDoc: SceneDoc } | null {
+  if (!steps || !Number.isFinite(steps)) return null;
+  const id = iraSliceNodeId(layout);
+  const prev = doc?.nodes?.[id];
+  if (!prev || typeof prev !== 'object') return null;
+  const parsed = sliceNodeCenterAndNormal(prev as Record<string, unknown>);
+  if (!parsed) return null;
+  const delta = steps * parsed.slabMm;
+  const nextCenter: [number, number, number] = [
+    parsed.center[0] + parsed.normal[0] * delta,
+    parsed.center[1] + parsed.normal[1] * delta,
+    parsed.center[2] + parsed.normal[2] * delta,
+  ];
+  const m = Array.isArray(parsed.node.sliceToRAS)
+    ? [...(parsed.node.sliceToRAS as number[])]
+    : [];
+  if (m.length < 16) return null;
+  m[3] = nextCenter[0];
+  m[7] = nextCenter[1];
+  m[11] = nextCenter[2];
+  const nextNode = {
+    ...(parsed.node as Record<string, unknown>),
+    type: 'view',
+    kind: 'slice',
+    id,
+    sliceToRAS: m,
+  };
+  const nodes = { ...(doc?.nodes || {}) };
+  nodes[id] = nextNode;
+  return {
+    ops: [{ op: 'put', id, node: nextNode }],
+    sceneDoc: { ...(doc || {}), nodes },
+  };
+}
+
+/** OHIF-compatible stack scroll op (IRA applyOp no-ops unknown op kinds). */
+export function buildStackScrollOps(
+  activeViewId: string | null | undefined,
+  delta: number
+): Array<Record<string, unknown>> {
+  if (!delta || !Number.isFinite(delta)) return [];
+  const id = String(activeViewId || '').trim() || 'stack';
+  return [{ op: 'scroll', id, delta: Math.trunc(delta) }];
+}
+
+/** OHIF stack zoom (multiplicative factor; IRA ignores unknown op kinds). */
+export function buildStackZoomOps(
+  activeViewId: string | null | undefined,
+  factor: number
+): Array<Record<string, unknown>> {
+  if (!(factor > 0) || !Number.isFinite(factor) || factor === 1) return [];
+  const id = String(activeViewId || '').trim() || 'stack';
+  return [{ op: 'zoom', id, factor }];
+}
+
+/** OHIF stack pan (normalized dx/dy; IRA ignores unknown op kinds). */
+export function buildStackPanOps(
+  activeViewId: string | null | undefined,
+  dx: number,
+  dy: number
+): Array<Record<string, unknown>> {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return [];
+  if (!dx && !dy) return [];
+  const id = String(activeViewId || '').trim() || 'stack';
+  return [{ op: 'pan', id, dx, dy }];
+}
+
+/** OHIF: cycle active grid viewport by delta (±1). IRA ignores unknown op kinds. */
+export function buildActivateViewportOps(
+  delta: number
+): Array<Record<string, unknown>> {
+  if (!delta || !Number.isFinite(delta)) return [];
+  return [{ op: 'activateViewport', delta: Math.trunc(delta) }];
 }
 
 /** Merge a camera put into an optimistic scene doc so subsequent ops compose. */

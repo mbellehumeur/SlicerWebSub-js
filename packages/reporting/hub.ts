@@ -42,7 +42,7 @@ import {
   HubKey,
   hubOriginFromEndpoint,
   LOG_PREFIX,
-  PRODUCT_NAME,
+  productNameForFormat,
   REPORTING_ACTOR,
   setStoredUserName,
   SUBSCRIBE_EVENTS,
@@ -71,6 +71,8 @@ import {
   type SceneSegEntry,
 } from './scene-update';
 import { parseTid1500FromBuffer } from './tid1500';
+import type { CdaReport } from './cda';
+import type { OpenEhrReport } from './openehr';
 
 export type ConnectionUiState =
   | 'idle'
@@ -154,6 +156,30 @@ export type AppState = {
   iraOnline: boolean;
   /** Peers from STATUS / cleared on subscription-removed; keyed by subscriber.name. */
   connectedApps: Map<string, ConnectedAppInfo>;
+  /** Right-panel format: openEHR (default) or CDA (`?format=cda`). */
+  reportFormat: 'openehr' | 'cda';
+  /** Hub product for this session (`RPT` or `RPT-CDA`); fixed at boot. */
+  productName: string;
+  /** openEHR composition loaded from EHRbase (right panel). */
+  openehrReport: OpenEhrReport | null;
+  /** Last openEHR load error (right panel). */
+  openehrLoadError: string;
+  /** openEHR load in progress. */
+  openehrLoading: boolean;
+  /** Sync to openEHR in progress. */
+  openehrSyncing: boolean;
+  /** Last Sync result / error detail. */
+  openehrSyncDetail: string;
+  /** CDA ClinicalDocument loaded from XDS (right panel). */
+  cdaReport: CdaReport | null;
+  /** Last CDA load error (right panel). */
+  cdaLoadError: string;
+  /** CDA load in progress. */
+  cdaLoading: boolean;
+  /** Sync to XDS in progress. */
+  cdaSyncing: boolean;
+  /** Last CDA Sync result / error detail. */
+  cdaSyncDetail: string;
 };
 
 export type ConnectedAppInfo = {
@@ -206,12 +232,17 @@ export function createInitialState(): AppState {
   }
   const urlUserName = String(params.get('userName') || '').trim();
   const urlTopic = String(params.get('topic') || '').trim();
+  const reportFormat =
+    String(params.get('format') || '').trim().toLowerCase() === 'cda'
+      ? 'cda'
+      : 'openehr';
+  const productName = productNameForFormat(reportFormat);
 
   return {
     client: null,
     hubKey: resolvedKey,
     topic: urlTopic,
-    subscriberName: generateSubscriberName(PRODUCT_NAME),
+    subscriberName: generateSubscriberName(productName),
     userName: urlUserName || getStoredUserName(),
     hubStartedAt: '',
     lastAuthCode: '',
@@ -244,6 +275,18 @@ export function createInitialState(): AppState {
     worklistOnline: false,
     iraOnline: false,
     connectedApps: new Map(),
+    reportFormat,
+    productName,
+    openehrReport: null,
+    openehrLoadError: '',
+    openehrLoading: false,
+    openehrSyncing: false,
+    openehrSyncDetail: '',
+    cdaReport: null,
+    cdaLoadError: '',
+    cdaLoading: false,
+    cdaSyncing: false,
+    cdaSyncDetail: '',
   };
 }
 
@@ -440,7 +483,7 @@ async function requestStatus(
   if (!state.client || !subscriber) return [];
   const result = await requestHubStatus(state.client, {
     subscriberName: subscriber,
-    subscriberProductName: PRODUCT_NAME,
+    subscriberProductName: state.productName,
     subscriberActor: REPORTING_ACTOR,
     topic: state.topic || undefined,
     targetActor,
@@ -1552,7 +1595,7 @@ export async function requestPngFullSize(state: AppState): Promise<{
   try {
     const result = await state.client.request({
       'subscriber.name': subscriber,
-      'subscriber.product.name': PRODUCT_NAME,
+      'subscriber.product.name': state.productName,
       'subscriber.actor': REPORTING_ACTOR,
       'target.actor': 'ID',
       'target.product.name': '*',
@@ -1957,7 +2000,7 @@ function handleIncomingStatusRequest(
       }
     : {
         source: 'status',
-        product: PRODUCT_NAME,
+        product: state.productName,
         items: [{ key: 'availability', value: 'online' }],
       };
 
@@ -2068,9 +2111,9 @@ function handleStructureReportUpdate(
   // focus the popup via their Window handle when segment count grows.
   if (n > prevCount) {
     try {
-      document.title = `● DICOM SR — ${n} segments`;
+      document.title = `● openEHR — ${n} segments`;
       window.setTimeout(() => {
-        document.title = 'DICOM SR — Measurements';
+        document.title = 'openEHR — Report';
       }, 2500);
     } catch {
       /* ignore */
@@ -2142,7 +2185,7 @@ function ensureClient(
       },
       {
         subscriberName: state.subscriberName,
-        productName: PRODUCT_NAME,
+        productName: state.productName,
         productVersion: '1.0',
         actors: [REPORTING_ACTOR],
         topic: state.topic,
@@ -2276,7 +2319,7 @@ export async function requestStatusFromHostWorklist(
     console.info(`${LOG_PREFIX} STATUS request → * topic=`, topic);
     const result = await state.client.request({
       'subscriber.name': subscriber,
-      'subscriber.product.name': PRODUCT_NAME,
+      'subscriber.product.name': state.productName,
       'subscriber.actor': REPORTING_ACTOR,
       'target.actor': '*',
       event: {
