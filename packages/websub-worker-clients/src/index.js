@@ -6,6 +6,7 @@ export {
   isFlexrayEligibleModality,
   isDentalEligibleModality,
   isTangerineEligibleModality,
+  isFennecsegEligibleModality,
   isImpactsegEligibleModality,
   isVox2seglamEligibleModality,
   isTotalSegEligibleModality,
@@ -62,6 +63,17 @@ export {
   inferEucaimBodyPartFromText,
   eucaimContextHintsFromImagingStudy,
 } from './eucaim-models.ts';
+
+export {
+  FENNECSEG_MODELS,
+  listFennecsegModelsForModality,
+  listFennecsegBodyPartsForModels,
+  listFennecsegModelsForBodyPart,
+  normalizeFennecsegAnatomyTerms,
+  findFennecsegModelsForAnatomy,
+  inferFennecsegBodyPartFromText,
+  fennecsegContextHintsFromImagingStudy,
+} from './fennecseg-models.ts';
 
 export {
   TOTAL_SEGMENTATOR_TASKS,

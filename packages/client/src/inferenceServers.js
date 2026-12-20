@@ -8,6 +8,7 @@ import {
   NEURO_SEG_PRODUCT_ALIASES,
   TANGERINE_PRODUCT_ALIASES,
   IMPACTSEG_PRODUCT_ALIASES,
+  FENNECSEG_PRODUCT_ALIASES,
   TORCHXRAYVISION_PRODUCT_ALIASES,
   VOX2SEGLAM_PRODUCT_ALIASES,
 } from './statusProtocol.js';
@@ -20,6 +21,7 @@ import txrvInfo from './inferenceInfo/torchxrayvision.info.json';
 import flexrayInfo from './inferenceInfo/flexray.info.json';
 import tangerineInfo from './inferenceInfo/tangerine.info.json';
 import impactsegInfo from './inferenceInfo/impactseg.info.json';
+import fennecsegInfo from './inferenceInfo/fennecseg.info.json';
 import coffeeCupIconUrl from './assets/buy-me-a-coffee-cup.svg?url';
 import vox2seglamIconUrl from './assets/NeuroIcon.png?url';
 
@@ -31,6 +33,7 @@ export {
   NEURO_SEG_PRODUCT_ALIASES,
   TANGERINE_PRODUCT_ALIASES,
   IMPACTSEG_PRODUCT_ALIASES,
+  FENNECSEG_PRODUCT_ALIASES,
   TORCHXRAYVISION_PRODUCT_ALIASES,
   VOX2SEGLAM_PRODUCT_ALIASES,
 };
@@ -89,7 +92,8 @@ function normalizeInfo(raw) {
   if (licenseUrl) def.licenseUrl = licenseUrl;
   const licenseRestriction = String(raw.licenseRestriction || '').trim();
   if (licenseRestriction) def.licenseRestriction = licenseRestriction;
-  if (raw.localCapable === true) def.localCapable = true;
+  // FennecSeg is a Hub GPU worker; there is no on-device / browser runtime.
+  if (raw.localCapable === true && def.id !== 'fennecseg') def.localCapable = true;
   return def;
 }
 
@@ -110,6 +114,7 @@ export const HUB_INFERENCE_SERVERS = Object.freeze(
     flexrayInfo,
     tangerineInfo,
     impactsegInfo,
+    fennecsegInfo,
   ]
     .filter(isEnabledInfo)
     .map(normalizeInfo)
@@ -357,7 +362,7 @@ export function buildInferenceRunContextExtras(server, options) {
   if (id === 'totalseg' && options?.totalSegmentator) {
     return { totalSegmentator: options.totalSegmentator };
   }
-  if (id === 'eucaim' || id === 'mhub') {
+  if (id === 'eucaim' || id === 'mhub' || id === 'fennecseg') {
     const models = Array.isArray(options?.models)
       ? options.models.map((m) => String(m || '').trim()).filter(Boolean)
       : [];

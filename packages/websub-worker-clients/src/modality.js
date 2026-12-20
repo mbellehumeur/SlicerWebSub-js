@@ -112,6 +112,15 @@ export function isTangerineEligibleModality(modality) {
 }
 
 /**
+ * FennecSeg: compact CT structure-group models (CT only).
+ * @param {unknown} modality
+ * @returns {boolean}
+ */
+export function isFennecsegEligibleModality(modality) {
+  return normalizeStudyModality(modality) === 'CT';
+}
+
+/**
  * Vox2SegLAM: T1-weighted brain MRI.
  * @param {unknown} modality
  * @returns {boolean}
@@ -292,6 +301,15 @@ export function modalityEligibilityForServer(serverId, modality) {
   if (id === 'mhub') {
     if (isMhubEligibleModality(m)) return { ok: true, reason: '' };
     return { ok: false, reason: 'Needs CT/MR/PT/CR/SM' };
+  }
+  if (id === 'fennecseg') {
+    if (isFennecsegEligibleModality(m)) return { ok: true, reason: '' };
+    return {
+      ok: false,
+      reason: m
+        ? `FennecSeg requires CT (open study modality: ${m}).`
+        : 'FennecSeg requires a CT study.',
+    };
   }
   return { ok: true, reason: '' };
 }

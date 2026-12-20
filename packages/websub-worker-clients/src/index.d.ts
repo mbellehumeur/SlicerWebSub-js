@@ -13,6 +13,7 @@ export function imagingModalityFromDisplaySets(
 export function isFlexrayEligibleModality(modality: unknown): boolean;
 export function isDentalEligibleModality(modality: unknown): boolean;
 export function isTangerineEligibleModality(modality: unknown): boolean;
+export function isFennecsegEligibleModality(modality: unknown): boolean;
 export function isVox2seglamEligibleModality(modality: unknown): boolean;
 export function isTotalSegEligibleModality(modality: unknown): boolean;
 export function isEucaimEligibleModality(modality: unknown): boolean;
@@ -254,6 +255,30 @@ export function findEucaimModelsForAnatomy(
 ): EucaimModelDef[];
 export function inferEucaimBodyPartFromText(text: string): string;
 export function eucaimContextHintsFromImagingStudy(context: unknown): {
+  modality: string;
+  description: string;
+  bodyPart: string;
+};
+
+export type FennecsegModelDef = MhubModelDef;
+export const FENNECSEG_MODELS: readonly FennecsegModelDef[];
+export function listFennecsegModelsForModality(
+  modality: string | null | undefined
+): FennecsegModelDef[];
+export function listFennecsegBodyPartsForModels(
+  models: FennecsegModelDef[]
+): string[];
+export function listFennecsegModelsForBodyPart(
+  models: FennecsegModelDef[],
+  bodyPart: string
+): FennecsegModelDef[];
+export function normalizeFennecsegAnatomyTerms(query: string): string[];
+export function findFennecsegModelsForAnatomy(
+  query: string,
+  models?: FennecsegModelDef[]
+): FennecsegModelDef[];
+export function inferFennecsegBodyPartFromText(text: string): string;
+export function fennecsegContextHintsFromImagingStudy(context: unknown): {
   modality: string;
   description: string;
   bodyPart: string;

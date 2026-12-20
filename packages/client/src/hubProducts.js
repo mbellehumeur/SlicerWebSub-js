@@ -88,6 +88,13 @@ export const HUB_PRODUCT_MATCHERS = Object.freeze({
     p.startsWith('IMPACT_SEG') ||
     p === 'IMPACT-SEG' ||
     p.startsWith('IMPACT-SEG'),
+  fennecseg: (p) =>
+    p === 'FENNECSEG' ||
+    p.startsWith('FENNECSEG') ||
+    p === 'FENNEC_SEG' ||
+    p.startsWith('FENNEC_SEG') ||
+    p === 'FENNEC-SEG' ||
+    p.startsWith('FENNEC-SEG'),
   reporting: (p) =>
     p === 'RPT' ||
     (p.startsWith('RPT-') && !p.startsWith('RPT-CDA')) ||

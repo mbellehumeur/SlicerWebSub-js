@@ -30,6 +30,7 @@ const FILES = [
   { name: 'flexray.info.json', srcRel: path.join('flexray', 'flexray.info.json') },
   { name: 'tangerine.info.json', srcRel: path.join('tangerine', 'tangerine.info.json') },
   { name: 'impactseg.info.json', srcRel: path.join('impactseg', 'impactseg.info.json') },
+  { name: 'fennecseg.info.json', srcRel: path.join('fennecseg', 'fennecseg.info.json') },
 ];
 
 function hasExistingOutputs() {
@@ -54,5 +55,13 @@ for (const { name, srcRel } of FILES) {
     continue;
   }
   fs.copyFileSync(src, dest);
+  // Worker card is localCapable, but FennecSeg has no browser runtime.
+  if (name === 'fennecseg.info.json') {
+    const raw = JSON.parse(fs.readFileSync(dest, 'utf8'));
+    if (raw && typeof raw === 'object' && 'localCapable' in raw) {
+      delete raw.localCapable;
+      fs.writeFileSync(dest, `${JSON.stringify(raw, null, 2)}\n`);
+    }
+  }
   console.log(`synced ${name}`);
 }

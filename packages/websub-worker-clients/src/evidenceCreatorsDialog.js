@@ -46,6 +46,13 @@ import {
   mhubContextHintsFromImagingStudy,
 } from './mhub-models.ts';
 import {
+  fennecsegContextHintsFromImagingStudy,
+  findFennecsegModelsForAnatomy,
+  listFennecsegBodyPartsForModels,
+  listFennecsegModelsForBodyPart,
+  listFennecsegModelsForModality,
+} from './fennecseg-models.ts';
+import {
   TOTAL_SEG_GROUP_LABELS,
   defaultTaskId,
   getTotalSegTask,
@@ -772,6 +779,7 @@ const MODALITY_BLOCK_LABELS = {
   totalseg: 'Needs CT/MR',
   eucaim: 'Needs CT/MR/PT',
   mhub: 'Needs CT/MR/PT/CR/SM',
+  fennecseg: 'Needs CT',
 };
 
 /** @type {Array<{ value: string, label: string }>} */
@@ -1138,7 +1146,7 @@ export function createEvidenceCreatorsDialog(options) {
   /**
    * MHub / EUCAIM share one panel implementation.
    * @param {{
-   *   id: 'mhub' | 'eucaim',
+   *   id: 'mhub' | 'eucaim' | 'fennecseg',
    *   brand: string,
    *   modalitySummary: string,
    *   listForModality: (m: string | null) => any[],
@@ -1397,10 +1405,20 @@ export function createEvidenceCreatorsDialog(options) {
     findByAnatomy: findEucaimModelsForAnatomy,
     contextHints: eucaimContextHintsFromImagingStudy,
   });
+  const fennecseg = createPicker({
+    id: 'fennecseg',
+    brand: 'FennecSeg',
+    modalitySummary: 'CT',
+    listForModality: listFennecsegModelsForModality,
+    listBodyParts: listFennecsegBodyPartsForModels,
+    listForBodyPart: listFennecsegModelsForBodyPart,
+    findByAnatomy: findFennecsegModelsForAnatomy,
+    contextHints: fennecsegContextHintsFromImagingStudy,
+  });
   /** @type {Record<string, typeof mhub>} */
-  const pickers = { mhub, eucaim };
+  const pickers = { mhub, eucaim, fennecseg };
 
-  right.append(mhub.panelEl, eucaim.panelEl, runRow);
+  right.append(mhub.panelEl, eucaim.panelEl, fennecseg.panelEl, runRow);
   layout.append(left, right);
   body.append(layout, logEl);
   panel.append(header, body);
@@ -2329,6 +2347,7 @@ export function createEvidenceCreatorsDialog(options) {
     logEl.textContent = '';
     mhub.reset();
     eucaim.reset();
+    fennecseg.reset();
     flexray.choices = [];
     flexray.loaded = false;
     flexray.loading = false;

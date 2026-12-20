@@ -27,12 +27,17 @@ import {
 import {
   evidenceCreatorModalityGate,
   findEucaimModelsForAnatomy,
+  findFennecsegModelsForAnatomy,
   findMhubModelsForAnatomy,
   inferEucaimBodyPartFromText,
+  inferFennecsegBodyPartFromText,
   inferMhubBodyPartFromText,
   listEucaimBodyPartsForModels,
   listEucaimModelsForBodyPart,
   listEucaimModelsForModality,
+  listFennecsegBodyPartsForModels,
+  listFennecsegModelsForBodyPart,
+  listFennecsegModelsForModality,
   listMhubBodyPartsForModels,
   listMhubModelsForBodyPart,
   listMhubModelsForModality,
@@ -666,6 +671,9 @@ function EvidenceCreatorsDialog({
     []
   );
   const [mhubSelectedModels, setMhubSelectedModels] = useState<string[]>([]);
+  const [fennecsegSelectedModels, setFennecsegSelectedModels] = useState<
+    string[]
+  >([]);
   const [eucaimPickerState, setEucaimPickerState] =
     useState<HubModelPickerState>({
       modalityModelsCount: 0,
@@ -677,6 +685,12 @@ function EvidenceCreatorsDialog({
     filteredCount: 0,
     selectedAllowed: [],
   });
+  const [fennecsegPickerState, setFennecsegPickerState] =
+    useState<HubModelPickerState>({
+      modalityModelsCount: 0,
+      filteredCount: 0,
+      selectedAllowed: [],
+    });
 
   const modalityNorm = normalizeStudyModality(studyModality);
   const orderedRows = useMemo(
@@ -689,6 +703,7 @@ function EvidenceCreatorsDialog({
   const isTotalSeg = selectedServer?.id === 'totalseg';
   const isEucaim = selectedServer?.id === 'eucaim';
   const isMhub = selectedServer?.id === 'mhub';
+  const isFennecseg = selectedServer?.id === 'fennecseg';
   const selectedLocalCapable = isLocalCapableInferenceServer(selectedServer);
   const selectedInstances = selectedRow?.instances ?? [];
   const selectedSubscriberName = selectedRow?.selectedSubscriberName ?? null;
@@ -863,12 +878,18 @@ function EvidenceCreatorsDialog({
       setTangerineEmbeddingType('pre_logits');
       setEucaimSelectedModels([]);
       setMhubSelectedModels([]);
+      setFennecsegSelectedModels([]);
       setEucaimPickerState({
         modalityModelsCount: 0,
         filteredCount: 0,
         selectedAllowed: [],
       });
       setMhubPickerState({
+        modalityModelsCount: 0,
+        filteredCount: 0,
+        selectedAllowed: [],
+      });
+      setFennecsegPickerState({
         modalityModelsCount: 0,
         filteredCount: 0,
         selectedAllowed: [],
@@ -988,7 +1009,9 @@ function EvidenceCreatorsDialog({
     ? { brand: 'EUCAIM', state: eucaimPickerState }
     : isMhub
       ? { brand: 'MHub', state: mhubPickerState }
-      : null;
+      : isFennecseg
+        ? { brand: 'FennecSeg', state: fennecsegPickerState }
+        : null;
   const modelPickerReady =
     !activeModelPicker ||
     (activeModelPicker.state.filteredCount > 0 &&
@@ -1144,7 +1167,7 @@ function EvidenceCreatorsDialog({
         return;
       }
 
-      keepOpenAfterJobRef.current = isImpactseg;
+      keepOpenAfterJobRef.current = isImpactseg || isFennecseg;
       const pin = String(selectedSubscriberName || '').trim();
       if (!pin) {
         throw new Error('No worker instance selected — refresh status.');
@@ -1187,7 +1210,7 @@ function EvidenceCreatorsDialog({
         {
           ...(isTotalSeg
             ? { totalSegmentator: totalSegForm }
-            : isEucaim || isMhub
+            : isEucaim || isMhub || isFennecseg
               ? { models: modelIds }
               : embeddingType
                 ? { embeddingType }
@@ -1460,11 +1483,15 @@ function EvidenceCreatorsDialog({
                           ? 'Needs MR'
                           : row.server.id === 'totalseg'
                             ? 'Needs CT/MR'
-                            : row.server.id === 'eucaim'
-                              ? 'Needs CT/MR/PT'
-                              : row.server.id === 'mhub'
-                                ? 'Needs CT/MR/PT/CR/SM'
-                                : label;
+                            : row.server.id === 'impactseg'
+                              ? 'Needs CT / CBCT / MR'
+                              : row.server.id === 'eucaim'
+                                ? 'Needs CT/MR/PT'
+                                : row.server.id === 'mhub'
+                                  ? 'Needs CT/MR/PT/CR/SM'
+                                  : row.server.id === 'fennecseg'
+                                    ? 'Needs CT'
+                                    : label;
                 const availClass = !rowModality.ok
                   ? online
                     ? ' is-inapplicable'
@@ -1613,6 +1640,25 @@ function EvidenceCreatorsDialog({
                 selected={mhubSelectedModels}
                 onSelectedChange={setMhubSelectedModels}
                 onStateChange={setMhubPickerState}
+              />
+            ) : null}
+
+            {isFennecseg ? (
+              <HubModelPickerPanel
+                key={`fennecseg-${open ? 'open' : 'closed'}`}
+                brandLabel="FennecSeg"
+                idPrefix="ec-fennecseg"
+                modality={browseModality}
+                modalitySummary="CT"
+                studyDescription={studyDescription}
+                listForModality={listFennecsegModelsForModality}
+                listBodyParts={listFennecsegBodyPartsForModels}
+                listForBodyPart={listFennecsegModelsForBodyPart}
+                findByAnatomy={findFennecsegModelsForAnatomy}
+                inferBodyPart={inferFennecsegBodyPartFromText}
+                selected={fennecsegSelectedModels}
+                onSelectedChange={setFennecsegSelectedModels}
+                onStateChange={setFennecsegPickerState}
               />
             ) : null}
 

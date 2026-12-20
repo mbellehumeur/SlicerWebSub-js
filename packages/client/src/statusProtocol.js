@@ -36,6 +36,8 @@ export const TANGERINE_PRODUCT_ALIASES = ['TANGERINE'];
 
 export const IMPACTSEG_PRODUCT_ALIASES = ['IMPACTSEG'];
 
+export const FENNECSEG_PRODUCT_ALIASES = ['FENNECSEG', 'FENNEC_SEG', 'FENNEC-SEG'];
+
 export const MHUB_PRODUCT_ALIASES = ['MHUB', 'MHUB_AI', 'MHUBAI'];
 
 export const EUCAIM_PRODUCT_ALIASES = ['EUCAIM', 'NNUNET_EUCAIM', 'NNUNET-EUCAIM'];
@@ -97,6 +99,10 @@ export function isImpactsegProduct(name) {
   return productMatchesAliases(name, IMPACTSEG_PRODUCT_ALIASES);
 }
 
+export function isFennecsegProduct(name) {
+  return productMatchesAliases(name, FENNECSEG_PRODUCT_ALIASES);
+}
+
 export function isMhubProduct(name) {
   return productMatchesAliases(name, MHUB_PRODUCT_ALIASES);
 }
@@ -121,7 +127,8 @@ export function isInferenceProduct(name) {
     isTorchXrayVisionProduct(name) ||
     isFlexrayProduct(name) ||
     isTangerineProduct(name) ||
-    isImpactsegProduct(name)
+    isImpactsegProduct(name) ||
+    isFennecsegProduct(name)
   );
 }
 
@@ -217,6 +224,10 @@ export function tangerineAvailableFromStatusResponses(responses) {
 
 export function impactsegAvailableFromStatusResponses(responses) {
   return productAvailableFromStatusResponses(responses, isImpactsegProduct);
+}
+
+export function fennecsegAvailableFromStatusResponses(responses) {
+  return productAvailableFromStatusResponses(responses, isFennecsegProduct);
 }
 
 export function mhubAvailableFromStatusResponses(responses) {

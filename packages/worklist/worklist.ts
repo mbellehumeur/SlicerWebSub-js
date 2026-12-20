@@ -549,6 +549,8 @@ async function boot(): Promise<void> {
   });
 
   document.getElementById('openIdcNlBtn')?.addEventListener('click', () => {
+    const btn = document.getElementById('openIdcNlBtn') as HTMLButtonElement | null;
+    if (btn?.disabled) return;
     openIdcNlDialog({
       getState: () => state,
       onStudiesChanged: () => refreshTable(),

@@ -905,7 +905,9 @@ export default class HubService extends PubSubService {
               options.totalSegmentator
             ),
           }
-        : server.id === 'eucaim' || server.id === 'mhub'
+        : server.id === 'eucaim' ||
+            server.id === 'mhub' ||
+            server.id === 'fennecseg'
           ? {
               models: Array.isArray(options.models)
                 ? options.models
