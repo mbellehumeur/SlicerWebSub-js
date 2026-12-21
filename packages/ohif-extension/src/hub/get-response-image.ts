@@ -3,7 +3,17 @@ import {
   SUPPORTED_GET_REQUEST_TYPES,
 } from './types';
 
-type CapturedImage = { contentType: 'image/png' | 'image/jpeg'; data: string };
+export type CapturedImage = {
+  contentType: 'image/png' | 'image/jpeg';
+  data: string;
+  width: number;
+  height: number;
+};
+
+export type CaptureViewportOptions = {
+  viewportId?: string;
+  renderViewport?: (viewportId: string) => void;
+};
 
 export const HUB_VIEW_THUMBNAIL_MAX_WIDTH = 160;
 
@@ -18,12 +28,7 @@ export function captureCanvasThumbnailBase64(
   maxWidth = HUB_VIEW_THUMBNAIL_MAX_WIDTH,
   mimeType: 'image/png' | 'image/jpeg' = 'image/png',
   quality?: number
-): {
-  contentType: 'image/png' | 'image/jpeg';
-  data: string;
-  width: number;
-  height: number;
-} | null {
+): CapturedImage | null {
   const width = sourceCanvas.width;
   const height = sourceCanvas.height;
   if (width <= 0 || height <= 0) {
@@ -40,34 +45,54 @@ export function captureCanvasThumbnailBase64(
     return null;
   }
   ctx.drawImage(sourceCanvas, 0, 0, outWidth, outHeight);
+  return encodeCanvas(tmp, mimeType, quality);
+}
+
+function encodeCanvas(
+  canvas: HTMLCanvasElement,
+  mimeType: 'image/png' | 'image/jpeg',
+  quality?: number
+): CapturedImage | null {
   try {
     const dataUrl =
       mimeType === 'image/jpeg'
-        ? tmp.toDataURL(mimeType, quality)
-        : tmp.toDataURL(mimeType);
+        ? canvas.toDataURL(mimeType, quality)
+        : canvas.toDataURL(mimeType);
     const data = extractBase64FromDataUrl(dataUrl);
     return data
-      ? { contentType: mimeType, data, width: outWidth, height: outHeight }
+      ? {
+          contentType: mimeType,
+          data,
+          width: canvas.width,
+          height: canvas.height,
+        }
       : null;
   } catch {
     return null;
   }
 }
 
-export function getCanvasForViewportId(viewportId: string): HTMLCanvasElement | null {
-  if (typeof document === 'undefined') {
+export function getViewportRoot(viewportId: string): Element | null {
+  if (typeof document === 'undefined' || !viewportId) {
     return null;
   }
-  const root =
-    document.querySelector(`[data-viewport-uid="${CSS.escape(viewportId)}"]`) ||
-    document.querySelector(`[data-viewport-id="${CSS.escape(viewportId)}"]`) ||
-    document.querySelector(`[data-viewportid="${CSS.escape(viewportId)}"]`);
-  if (!root) {
-    return null;
-  }
-  const canvases = Array.from(root.querySelectorAll<HTMLCanvasElement>('canvas')).filter(
+  const escaped = CSS.escape(viewportId);
+  return (
+    document.querySelector(`[data-viewport-uid="${escaped}"]`) ||
+    document.querySelector(`[data-viewport-id="${escaped}"]`) ||
+    document.querySelector(`[data-viewportid="${escaped}"]`)
+  );
+}
+
+function listViewportCanvases(root: Element): HTMLCanvasElement[] {
+  return Array.from(root.querySelectorAll<HTMLCanvasElement>('canvas')).filter(
     canvas => canvas.width > 0 && canvas.height > 0
   );
+}
+
+function largestCanvas(
+  canvases: HTMLCanvasElement[]
+): HTMLCanvasElement | null {
   if (!canvases.length) {
     return null;
   }
@@ -76,6 +101,130 @@ export function getCanvasForViewportId(viewportId: string): HTMLCanvasElement | 
     const area = canvas.width * canvas.height;
     return area > bestArea ? canvas : best;
   });
+}
+
+/** Composite every canvas in the viewport onto a 2D canvas (WebGL-safe). */
+export function compositeViewportCanvases(
+  root: Element
+): HTMLCanvasElement | null {
+  const canvases = listViewportCanvases(root);
+  const base = largestCanvas(canvases);
+  if (!base) {
+    return null;
+  }
+  const out = document.createElement('canvas');
+  out.width = base.width;
+  out.height = base.height;
+  const ctx = out.getContext('2d');
+  if (!ctx) {
+    return null;
+  }
+  try {
+    ctx.drawImage(base, 0, 0, out.width, out.height);
+  } catch {
+    return null;
+  }
+  for (const canvas of canvases) {
+    if (canvas === base) {
+      continue;
+    }
+    try {
+      ctx.drawImage(canvas, 0, 0, out.width, out.height);
+    } catch {
+      /* overlay canvas may be tainted or not yet painted */
+    }
+  }
+  return out;
+}
+
+function isLikelyViewportOverlaySvg(
+  svg: SVGSVGElement,
+  root: Element
+): boolean {
+  const svgRect = svg.getBoundingClientRect();
+  const rootRect = root.getBoundingClientRect();
+  if (svgRect.width <= 0 || svgRect.height <= 0) {
+    return false;
+  }
+  if (rootRect.width <= 0 || rootRect.height <= 0) {
+    return true;
+  }
+  return (
+    svgRect.width >= rootRect.width * 0.5 &&
+    svgRect.height >= rootRect.height * 0.5
+  );
+}
+
+function loadSvgAsImage(svg: SVGSVGElement): Promise<HTMLImageElement | null> {
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = (img: HTMLImageElement | null) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      resolve(img);
+    };
+    const timer = window.setTimeout(() => finish(null), 250);
+    try {
+      const clone = svg.cloneNode(true) as SVGSVGElement;
+      if (!clone.getAttribute('xmlns')) {
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      }
+      const xml = new XMLSerializer().serializeToString(clone);
+      const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        window.clearTimeout(timer);
+        URL.revokeObjectURL(url);
+        finish(img);
+      };
+      img.onerror = () => {
+        window.clearTimeout(timer);
+        URL.revokeObjectURL(url);
+        finish(null);
+      };
+      img.src = url;
+    } catch {
+      window.clearTimeout(timer);
+      finish(null);
+    }
+  });
+}
+
+async function compositeSvgOverlays(
+  root: Element,
+  target: HTMLCanvasElement
+): Promise<void> {
+  const ctx = target.getContext('2d');
+  if (!ctx) {
+    return;
+  }
+  const overlays = Array.from(root.querySelectorAll('svg')).filter(svg =>
+    isLikelyViewportOverlaySvg(svg, root)
+  );
+  for (const svg of overlays) {
+    const img = await loadSvgAsImage(svg);
+    if (!img) {
+      continue;
+    }
+    try {
+      ctx.drawImage(img, 0, 0, target.width, target.height);
+    } catch {
+      /* overlay composite is best-effort */
+    }
+  }
+}
+
+export function getCanvasForViewportId(
+  viewportId: string
+): HTMLCanvasElement | null {
+  const root = getViewportRoot(viewportId);
+  if (!root) {
+    return null;
+  }
+  return compositeViewportCanvases(root) || largestCanvas(listViewportCanvases(root));
 }
 
 export function captureViewportThumbnailPng(viewportId: string) {
@@ -107,41 +256,45 @@ export function getPreferredViewerCanvas(): HTMLCanvasElement | null {
   );
 }
 
-function captureViewerFullSizeBase64(
-  mimeType: 'image/png' | 'image/jpeg',
-  quality?: number
-): string {
-  const canvas = getPreferredViewerCanvas();
-  if (!canvas) {
-    return '';
-  }
-  try {
-    const dataUrl =
-      mimeType === 'image/jpeg'
-        ? canvas.toDataURL(mimeType, quality)
-        : canvas.toDataURL(mimeType);
-    return extractBase64FromDataUrl(dataUrl);
-  } catch {
-    return '';
-  }
+function waitForAnimationFrame(): Promise<void> {
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      resolve();
+    };
+    // Background tabs throttle rAF; hub GET timeout is 2s, so never wait on rAF alone.
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => finish());
+    }
+    window.setTimeout(finish, 50);
+  });
 }
 
-function captureViewerThumbnailBase64(
-  mimeType: 'image/png' | 'image/jpeg',
-  maxWidth = HUB_VIEW_THUMBNAIL_MAX_WIDTH,
-  quality?: number
-): string {
-  const sourceCanvas = getPreferredViewerCanvas();
-  if (!sourceCanvas) {
-    return '';
+async function captureViewportCanvas(
+  options?: CaptureViewportOptions
+): Promise<HTMLCanvasElement | null> {
+  const viewportId = options?.viewportId?.trim() || '';
+  if (viewportId) {
+    try {
+      options?.renderViewport?.(viewportId);
+    } catch {
+      /* capture still uses the last painted frame */
+    }
+    await waitForAnimationFrame();
+    const root = getViewportRoot(viewportId);
+    if (root) {
+      const composited = compositeViewportCanvases(root);
+      if (composited) {
+        await compositeSvgOverlays(root, composited);
+        return composited;
+      }
+    }
   }
-  const captured = captureCanvasThumbnailBase64(
-    sourceCanvas,
-    maxWidth,
-    mimeType,
-    quality
-  );
-  return captured?.data ?? '';
+  return getPreferredViewerCanvas();
 }
 
 export function normalizeGetRequestDataType(
@@ -154,21 +307,45 @@ export function normalizeGetRequestDataType(
   return SUPPORTED_GET_REQUEST_TYPES.includes(normalized) ? normalized : null;
 }
 
-export function buildGetRequestImagePayload(
-  dataType: GetRequestDataType
-): CapturedImage | null {
+function mimeAndQuality(dataType: GetRequestDataType): {
+  mimeType: 'image/png' | 'image/jpeg';
+  quality?: number;
+  thumbnail: boolean;
+} {
   if (dataType === 'PNGTHUMBNAIL') {
-    const data = captureViewerThumbnailBase64('image/png');
-    return data ? { contentType: 'image/png', data } : null;
+    return { mimeType: 'image/png', thumbnail: true };
   }
   if (dataType === 'JPGTHUMBNAIL') {
-    const data = captureViewerThumbnailBase64('image/jpeg', 160, 0.85);
-    return data ? { contentType: 'image/jpeg', data } : null;
+    return { mimeType: 'image/jpeg', quality: 0.85, thumbnail: true };
   }
   if (dataType === 'JPGFULLSIZE') {
-    const data = captureViewerFullSizeBase64('image/jpeg', 0.92);
-    return data ? { contentType: 'image/jpeg', data } : null;
+    return { mimeType: 'image/jpeg', quality: 0.92, thumbnail: false };
   }
-  const data = captureViewerFullSizeBase64('image/png');
-  return data ? { contentType: 'image/png', data } : null;
+  return { mimeType: 'image/png', thumbnail: false };
+}
+
+export function contentTypeForGetRequest(
+  dataType: GetRequestDataType
+): 'image/png' | 'image/jpeg' {
+  return mimeAndQuality(dataType).mimeType;
+}
+
+export async function buildGetRequestImagePayload(
+  dataType: GetRequestDataType,
+  options?: CaptureViewportOptions
+): Promise<CapturedImage | null> {
+  const source = await captureViewportCanvas(options);
+  if (!source) {
+    return null;
+  }
+  const { mimeType, quality, thumbnail } = mimeAndQuality(dataType);
+  if (thumbnail) {
+    return captureCanvasThumbnailBase64(
+      source,
+      HUB_VIEW_THUMBNAIL_MAX_WIDTH,
+      mimeType,
+      quality
+    );
+  }
+  return encodeCanvas(source, mimeType, quality);
 }

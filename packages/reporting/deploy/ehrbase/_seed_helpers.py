@@ -16,7 +16,7 @@ SEG_SERIES_UID = "1.2.826.0.1.3680043.8.498.525423276249185140482375425262991609
 CT_S3 = "https://idc-open-data.s3.amazonaws.com/7f0b1744-0c21-40fc-86f1-3bdf76e804fd/"
 SEG_S3 = "https://idc-open-data.s3.amazonaws.com/2f87c9bf-9a69-475a-8125-24a0855ca73b/"
 PATIENT_ID = "EAY131-8931826"
-TEMPLATE_ID = "Imaging examination result report rich"
+TEMPLATE_ID = "Imaging examination result report rich anomaly"
 
 
 def build_fake_dicomweb_uris(
@@ -110,6 +110,7 @@ def _drop_noise(data: dict[str, Any]) -> dict[str, Any]:
         "any_event:3/",
         "any_event:4/",
         "study_date2",
+        "imaging_examination_of_a_body_structure",
     )
     return {
         k: v

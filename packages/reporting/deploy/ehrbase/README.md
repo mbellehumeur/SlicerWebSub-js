@@ -27,12 +27,13 @@ Creates apps/volume if missing, sets secrets, deploys both images.
 
 ## Seed templates
 
-Uploads production `../../openehr/templates/*.opt` (skips `_*.opt` scratch files): Observation JM + COMPOSITION v1 + rich v2 (`Imaging examination result report rich`).
+Uploads production `../../openehr/templates/*.opt` (skips `_*.opt` scratch files): Observation JM + COMPOSITION v1 + rich v2 + rich anomaly (`Imaging examination result report rich anomaly`).
 
 ```bash
 chmod +x seed-templates.sh seed-composition.sh
 # Rebuild rich OPT if needed:
 python ../../openehr/templates/_build_opt_v2.py
+python ../../openehr/templates/_build_opt_anomaly.py
 ./seed-templates.sh
 # or
 ./seed-templates.sh https://imaging-openehr.fly.dev/ehrbase

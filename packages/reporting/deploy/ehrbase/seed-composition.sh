@@ -5,7 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TEMPLATES_DIR="$(cd "$SCRIPT_DIR/../../openehr/templates" && pwd)"
 HELPERS="$SCRIPT_DIR/_seed_helpers.py"
-TEMPLATE_ID="Imaging examination result report rich"
+TEMPLATE_ID="Imaging examination result report rich anomaly"
 SUBJECT_NS="idc"
 SUBJECT_ID="EAY131-8931826"
 
@@ -20,10 +20,10 @@ EHRBASE_URL="${1:-${EHRBASE_URL:-https://imaging-openehr.fly.dev/ehrbase}}"
 EHRBASE_URL="${EHRBASE_URL%/}"
 REST="${EHRBASE_URL}/rest/openehr/v1"
 
-COMPOSITION_OPT="${TEMPLATES_DIR}/Imaging_examination_result_report.v2.opt"
+COMPOSITION_OPT="${TEMPLATES_DIR}/Imaging_examination_result_report.anomaly.opt"
 if [[ ! -f "$COMPOSITION_OPT" ]]; then
   echo "Missing COMPOSITION OPT: ${COMPOSITION_OPT}" >&2
-  echo "Run: python ${TEMPLATES_DIR}/_build_opt_v2.py" >&2
+  echo "Run: python ${TEMPLATES_DIR}/_build_opt_anomaly.py" >&2
   exit 1
 fi
 

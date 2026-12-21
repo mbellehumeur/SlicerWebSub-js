@@ -29,6 +29,8 @@ import {
   hubEndpoint,
   openSnapshotFullView,
   refreshReportContextFromStatus,
+  hydrateAnomaliesFromReport,
+  removeAnomaly,
   removeMeasurement,
   removeSnapshot,
   rebindSessionUserName,
@@ -130,6 +132,15 @@ function wireOpenehrPanel(state: AppState): void {
   el.dataset.openehrWired = '1';
   el.addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement | null;
+    const removeAnomalyBtn = t?.closest(
+      '[data-remove-anomaly]'
+    ) as HTMLElement | null;
+    if (removeAnomalyBtn?.dataset.removeAnomaly) {
+      ev.stopPropagation();
+      removeAnomaly(state, removeAnomalyBtn.dataset.removeAnomaly);
+      remountRightPanel(state);
+      return;
+    }
     if (!t?.closest('[data-openehr-sync]')) return;
     if (state.reportFormat !== 'openehr') return;
     if (state.openehrSyncing) return;
@@ -139,6 +150,7 @@ function wireOpenehrPanel(state: AppState): void {
     void syncAppStateToOpenehr(state)
       .then((report) => {
         state.openehrReport = report;
+        state.anomalies = (report.anomalies || []).map((a) => ({ ...a }));
         state.openehrLoadError = '';
         state.openehrSyncing = false;
         state.openehrSyncDetail = `Synced ${new Date().toLocaleTimeString()}`;
@@ -343,10 +355,6 @@ function wireReportDisplay(state: AppState, reportDisplay: HTMLElement): void {
       } else {
         addMeasurementForSelectedOrFirst(state);
       }
-      return;
-    }
-    if (t?.closest('[data-seg-stl]')) {
-      ev.stopPropagation();
       return;
     }
     const eye = t?.closest('[data-seg-vis]') as HTMLElement | null;
@@ -682,6 +690,7 @@ function boot(): void {
     loadDemoOpenehrReport()
       .then((report) => {
         state.openehrReport = report;
+        hydrateAnomaliesFromReport(state);
         state.openehrLoadError = '';
         state.openehrLoading = false;
         remountRightPanel(state);

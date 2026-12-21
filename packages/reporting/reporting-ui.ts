@@ -316,13 +316,6 @@ const PLUS_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" a
   <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
 </svg>`;
 
-/** Cube + download arrow — same motif as IRA toolbar STL (3D print). */
-const STL_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-  <path d="M7 9l5-3 5 3v6l-5 3-5-3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-  <path d="M7 9l5 3 5-3M12 12v6" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-  <path d="M18 3v4m0 0l-2-2m2 2l2-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>`;
-
 const TRASH_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
   <path d="M3 6h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
   <path d="M8 6V4h8v2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
@@ -670,15 +663,6 @@ function segmentationsTableHtml(
             <button
               type="button"
               class="rp-eye-btn"
-              data-seg-stl
-              data-seg-number="${escapeHtml(num)}"
-              data-seg-sop="${escapeHtml(sop)}"
-              title="Save segment as STL for 3D printing"
-              aria-label="Save segment ${escapeHtml(displayLabel || num)} as STL"
-            >${STL_ICON}</button>
-            <button
-              type="button"
-              class="rp-eye-btn"
               title="Delete segment"
               aria-label="Delete segment ${escapeHtml(displayLabel || num)}"
             >${TRASH_ICON}</button>
@@ -739,13 +723,6 @@ function segmentationsTableHtml(
               title="Add measurement for selected segment"
               aria-label="Add measurement for selected segment"
             >${PLUS_ICON}</button>
-            <button
-              type="button"
-              class="rp-eye-btn"
-              data-seg-stl
-              title="Save segment as STL for 3D printing"
-              aria-label="Save segment as STL for 3D printing"
-            >${STL_ICON}</button>
             <button
               type="button"
               class="rp-eye-btn"
@@ -882,13 +859,42 @@ export function renderOpenehrComposition(
       </li>`
     )
     .join('');
-  const measRows = (report.idcRefs || [])
-    .filter((r) => r.kind === 'measurement')
-    .map(
-      (r) => `<li>${escapeHtml(r.label || r.idcId)}
+  const workingMeasurements = state.measurements || [];
+  const measRows = (
+    workingMeasurements.length
+      ? workingMeasurements.map(
+          (m) => `<li>${escapeHtml(m.quantity || 'Volume')}
+        : ${escapeHtml(String(m.value))} ${escapeHtml(m.units || '')}
+        ${m.segmentLabel ? ` (${escapeHtml(m.segmentLabel)})` : ''}
+      </li>`
+        )
+      : (report.idcRefs || [])
+          .filter((r) => r.kind === 'measurement')
+          .map(
+            (r) => `<li>${escapeHtml(r.label || r.idcId)}
         ${r.value != null ? `: ${escapeHtml(String(r.value))} ${escapeHtml(r.units || '')}` : ''}
         ${r.segmentLabel ? ` (${escapeHtml(r.segmentLabel)})` : ''}
         ${r.idcS3Uri ? `<div class="rp-openehr-mono">${escapeHtml(r.idcS3Uri)}</div>` : ''}
+      </li>`
+          )
+  ).join('');
+  const anomalyRows = (state.anomalies || [])
+    .map(
+      (a) => `<li class="rp-openehr-anomaly">
+        <div>
+          <strong>${escapeHtml(a.label || 'Anomaly')}</strong>
+          ${a.type ? ` · ${escapeHtml(a.type)}` : ''}
+          ${a.bodySite ? `<div>${escapeHtml(a.bodySite)}</div>` : ''}
+          ${a.imagingFindings ? `<div>${escapeHtml(a.imagingFindings)}</div>` : ''}
+          ${a.comment ? `<div class="rp-openehr-mono">${escapeHtml(a.comment)}</div>` : ''}
+        </div>
+        <button
+          type="button"
+          class="rp-eye-btn"
+          data-remove-anomaly="${escapeHtml(a.id)}"
+          title="Remove anomaly"
+          aria-label="Remove anomaly ${escapeHtml(a.label || a.id)}"
+        >${TRASH_ICON}</button>
       </li>`
     )
     .join('');
@@ -928,7 +934,7 @@ export function renderOpenehrComposition(
         ${row('Impression', report.impression)}
         ${row('Summary', report.clinicalSummary)}
         ${row('Comment', report.comment)}
-        ${row('Composer', report.composer)}
+        ${row('Composer', String(state.userName || '').trim() || report.composer)}
       </dl>
     </section>
     <section class="rp-openehr-section">
@@ -943,6 +949,10 @@ export function renderOpenehrComposition(
     <section class="rp-openehr-section">
       <h3 class="rp-openehr-h">Series</h3>
       ${seriesRows ? `<ul class="rp-openehr-list">${seriesRows}</ul>` : `<div class="rp-empty">No series</div>`}
+    </section>
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">Anomalies</h3>
+      ${anomalyRows ? `<ul class="rp-openehr-list rp-openehr-anomalies">${anomalyRows}</ul>` : `<div class="rp-empty">No anomalies</div>`}
     </section>
     <section class="rp-openehr-section">
       <h3 class="rp-openehr-h">Measurements (IDC)</h3>

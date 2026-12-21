@@ -1492,6 +1492,18 @@ button {
   font-size: 0.9rem;
 }
 
+.rp-openehr-anomalies {
+  padding-left: 0;
+  list-style: none;
+}
+
+.rp-openehr-anomaly {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .rp-openehr-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.75rem;

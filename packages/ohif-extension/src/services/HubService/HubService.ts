@@ -11,6 +11,7 @@ import HubClient, {
   DEFAULT_CAST_PUBLISH_ENVELOPE_FIELDS,
   generateSubscriberName,
   HUB_ENVELOPE_ANY,
+  dataTypeFromEventName,
   getHubEventLower,
   isRequestEvent,
   isStatusRequestDataType,
@@ -86,7 +87,11 @@ import {
   resolveHubFromConfig,
 } from '../../hub/config';
 import { setOhifHubRuntime, type OhifHubExtensionManagerLike } from '../../hub/ohif-hub-runtime';
-import { buildGetRequestImagePayload, normalizeGetRequestDataType } from '../../hub/get-response-image';
+import {
+  buildGetRequestImagePayload,
+  contentTypeForGetRequest,
+  normalizeGetRequestDataType,
+} from '../../hub/get-response-image';
 import { tryApplyPendingUsAnnotations } from '../../hub/import-us-annotations';
 import {
   handleAnnotationEvent,
@@ -180,10 +185,18 @@ function ensureIdActor(actors?: string[]): string[] {
   return list.includes(ID_ACTOR_KEYWORD) ? list : [...list, ID_ACTOR_KEYWORD];
 }
 
-/** Ensure OHIF receives scene-update + conference-lead when listing events explicitly. */
+const PNG_FULLSIZE_REQUEST = requestEventFor('PNGFULLSIZE');
+const PNG_THUMBNAIL_REQUEST = requestEventFor('PNGTHUMBNAIL');
+
+/** Ensure OHIF receives scene, conference, and PNG GET events when listing explicitly. */
 function ensureOhifHubSubscribeExtras(events: string[]): string[] {
   if (!events?.length) {
-    return [SCENE_UPDATE, CONFERENCE_LEAD];
+    return [
+      SCENE_UPDATE,
+      CONFERENCE_LEAD,
+      PNG_FULLSIZE_REQUEST,
+      PNG_THUMBNAIL_REQUEST,
+    ];
   }
   if (events.some(entry => String(entry).trim() === '*')) {
     return events;
@@ -197,6 +210,12 @@ function ensureOhifHubSubscribeExtras(events: string[]): string[] {
   }
   if (!normalized.has(CONFERENCE_LEAD)) {
     extras.push(CONFERENCE_LEAD);
+  }
+  if (PNG_FULLSIZE_REQUEST && !normalized.has(PNG_FULLSIZE_REQUEST)) {
+    extras.push(PNG_FULLSIZE_REQUEST);
+  }
+  if (PNG_THUMBNAIL_REQUEST && !normalized.has(PNG_THUMBNAIL_REQUEST)) {
+    extras.push(PNG_THUMBNAIL_REQUEST);
   }
   return extras.length ? [...events, ...extras] : [...events];
 }
@@ -1391,7 +1410,15 @@ export default class HubService extends PubSubService {
       return;
     }
 
-    if (isStatusRequestDataType(context.dataType)) {
+    const hubEventName = getHubEventLower(event);
+    const requestedDataType =
+      (typeof context.dataType === 'string' && context.dataType.trim()) ||
+      dataTypeFromEventName(hubEventName);
+
+    if (
+      isStatusRequestDataType(context.dataType) ||
+      isStatusRequestDataType(requestedDataType)
+    ) {
       await this._handleStatusRequest(correlationId, event);
       return;
     }
@@ -1405,33 +1432,55 @@ export default class HubService extends PubSubService {
       return;
     }
 
-    const dataType = normalizeGetRequestDataType(context.dataType);
+    const dataType = normalizeGetRequestDataType(requestedDataType);
     if (!dataType) {
       return;
     }
 
-    const image = buildGetRequestImagePayload(dataType);
+    const topic =
+      typeof event['hub.topic'] === 'string' ? event['hub.topic'] : undefined;
+    const viewportId = this._resolveHubLayerViewportId();
+    let image: Awaited<ReturnType<typeof buildGetRequestImagePayload>> = null;
+    try {
+      image = await buildGetRequestImagePayload(dataType, {
+        viewportId,
+        renderViewport: id => {
+          this._servicesManager.services.cornerstoneViewportService
+            ?.getCornerstoneViewport?.(id)
+            ?.render?.();
+        },
+      });
+    } catch (error) {
+      console.error(`${LOG_PREFIX} ${dataType} capture failed`, error);
+    }
+
     if (!image?.data) {
+      console.warn(`${LOG_PREFIX} ${dataType}: no capture available`);
+      this._client.sendHubRequestResponse(
+        correlationId,
+        dataType,
+        {
+          contentType: contentTypeForGetRequest(dataType),
+          data: '',
+          width: 0,
+          height: 0,
+          error: 'no capture',
+        },
+        topic
+      );
       return;
     }
 
     this._client.sendHubRequestResponse(
       correlationId,
-      typeof context.dataType === 'string' ? context.dataType : dataType,
+      dataType,
       {
-        'context.type': 'Image',
-        context: [
-          {
-            key: 'image',
-            resource: {
-              resourceType: 'Binary',
-              contentType: image.contentType,
-              data: image.data,
-            },
-          },
-        ],
+        contentType: image.contentType,
+        data: image.data,
+        width: image.width,
+        height: image.height,
       },
-      typeof event['hub.topic'] === 'string' ? event['hub.topic'] : undefined
+      topic
     );
   }
 

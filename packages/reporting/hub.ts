@@ -72,7 +72,11 @@ import {
 } from './scene-update';
 import { parseTid1500FromBuffer } from './tid1500';
 import type { CdaReport } from './cda';
-import type { OpenEhrReport } from './openehr';
+import {
+  formatAnomalyComment,
+  type OpenEhrAnomaly,
+  type OpenEhrReport,
+} from './openehr';
 
 export type ConnectionUiState =
   | 'idle'
@@ -108,6 +112,8 @@ export type AppState = {
   segCatalog: SegCatalog;
   /** Measurement rows (manual + / imported TID1500; in-memory only). */
   measurements: ReportMeasurement[];
+  /** Imaging anomalies from + / loaded composition (persist on Sync). */
+  anomalies: OpenEhrAnomaly[];
   /** Last Load-from-ID status detail for the UI. */
   segLoadDetail: string;
   selectedMeasurementId: string | null;
@@ -252,6 +258,7 @@ export function createInitialState(): AppState {
     lastImagingStudyOpenContext: [],
     segCatalog: EMPTY_SEG_CATALOG,
     measurements: [],
+    anomalies: [],
     segLoadDetail: '',
     selectedMeasurementId: null,
     selectedSegmentNumber: null,
@@ -466,6 +473,41 @@ function applyCatalogMeasurements(state: AppState): void {
     !next.some((m) => m.id === state.selectedMeasurementId)
   ) {
     state.selectedMeasurementId = null;
+  }
+  applyCatalogAnomalies(state);
+}
+
+function applyCatalogAnomalies(state: AppState): void {
+  for (const a of state.anomalies) {
+    if (a.segmentNumber == null) continue;
+    const match = findCatalogSegment(
+      state.segCatalog,
+      a.segmentNumber,
+      a.segmentationSop || undefined
+    );
+    if (!match) continue;
+    const label = String(match.segment.label || `Segment ${match.segment.number}`);
+    const type =
+      match.segment.terminology?.type?.meaning ||
+      match.segment.terminology?.category?.meaning ||
+      a.type ||
+      'segmentation';
+    const bodySite =
+      match.segment.terminology?.region?.meaning ||
+      a.bodySite ||
+      state.openehrReport?.targetBodySite ||
+      'Liver';
+    const vol = Number.isFinite(match.segment.volumeMm3)
+      ? `${match.segment.volumeMm3} mm3`
+      : a.imagingFindings;
+    a.label = label;
+    a.type = type;
+    a.bodySite = bodySite;
+    a.imagingFindings = `${label}: ${vol}`;
+    a.segmentationSop = String(
+      match.instance.sopInstanceUID || a.segmentationSop
+    );
+    a.comment = formatAnomalyComment(a.segmentNumber, a.segmentationSop);
   }
 }
 
@@ -1442,6 +1484,7 @@ export function addMeasurementForSegment(
     state.selectedMeasurementId = existing.id;
     state.selectedSegmentNumber = num;
     state.selectedSegmentSopUid = sop;
+    addAnomalyForSegment(state, match);
     state.segLoadDetail = `Selected Volume for ${existing.segmentLabel}`;
     notifyStudy(state);
     return;
@@ -1461,10 +1504,75 @@ export function addMeasurementForSegment(
     trackingIdentifier: label,
     source: 'manual',
   });
+  addAnomalyForSegment(state, match);
   state.selectedMeasurementId = id;
   state.selectedSegmentNumber = Number.isFinite(num) ? num : null;
   state.selectedSegmentSopUid = sop;
-  state.segLoadDetail = `Added Volume for ${label}`;
+  state.segLoadDetail = `Added Volume and anomaly for ${label}`;
+  notifyStudy(state);
+}
+
+function addAnomalyForSegment(
+  state: AppState,
+  match: {
+    instance: { sopInstanceUID: string };
+    segment: {
+      number: number;
+      label: string;
+      volumeMm3: number;
+      terminology?: {
+        category: { meaning: string } | null;
+        type: { meaning: string } | null;
+        region: { meaning: string } | null;
+      };
+    };
+  }
+): void {
+  const num = Number(match.segment.number);
+  const sop = String(match.instance.sopInstanceUID || '');
+  const existing = state.anomalies.find(
+    (a) =>
+      Number(a.segmentNumber) === num &&
+      (!a.segmentationSop || !sop || a.segmentationSop === sop)
+  );
+  if (existing) return;
+  const label = String(match.segment.label || `Segment ${num}`);
+  const type =
+    match.segment.terminology?.type?.meaning ||
+    match.segment.terminology?.category?.meaning ||
+    'segmentation';
+  const bodySite =
+    match.segment.terminology?.region?.meaning ||
+    state.openehrReport?.targetBodySite ||
+    'Liver';
+  const vol = Number.isFinite(match.segment.volumeMm3)
+    ? `${match.segment.volumeMm3} mm3`
+    : '';
+  state.anomalies.push({
+    id: `anomaly:${sop || 'seg'}:${num}`,
+    label,
+    type,
+    bodySite,
+    imagingFindings: vol ? `${label}: ${vol}` : label,
+    comment: formatAnomalyComment(Number.isFinite(num) ? num : null, sop),
+    segmentNumber: Number.isFinite(num) ? num : null,
+    segmentationSop: sop,
+  });
+}
+
+export function hydrateAnomaliesFromReport(state: AppState): void {
+  const loaded = state.openehrReport?.anomalies || [];
+  if (!loaded.length) return;
+  if (state.anomalies.length) return;
+  state.anomalies = loaded.map((a) => ({ ...a }));
+}
+
+export function removeAnomaly(state: AppState, anomalyId: string): void {
+  const before = state.anomalies.length;
+  state.anomalies = state.anomalies.filter((a) => a.id !== anomalyId);
+  if (state.anomalies.length < before) {
+    state.segLoadDetail = 'Removed anomaly';
+  }
   notifyStudy(state);
 }
 

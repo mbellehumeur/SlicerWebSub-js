@@ -17,7 +17,11 @@ export const IDC_CT_S3 =
 export const IDC_SEG_S3 =
   'https://idc-open-data.s3.amazonaws.com/2f87c9bf-9a69-475a-8125-24a0855ca73b/';
 
-export const RICH_TEMPLATE_ID = 'Imaging examination result report rich';
+export const RICH_TEMPLATE_ID =
+  'Imaging examination result report rich anomaly';
+
+export const ANOMALY_ARCHETYPE_ID =
+  'openEHR-EHR-CLUSTER.imaging_exam_anomaly.v0';
 
 export type OpenEhrSeries = {
   seriesInstanceUid: string;
@@ -49,6 +53,17 @@ export type OpenEhrMediaFile = {
   contentType?: string;
 };
 
+export type OpenEhrAnomaly = {
+  id: string;
+  label: string;
+  type: string;
+  bodySite: string;
+  imagingFindings: string;
+  comment: string;
+  segmentNumber: number | null;
+  segmentationSop: string;
+};
+
 export type OpenEhrReport = {
   compositionUid: string;
   ehrId: string;
@@ -69,6 +84,7 @@ export type OpenEhrReport = {
   series: OpenEhrSeries[];
   idcRefs: OpenEhrIdcRef[];
   mediaFiles: OpenEhrMediaFile[];
+  anomalies: OpenEhrAnomaly[];
   templateId: string;
 };
 
@@ -149,6 +165,17 @@ export function resolveCompositionTarget(
   return { ehrId, compositionUid, templateId };
 }
 
+export function compositionObjectUid(uid: string): string {
+  return String(uid || '').split('::')[0];
+}
+
+function compositionVersionUid(
+  data: Record<string, unknown>,
+  fallback: string
+): string {
+  return flatGet(data, ['_uid', 'uid', 'uid|value']) || fallback;
+}
+
 function flatGet(
   data: Record<string, unknown>,
   suffixes: string[]
@@ -156,6 +183,7 @@ function flatGet(
   for (const [k, v] of Object.entries(data)) {
     if (typeof v !== 'string' && typeof v !== 'number') continue;
     const tail = k.split('/').pop()?.toLowerCase() || '';
+    if (k.toLowerCase().includes('/imaging_examination_of_')) continue;
     for (const s of suffixes) {
       const want = s.toLowerCase();
       if (tail === want || tail.startsWith(want + '|')) {
@@ -196,6 +224,94 @@ function parseJsonField<T>(raw: string, fallback: T): T {
   }
 }
 
+const ANOMALY_PATH_RE =
+  /\/any_event:(\d+)\/imaging_examination_of_a_body_structure:(\d+)\/imaging_examination_of_an_anomaly:(\d+)\/([^/]+)$/i;
+
+const SEG_COMMENT_RE = /seg=(\d+)(?:;sop=([^;]*))?/i;
+
+function anomalyId(
+  segmentNumber: number | null,
+  sop: string,
+  index: number
+): string {
+  if (segmentNumber != null) {
+    return `anomaly:${sop || 'seg'}:${segmentNumber}`;
+  }
+  return `anomaly:loaded:${index}`;
+}
+
+function parseAnomalyComment(comment: string): {
+  segmentNumber: number | null;
+  segmentationSop: string;
+} {
+  const m = comment.match(SEG_COMMENT_RE);
+  if (!m) return { segmentNumber: null, segmentationSop: '' };
+  const num = Number(m[1]);
+  return {
+    segmentNumber: Number.isFinite(num) ? num : null,
+    segmentationSop: String(m[2] || '').trim(),
+  };
+}
+
+export function formatAnomalyComment(
+  segmentNumber: number | null,
+  sop: string,
+  extra = ''
+): string {
+  const parts = [
+    segmentNumber != null ? `seg=${segmentNumber}` : '',
+    sop ? `sop=${sop}` : '',
+    extra,
+  ].filter(Boolean);
+  return parts.join(';');
+}
+
+function anomaliesFromFlat(data: Record<string, unknown>): OpenEhrAnomaly[] {
+  const grouped = new Map<
+    string,
+    { event: number; exam: number; anomaly: number; fields: Record<string, string> }
+  >();
+  for (const [k, v] of Object.entries(data)) {
+    if (typeof v !== 'string' && typeof v !== 'number') continue;
+    const m = k.match(ANOMALY_PATH_RE);
+    if (!m) continue;
+    const event = Number(m[1]);
+    if (event !== 0) continue;
+    const exam = Number(m[2]);
+    const anomaly = Number(m[3]);
+    const field = m[4].toLowerCase();
+    if (field.includes('|')) continue;
+    const key = `${exam}:${anomaly}`;
+    const row = grouped.get(key) || {
+      event,
+      exam,
+      anomaly,
+      fields: {},
+    };
+    row.fields[field] = String(v);
+    grouped.set(key, row);
+  }
+  return [...grouped.values()]
+    .sort((a, b) => a.exam - b.exam || a.anomaly - b.anomaly)
+    .map((row, index) => {
+      const comment = row.fields.comment || '';
+      const parsed = parseAnomalyComment(comment);
+      return {
+        id: anomalyId(parsed.segmentNumber, parsed.segmentationSop, index),
+        label: row.fields.label || '',
+        type: row.fields.type || '',
+        bodySite: row.fields.body_site || '',
+        imagingFindings: row.fields.imaging_findings || '',
+        comment,
+        segmentNumber: parsed.segmentNumber,
+        segmentationSop: parsed.segmentationSop,
+      };
+    })
+    .filter(
+      (a) => a.label || a.type || a.bodySite || a.imagingFindings || a.comment
+    );
+}
+
 function seriesFromFlat(data: Record<string, unknown>): OpenEhrSeries[] {
   const fromJson = parseJsonField<OpenEhrSeries[]>(
     flatGet(data, ['technique_summary']),
@@ -233,8 +349,7 @@ export function mapFlatComposition(
   );
   return {
     ehrId,
-    compositionUid:
-      flatGet(data, ['uid', 'uid|value']) || compositionUid,
+    compositionUid: compositionVersionUid(data, compositionUid),
     studyName: flatGet(data, ['study_name']),
     studyDate: flatGet(data, ['study_date', 'time', 'start_time']),
     modality: flatGet(data, ['modality:0', 'modality']),
@@ -255,6 +370,7 @@ export function mapFlatComposition(
       []
     ),
     mediaFiles: Array.isArray(media) ? media : media ? [media] : [],
+    anomalies: anomaliesFromFlat(data),
     templateId,
   };
 }
@@ -266,7 +382,7 @@ export async function fetchCompositionFlat(
   templateId: string = RICH_TEMPLATE_ID
 ): Promise<OpenEhrReport> {
   const base = ehrbaseUrl.replace(/\/$/, '');
-  const uidEnc = encodeURIComponent(compositionUid);
+  const uidEnc = encodeURIComponent(compositionObjectUid(compositionUid));
   const url = `${base}/rest/openehr/v1/ehr/${encodeURIComponent(ehrId)}/composition/${uidEnc}?format=FLAT`;
   const res = await fetch(url, {
     method: 'GET',
@@ -409,8 +525,10 @@ export function buildFlatFromAppState(
     state.openehrReport?.studyName ||
     (studyUid ? `Study ${studyUid}` : 'Imaging examination');
 
+  const composer =
+    String(opts?.composer || state.userName || '').trim();
   const data: Record<string, unknown> = {
-    [`${prefix}/composer|name`]: opts?.composer || 'reporting sync',
+    [`${prefix}/composer|name`]: composer,
     [`${prefix}/context/start_time`]: now,
     [`${prefix}/language|code`]: 'en',
     [`${prefix}/language|terminology`]: 'ISO_639-1',
@@ -432,7 +550,7 @@ export function buildFlatFromAppState(
     [`${ev}/clinical_summary`]: state.openehrReport?.clinicalSummary || '',
     [`${ev}/imaging_findings`]: findings,
     [`${ev}/overall_impression`]: impression,
-    [`${ev}/comment:0`]: `Synced from reporting UI (${state.measurements.length} measurements, ${state.snapshots.length} snapshots)`,
+    [`${ev}/comment:0`]: `Synced from reporting UI (${state.measurements.length} measurements, ${state.snapshots.length} snapshots, ${state.anomalies.length} anomalies)`,
     [`${ev}/time`]: now,
     [`${ev}/recommendation:0`]: JSON.stringify(media),
     [`${obs}/study_instance_identifier`]: studyUid,
@@ -451,6 +569,22 @@ export function buildFlatFromAppState(
       `${s.modality || ''}|${s.seriesDescription || ''}|${s.numberOfInstances ?? ''}|${s.seriesEndPoint || ''}`;
     data[`${obs}/procedure:${i}`] = s.seriesInstanceUid;
   });
+
+  const anomalies = state.anomalies || [];
+  if (anomalies.length) {
+    const exam = `${ev}/imaging_examination_of_a_body_structure:0`;
+    data[`${exam}/body_structure`] =
+      state.openehrReport?.targetBodySite || 'Liver';
+    data[`${exam}/imaging_findings`] = findings;
+    anomalies.forEach((a, i) => {
+      const path = `${exam}/imaging_examination_of_an_anomaly:${i}`;
+      data[`${path}/label`] = a.label;
+      data[`${path}/type`] = a.type;
+      data[`${path}/body_site`] = a.bodySite;
+      data[`${path}/imaging_findings`] = a.imagingFindings;
+      data[`${path}/comment`] = a.comment;
+    });
+  }
 
   return data;
 }
@@ -482,7 +616,7 @@ export async function createComposition(
   const loc = res.headers.get('Location') || '';
   const fromLoc = loc.match(/\/composition\/([^/?#]+)/)?.[1] || '';
   const compositionUid =
-    flatGet(data, ['uid', 'uid|value']) ||
+    compositionVersionUid(data, '') ||
     decodeURIComponent(fromLoc) ||
     '';
   if (!compositionUid) {
@@ -502,7 +636,8 @@ export async function updateComposition(
   ehrbaseUrl: string = resolveEhrbaseUrl()
 ): Promise<{ compositionUid: string; report: OpenEhrReport }> {
   const base = ehrbaseUrl.replace(/\/$/, '');
-  const url = `${base}/rest/openehr/v1/ehr/${encodeURIComponent(ehrId)}/composition/${encodeURIComponent(compositionUid)}?templateId=${encodeURIComponent(templateId)}&format=FLAT`;
+  const objectUid = compositionObjectUid(compositionUid);
+  const url = `${base}/rest/openehr/v1/ehr/${encodeURIComponent(ehrId)}/composition/${encodeURIComponent(objectUid)}?templateId=${encodeURIComponent(templateId)}&format=FLAT`;
   const res = await fetch(url, {
     method: 'PUT',
     headers: {
@@ -520,8 +655,7 @@ export async function updateComposition(
     );
   }
   const data = (await res.json()) as Record<string, unknown>;
-  const nextUid =
-    flatGet(data, ['uid', 'uid|value']) || compositionUid;
+  const nextUid = compositionVersionUid(data, compositionUid);
   return {
     compositionUid: nextUid,
     report: mapFlatComposition(data, ehrId, nextUid, templateId),
@@ -539,31 +673,44 @@ export async function syncAppStateToOpenehr(
   if (!ehrId) {
     throw new Error('No EHR id — load a composition or pass ?ehrId=');
   }
+  const composer = String(state.userName || '').trim();
+  if (!composer) {
+    throw new Error('Set a user name before Sync to openEHR');
+  }
   const templateId =
     state.openehrReport?.templateId ||
     target?.templateId ||
     RICH_TEMPLATE_ID;
-  const flat = buildFlatFromAppState(state, { templateId });
+  const flat = buildFlatFromAppState(state, { templateId, composer });
   // Strip helper key not part of FLAT
   delete flat.templateId;
 
   const existingUid =
     state.openehrReport?.compositionUid || target?.compositionUid || '';
+  let report: OpenEhrReport;
   if (existingUid) {
-    const { report } = await updateComposition(
+    ({ report } = await updateComposition(
       ehrId,
       existingUid,
       flat,
       templateId,
       ehrbaseUrl
-    );
-    return report;
+    ));
+  } else {
+    ({ report } = await createComposition(
+      ehrId,
+      flat,
+      templateId,
+      ehrbaseUrl
+    ));
   }
-  const { report } = await createComposition(
-    ehrId,
-    flat,
-    templateId,
-    ehrbaseUrl
-  );
+  if (!(report.anomalies || []).length && (state.anomalies || []).length) {
+    report = await fetchCompositionFlat(
+      ehrId,
+      report.compositionUid,
+      ehrbaseUrl,
+      templateId
+    );
+  }
   return report;
 }

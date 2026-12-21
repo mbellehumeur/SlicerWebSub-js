@@ -55,8 +55,12 @@ Runtime deps: `@slicer-hub/client`, `dcmjs`, `jszip`.
   after Hub SEG hydrate + Labelmap→Surface, publishes LiveSync `scene-update`
   (HubBlobs then Snapshot) to product `WEBXR`. Set to `segmesh` to leave meshing
   to the SEGMESH worker (keep in sync with `@slicer-hub/webxr` `MESH_SOURCE`).
-- **Requests:** STATUS, thumbnails, SCENEVIEW; imaging-study open/close helpers
-  from `@slicer-hub/client`.
+- **Requests:** STATUS, SCENEVIEW, and Image Display PNG GET
+  (`pngfullsize-request` / `PNGFULLSIZE`, `pngthumbnail-request` /
+  `PNGTHUMBNAIL`). Replies use the IRA payload
+  `{ contentType, data, width, height }` with raw base64 (no data-URL prefix).
+  Capture is the active viewport, composited with overlay canvases. Imaging-study
+  open/close helpers come from `@slicer-hub/client`.
 
 Wire identifier string values such as `urn:cast:ohif-mode` remain unchanged in this phase.
 
