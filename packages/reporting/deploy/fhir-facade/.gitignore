@@ -1,0 +1,4 @@
+node_modules/
+dist/
+samples/p1-document-bundle.sample.json
+*.log

@@ -1,0 +1,20 @@
+# FHIRconnect-style model mapping: EU composition → DocumentReference (P1)
+model:
+  id: imaging-report-eu-documentreference-p1
+  target:
+    resourceType: DocumentReference
+    profile: http://hl7.eu/fhir/imaging-r4/StructureDefinition/ImDocumentReference
+
+slots:
+  - path: status
+    constant: current
+  - path: type.coding[0]
+    constant:
+      system: http://loinc.org
+      code: "18748-4"
+  - path: description
+    source: imaging_report/examination:0/imaging_examination_result:0/any_event:0/study_name
+  - path: content[0].attachment.url
+    transform: "{fhirBase}/Composition/{objectUid}/$document"
+  - path: content[0].attachment.contentType
+    constant: application/fhir+json

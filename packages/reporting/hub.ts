@@ -58,19 +58,14 @@ import {
 } from './seg-catalog';
 import {
   buildSegmentPatchOps,
-  buildRoiVisiblePatchOps,
-  buildVolumeCropPatchOps,
-  buildVolumeOpacityPatchOps,
-  buildVolumePresetPatchOps,
-  buildVolumeShiftPatchOps,
   primarySegNodeId,
-  primaryVolNodeId,
   sceneDocFromContext,
   visibilityFromSceneDoc,
   type SceneDoc,
   type SceneSegEntry,
 } from './scene-update';
 import { parseTid1500FromBuffer } from './tid1500';
+import { mergeIdReportMetaOntoContext } from './report-meta';
 import type { CdaReport } from './cda';
 import {
   formatAnomalyComment,
@@ -131,20 +126,6 @@ export type AppState = {
   labelsVisible: boolean;
   /** Global segmentation opacity 0..1 (SlicerLive-style chip). */
   segOpacity: number;
-  /** Volume-render opacity 0..1 (SlicerLive-style chip). */
-  volumeOpacity: number;
-  /** VR transfer-function shift (HU). */
-  volumeShift: number;
-  /** Half-span of VR shift slider (HU); from LiveScene volume.shiftRange. */
-  volumeShiftRange: number;
-  /** Active VR preset id (Slicer CT-* name), or '' for default W/L. */
-  volumePreset: string;
-  /** Primary volume node name from LiveScene STATUS. */
-  volumeName: string;
-  /** Volume-render crop enabled (IRA setRoiEnabled). */
-  volumeCropEnabled: boolean;
-  /** Crop ROI box visibility (IRA setRoiVisible). */
-  volumeRoiVisible: boolean;
   /** Viewport PNG snapshots captured via PNGFULLSIZE from ID/IRA. */
   snapshots: ReportSnapshot[];
   /** Active Hub conference roster (LiveScene-aligned places view). */
@@ -176,6 +157,8 @@ export type AppState = {
   openehrSyncing: boolean;
   /** Last Sync result / error detail. */
   openehrSyncDetail: string;
+  /** FHIR document Bundle download in progress. */
+  openehrFhirDownloading: boolean;
   /** CDA ClinicalDocument loaded from XDS (right panel). */
   cdaReport: CdaReport | null;
   /** Last CDA load error (right panel). */
@@ -268,13 +251,6 @@ export function createInitialState(): AppState {
     segmentOpacity: {},
     labelsVisible: true,
     segOpacity: 1,
-    volumeOpacity: 1,
-    volumeShift: 0,
-    volumeShiftRange: 500,
-    volumePreset: '',
-    volumeName: '',
-    volumeCropEnabled: false,
-    volumeRoiVisible: false,
     snapshots: [],
     conference: null,
     conferenceFollowHost: false,
@@ -289,6 +265,7 @@ export function createInitialState(): AppState {
     openehrLoading: false,
     openehrSyncing: false,
     openehrSyncDetail: '',
+    openehrFhirDownloading: false,
     cdaReport: null,
     cdaLoadError: '',
     cdaLoading: false,
@@ -842,25 +819,11 @@ function adoptSceneVisibility(state: AppState, sceneDoc: SceneDoc | null): void 
     state.labelsVisible = true;
     state.segOpacity = 1;
     state.segmentOpacity = {};
-    state.volumeOpacity = 1;
-    state.volumeShift = 0;
-    state.volumeShiftRange = 500;
-    state.volumePreset = '';
-    state.volumeName = '';
-    state.volumeCropEnabled = false;
-    state.volumeRoiVisible = false;
     return;
   }
   const vis = visibilityFromSceneDoc(sceneDoc);
   state.labelsVisible = vis.labelsVisible;
   state.segOpacity = vis.opacity;
-  state.volumeOpacity = vis.volumeOpacity;
-  state.volumeShift = vis.volumeShift;
-  state.volumeShiftRange = vis.volumeShiftRange;
-  state.volumePreset = vis.volumePreset;
-  state.volumeName = vis.volumeName;
-  state.volumeCropEnabled = vis.volumeCropEnabled;
-  state.volumeRoiVisible = vis.volumeRoiVisible;
   const next: Record<number, boolean> = { ...vis.segmentVisible };
   const nextOp: Record<number, number> = { ...vis.segmentOpacity };
   for (const inst of state.segCatalog.segmentations) {
@@ -1069,249 +1032,6 @@ export function setSegOpacity(state: AppState, opacity: number): void {
   });
 }
 
-let volumeOpacityPublishRaf = 0;
-let volumeOpacityPublishPending: number | null = null;
-
-/** Publish volume-render opacity only (vol1 #/opacity). Independent of SEG catalog. */
-export async function publishVolumeOpacity(
-  state: AppState,
-  opacity: number
-): Promise<boolean> {
-  if (!state.client || state.connection !== 'connected') {
-    console.warn(`${LOG_PREFIX} volume opacity: not connected`);
-    return false;
-  }
-  const o = Math.max(0, Math.min(1, Number(opacity)));
-  if (!Number.isFinite(o)) return false;
-  state.volumeOpacity = o;
-  const volId = primaryVolNodeId(state.sceneDoc);
-  const ops = buildVolumeOpacityPatchOps({ volId, opacity: o });
-  if (!ops.length) return false;
-  try {
-    const res = await state.client.publish({
-      event: {
-        'hub.topic': state.topic,
-        'hub.event': 'scene-update',
-        context: [{ key: 'scene', resource: { ops } }],
-      },
-      actor: REPORTING_ACTOR,
-      'target.actor': 'ID',
-      'target.product.name': '*',
-    });
-    const ok = Boolean(res && res.ok);
-    if (!ok) {
-      console.warn(
-        `${LOG_PREFIX} volume opacity failed`,
-        res ? `HTTP ${res.status}` : 'No response'
-      );
-    }
-    return ok;
-  } catch (err) {
-    console.error(`${LOG_PREFIX} volume opacity exception`, err);
-    return false;
-  }
-}
-
-/** Set volume-render opacity and publish scene-update (vol1 #/opacity). Does not re-render. */
-export function setVolumeOpacity(state: AppState, opacity: number): void {
-  const o = Math.max(0, Math.min(1, Number(opacity)));
-  if (!Number.isFinite(o)) return;
-  if (o > 0.02) lastVolumeOpacityWhenVisible = o;
-  state.volumeOpacity = o;
-  volumeOpacityPublishPending = o;
-  if (volumeOpacityPublishRaf) return;
-  volumeOpacityPublishRaf = requestAnimationFrame(() => {
-    volumeOpacityPublishRaf = 0;
-    const v = volumeOpacityPublishPending;
-    volumeOpacityPublishPending = null;
-    if (v == null) return;
-    void publishVolumeOpacity(state, v);
-  });
-}
-
-/** Remember last non-off volume opacity for eye-toggle restore. */
-let lastVolumeOpacityWhenVisible = 1;
-
-/** Toggle volume visibility via opacity 0 ↔ last visible level. Remounts UI. */
-export function toggleVolumeVisibility(state: AppState): void {
-  if (state.volumeOpacity > 0.02) {
-    lastVolumeOpacityWhenVisible = state.volumeOpacity;
-    setVolumeOpacity(state, 0);
-  } else {
-    setVolumeOpacity(state, lastVolumeOpacityWhenVisible > 0.02 ? lastVolumeOpacityWhenVisible : 1);
-  }
-  notifyStudy(state);
-}
-
-let volumeShiftPublishRaf = 0;
-let volumeShiftPublishPending: number | null = null;
-
-/** Publish volume-render shift only (vol1 #/shift). */
-export async function publishVolumeShift(
-  state: AppState,
-  shift: number
-): Promise<boolean> {
-  if (!state.client || state.connection !== 'connected') {
-    console.warn(`${LOG_PREFIX} volume shift: not connected`);
-    return false;
-  }
-  const s = Number(shift);
-  if (!Number.isFinite(s)) return false;
-  state.volumeShift = s;
-  const volId = primaryVolNodeId(state.sceneDoc);
-  const ops = buildVolumeShiftPatchOps({ volId, shift: s });
-  if (!ops.length) return false;
-  try {
-    const res = await state.client.publish({
-      event: {
-        'hub.topic': state.topic,
-        'hub.event': 'scene-update',
-        context: [{ key: 'scene', resource: { ops } }],
-      },
-      actor: REPORTING_ACTOR,
-      'target.actor': 'ID',
-      'target.product.name': '*',
-    });
-    const ok = Boolean(res && res.ok);
-    if (!ok) {
-      console.warn(
-        `${LOG_PREFIX} volume shift failed`,
-        res ? `HTTP ${res.status}` : 'No response'
-      );
-    }
-    return ok;
-  } catch (err) {
-    console.error(`${LOG_PREFIX} volume shift exception`, err);
-    return false;
-  }
-}
-
-/** Set VR shift (HU) and publish scene-update (vol1 #/shift). Does not re-render. */
-export function setVolumeShift(state: AppState, shift: number): void {
-  const s = Number(shift);
-  if (!Number.isFinite(s)) return;
-  state.volumeShift = s;
-  volumeShiftPublishPending = s;
-  if (volumeShiftPublishRaf) return;
-  volumeShiftPublishRaf = requestAnimationFrame(() => {
-    volumeShiftPublishRaf = 0;
-    const v = volumeShiftPublishPending;
-    volumeShiftPublishPending = null;
-    if (v == null) return;
-    void publishVolumeShift(state, v);
-  });
-}
-
-/** Publish volume-render preset only (vol1 #/preset). */
-async function publishVolumePreset(
-  state: AppState,
-  preset: string
-): Promise<boolean> {
-  if (!state.client || state.connection !== 'connected') {
-    console.warn(`${LOG_PREFIX} volume preset: not connected`);
-    return false;
-  }
-  const name = String(preset || '').trim();
-  state.volumePreset = name;
-  const volId = primaryVolNodeId(state.sceneDoc);
-  const ops = buildVolumePresetPatchOps({ volId, preset: name });
-  if (!ops.length) return false;
-  try {
-    const res = await state.client.publish({
-      event: {
-        'hub.topic': state.topic,
-        'hub.event': 'scene-update',
-        context: [{ key: 'scene', resource: { ops } }],
-      },
-      actor: REPORTING_ACTOR,
-      'target.actor': 'ID',
-      'target.product.name': '*',
-    });
-    const ok = Boolean(res && res.ok);
-    if (!ok) {
-      console.warn(
-        `${LOG_PREFIX} volume preset failed`,
-        res ? `HTTP ${res.status}` : 'No response'
-      );
-    }
-    return ok;
-  } catch (err) {
-    console.error(`${LOG_PREFIX} volume preset exception`, err);
-    return false;
-  }
-}
-
-/** Set VR preset id ('' = default W/L) and publish scene-update. Does not re-render. */
-export function setVolumePreset(state: AppState, preset: string): void {
-  const name = String(preset || '').trim();
-  state.volumePreset = name;
-  void publishVolumePreset(state, name);
-}
-
-/** True until first crop-on reveals the ROI box (Slicer / IRA behaviour). */
-let volumeCropFirstEnable = true;
-
-async function publishVolumeCropOps(
-  state: AppState,
-  ops: Array<Record<string, unknown>>
-): Promise<boolean> {
-  if (!state.client || state.connection !== 'connected') {
-    console.warn(`${LOG_PREFIX} volume crop: not connected`);
-    return false;
-  }
-  if (!ops.length) return false;
-  try {
-    const res = await state.client.publish({
-      event: {
-        'hub.topic': state.topic,
-        'hub.event': 'scene-update',
-        context: [{ key: 'scene', resource: { ops } }],
-      },
-      actor: REPORTING_ACTOR,
-      'target.actor': 'ID',
-      'target.product.name': '*',
-    });
-    const ok = Boolean(res && res.ok);
-    if (!ok) {
-      console.warn(
-        `${LOG_PREFIX} volume crop failed`,
-        res ? `HTTP ${res.status}` : 'No response'
-      );
-    }
-    return ok;
-  } catch (err) {
-    console.error(`${LOG_PREFIX} volume crop exception`, err);
-    return false;
-  }
-}
-
-/** Enable/disable volume crop; first enable also shows the ROI box. Remounts UI. */
-export function setVolumeCropEnabled(state: AppState, on: boolean): void {
-  const enabled = Boolean(on);
-  state.volumeCropEnabled = enabled;
-  const volId = primaryVolNodeId(state.sceneDoc);
-  const ops = buildVolumeCropPatchOps({ volId, cropEnabled: enabled });
-  if (enabled && volumeCropFirstEnable) {
-    volumeCropFirstEnable = false;
-    state.volumeRoiVisible = true;
-    ops.push(...buildRoiVisiblePatchOps({ volId, roiVisible: true }));
-  }
-  notifyStudy(state);
-  void publishVolumeCropOps(state, ops);
-}
-
-/** Show/hide the crop ROI box. Remounts UI. */
-export function setVolumeRoiVisible(state: AppState, on: boolean): void {
-  const visible = Boolean(on);
-  state.volumeRoiVisible = visible;
-  const volId = primaryVolNodeId(state.sceneDoc);
-  notifyStudy(state);
-  void publishVolumeCropOps(
-    state,
-    buildRoiVisiblePatchOps({ volId, roiVisible: visible })
-  );
-}
-
 function adoptImagingStudyContext(
   state: AppState,
   context: unknown[] | null
@@ -1365,6 +1085,11 @@ export async function refreshReportContextFromStatus(
       );
       if (!adoptedFromWorklist) {
         adoptImagingStudyContext(state, parsed.idImagingContext);
+      } else if (parsed.idImagingContext) {
+        state.lastImagingStudyOpenContext = mergeIdReportMetaOntoContext(
+          state.lastImagingStudyOpenContext,
+          parsed.idImagingContext
+        );
       }
       state.segCatalog = parsed.catalog ?? EMPTY_SEG_CATALOG;
       applyCatalogMeasurements(state);
@@ -2135,15 +1860,7 @@ function clearOpenStudyLocal(state: AppState): void {
   state.segmentOpacity = {};
   state.labelsVisible = true;
   state.segOpacity = 1;
-  state.volumeOpacity = 1;
-  state.volumeShift = 0;
-  state.volumeShiftRange = 500;
-  state.volumePreset = '';
-  state.volumeName = '';
-  state.volumeCropEnabled = false;
-  state.volumeRoiVisible = false;
   state.snapshots = [];
-  volumeCropFirstEnable = true;
 }
 
 function handleImagingStudyMessage(

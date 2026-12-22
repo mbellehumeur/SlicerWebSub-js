@@ -1,0 +1,31 @@
+# Fly app for HL7 EU Imaging Report FHIR facade (read-only P1).
+# Deploy: fly deploy -c fly.toml -a imaging-fhir --ha=false
+
+app = "imaging-fhir"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  EHRBASE_URL = "https://imaging-openehr.fly.dev/ehrbase"
+  PUBLIC_FHIR_BASE = "https://imaging-fhir.fly.dev/fhir"
+  PORT = "8080"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "30s"
+    method = "GET"
+    path = "/fhir/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

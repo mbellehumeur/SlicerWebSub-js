@@ -19,13 +19,6 @@ import {
 } from './config';
 import type { ReportMeasurement, SegCatalog, SegCatalogSegment } from './seg-catalog';
 import { enrichTerminologyFromSegdb } from './segdb-lookup';
-import { openVrPresetMenu } from './vr-preset-menu';
-import {
-  paintVrPresetThumbnail,
-  VR_PRESET_DEFAULT,
-  VR_PRESET_OPTIONS,
-  vrPresetLabel,
-} from './vr-presets';
 
 function escapeHtml(value: unknown): string {
   return String(value ?? '')
@@ -459,129 +452,6 @@ function columnOrderSwitchHtml(id: string): string {
   `;
 }
 
-function volumesTableHtml(state: AppState): string {
-  const shift = Math.round(Number(state.volumeShift) || 0);
-  const shiftRange = Math.max(
-    200,
-    Math.round(Number(state.volumeShiftRange) || 500),
-    Math.abs(shift)
-  );
-  const shiftLabel = (shift > 0 ? '+' : '') + String(shift);
-  const volOff = state.volumeOpacity <= 0.02;
-  const preset = String(state.volumePreset || '');
-  const name = String(state.volumeName || '').trim() || 'Volume';
-  const cropOn = Boolean(state.volumeCropEnabled);
-  const boxOn = Boolean(state.volumeRoiVisible);
-  const rp = reportingChromeFor();
-  const order = getStoredTableColumnOrder();
-  const head = orderedCells(order, [
-    `<th>${escapeHtml(rp.colName)}</th>`,
-    `<th class="rp-switch-col">${escapeHtml(rp.colCrop)}</th>`,
-    `<th class="rp-switch-col">${escapeHtml(rp.colBox)}</th>`,
-    `<th>${escapeHtml(rp.colShift)}</th>`,
-    `<th>${escapeHtml(rp.colPreset)}</th>`,
-    `<th class="rp-opacity-col"></th>`,
-    `<th class="rp-vis-col"></th>`,
-  ]);
-  const body = orderedCells(order, [
-    `<td>
-            <span class="rp-volume-name" title="${escapeHtml(name)}">${escapeHtml(
-              name
-            )}</span>
-          </td>`,
-    `<td class="rp-switch-cell">
-            <button
-              type="button"
-              id="rpVolCropSwitch"
-              class="rp-switch"
-              role="switch"
-              aria-checked="${cropOn ? 'true' : 'false'}"
-              ${volOff ? 'disabled' : ''}
-              title="Crop volume (3D)"
-              aria-label="Crop volume"
-            ><span class="rp-switch-thumb" aria-hidden="true"></span></button>
-          </td>`,
-    `<td class="rp-switch-cell">
-            <button
-              type="button"
-              id="rpVolRoiBoxSwitch"
-              class="rp-switch"
-              role="switch"
-              aria-checked="${boxOn ? 'true' : 'false'}"
-              ${volOff ? 'disabled' : ''}
-              title="Show ROI box"
-              aria-label="Show ROI box"
-            ><span class="rp-switch-thumb" aria-hidden="true"></span></button>
-          </td>`,
-    `<td class="rp-shift-cell">
-            <input
-              type="range"
-              id="rpVolShiftSlider"
-              class="rp-shift-slider"
-              min="${-shiftRange}"
-              max="${shiftRange}"
-              step="${Math.max(1, Math.round(shiftRange / 200))}"
-              value="${shift}"
-              ${volOff ? 'disabled' : ''}
-              aria-valuemin="${-shiftRange}"
-              aria-valuemax="${shiftRange}"
-              aria-valuenow="${shift}"
-              aria-label="Volume shift"
-              title="Volume-render shift (HU)"
-            />
-            <span id="rpVolShiftValue" class="rp-shift-value">${escapeHtml(
-              shiftLabel
-            )}</span>
-          </td>`,
-    `<td>
-            <button
-              type="button"
-              id="rpVolPresetBtn"
-              class="rp-preset-btn"
-              ${volOff ? 'disabled' : ''}
-              aria-label="Volume-render preset"
-              title="Volume-rendering transfer-function preset"
-            >${escapeHtml(vrPresetLabel(preset))}</button>
-          </td>`,
-    `<td class="rp-opacity-cell">
-            <div
-              id="rpVolOpacityChip"
-              class="rp-opacity-chip"
-              role="slider"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="${Math.round(state.volumeOpacity * 100)}"
-              aria-label="Volume opacity"
-              title="Click: 100% → 50% → off · Drag sideways for a live opacity slider"
-            ></div>
-          </td>`,
-    `<td class="rp-vis-cell">
-            <button
-              type="button"
-              id="rpVolVisBtn"
-              class="rp-eye-btn"
-              aria-pressed="${volOff ? 'false' : 'true'}"
-              title="${volOff ? 'Show volume' : 'Hide volume'}"
-              aria-label="${volOff ? 'Show volume' : 'Hide volume'}"
-            >${volOff ? EYE_OFF_ICON : EYE_ON_ICON}</button>
-          </td>`,
-  ]);
-  return `
-    <table class="rp-table">
-      <thead>
-        <tr>
-          ${head}
-        </tr>
-      </thead>
-      <tbody>
-        <tr class="rp-measure-row">
-          ${body}
-        </tr>
-      </tbody>
-    </table>
-  `;
-}
-
 function formatSnomed(
   terminology: SegCatalogSegment['terminology'] | undefined,
   label?: string
@@ -914,58 +784,130 @@ export function renderOpenehrComposition(
     .map((u) => `<li class="rp-openehr-mono">${escapeHtml(u)}</li>`)
     .join('');
 
+  const isDraft = !String(report.compositionUid || '').trim();
+  const compositionLabel = isDraft
+    ? 'Draft (unsaved)'
+    : report.compositionUid;
+  const field = (
+    key: string,
+    label: string,
+    value: string,
+    opts?: { multiline?: boolean; size?: 'short' | 'full' }
+  ) => {
+    const v = value ?? '';
+    const multiline = Boolean(opts?.multiline);
+    const size = opts?.size || (multiline ? 'full' : 'short');
+    const sizeClass =
+      size === 'full' ? 'rp-openehr-field--full' : 'rp-openehr-field--short';
+    if (multiline) {
+      return `<label class="rp-openehr-field ${sizeClass}">
+        <span class="rp-openehr-field-label">${escapeHtml(label)}</span>
+        <textarea class="rp-openehr-input" data-openehr-field="${escapeHtml(key)}" rows="2">${escapeHtml(v)}</textarea>
+      </label>`;
+    }
+    return `<label class="rp-openehr-field ${sizeClass}">
+      <span class="rp-openehr-field-label">${escapeHtml(label)}</span>
+      <input class="rp-openehr-input" type="text" data-openehr-field="${escapeHtml(key)}" value="${escapeHtml(v)}" />
+    </label>`;
+  };
+  const ro = (
+    label: string,
+    value: string,
+    size: 'short' | 'full' = 'full'
+  ) => {
+    const sizeClass =
+      size === 'full' ? 'rp-openehr-field--full' : 'rp-openehr-field--short';
+    const body = value
+      ? `<div class="rp-openehr-ro">${escapeHtml(value)}</div>`
+      : `<div class="rp-openehr-ro rp-empty">—</div>`;
+    return `<div class="rp-openehr-field rp-openehr-field-ro ${sizeClass}"><span class="rp-openehr-field-label">${escapeHtml(label)}</span>${body}</div>`;
+  };
+
   container.innerHTML = `
     <div class="rp-openehr-head">
-      <h2 class="rp-openehr-title">Imaging examination result composition</h2>
-      <button type="button" class="rp-openehr-sync-btn" data-openehr-sync
-        ${state.openehrSyncing ? 'disabled' : ''}>
-        ${state.openehrSyncing ? 'Syncing…' : 'Sync to openEHR'}
-      </button>
+      <h2 class="rp-openehr-title">Imaging report EU${
+        isDraft ? ' <span class="rp-openehr-draft-badge">Draft</span>' : ''
+      }</h2>
+      <div class="rp-openehr-actions">
+        <button type="button" class="rp-openehr-sync-btn" data-openehr-fhir-download
+          ${isDraft || state.openehrFhirDownloading ? 'disabled' : ''}
+          title="${isDraft ? 'Sync to openEHR first' : 'Download HL7 Europe Imaging Report (EEHRxF) document Bundle'}">
+          ${state.openehrFhirDownloading ? 'Downloading…' : 'Download EEHRxF Bundle'}
+        </button>
+        <button type="button" class="rp-openehr-sync-btn" data-openehr-sync
+          ${state.openehrSyncing ? 'disabled' : ''}>
+          ${state.openehrSyncing ? 'Syncing…' : 'Sync to openEHR'}
+        </button>
+      </div>
     </div>
+
     <section class="rp-openehr-section">
-      <h3 class="rp-openehr-h">Narrative</h3>
-      <dl class="rp-openehr-dl">
-        ${row('Study name', report.studyName)}
-        ${row('Modality', report.modality)}
-        ${row('Body site', report.targetBodySite)}
-        ${row('Indication', report.clinicalIndication)}
-        ${row('Study date', report.studyDate)}
-        ${row('Findings', report.findings)}
-        ${row('Impression', report.impression)}
-        ${row('Summary', report.clinicalSummary)}
-        ${row('Comment', report.comment)}
-        ${row('Composer', String(state.userName || '').trim() || report.composer)}
-      </dl>
+      <h3 class="rp-openehr-h">History</h3>
+      <div class="rp-openehr-form">
+        ${field('bodyWeightKg', 'Body weight (kg)', report.bodyWeightKg || '', { size: 'short' })}
+        ${field('heightCm', 'Height (cm)', report.heightCm || '', { size: 'short' })}
+        ${field('gender', 'Gender', report.gender || '', { size: 'short' })}
+        ${field('pregnancyAssertion', 'Pregnancy assertion', report.pregnancyAssertion || '', { size: 'short' })}
+        ${field('relevantCondition', 'Relevant condition', report.relevantCondition || '', { multiline: true, size: 'full' })}
+      </div>
     </section>
+
     <section class="rp-openehr-section">
-      <h3 class="rp-openehr-h">DICOM refs</h3>
-      <dl class="rp-openehr-dl">
-        ${row('Study UID', report.studyUid)}
-        ${row('Study end point', report.studyEndPoint)}
-        ${row('Study description', report.studyDescription)}
-      </dl>
-      ${imageDetails ? `<ul class="rp-openehr-list"><li>Image details (IDC S3)</li>${imageDetails}</ul>` : ''}
-    </section>
-    <section class="rp-openehr-section">
-      <h3 class="rp-openehr-h">Series</h3>
+      <h3 class="rp-openehr-h">Examination</h3>
+      <div class="rp-openehr-form">
+        ${field('studyName', 'Study name', report.studyName || '', { size: 'full' })}
+        ${field('modality', 'Modality', report.modality || '', { size: 'short' })}
+        ${field('targetBodySite', 'Body site', report.targetBodySite || '', { size: 'short' })}
+        ${field('studyDate', 'Study date', report.studyDate || '', { size: 'short' })}
+        ${field('accession', 'Accession', report.accession || '', { size: 'short' })}
+        ${field('clinicalIndication', 'Clinical indication', report.clinicalIndication || '', { multiline: true, size: 'full' })}
+        ${field('findings', 'Imaging findings', report.findings || '', { multiline: true, size: 'full' })}
+        ${field('comparisonFindings', 'Comparison findings', report.comparisonFindings || '', { multiline: true, size: 'full' })}
+        ${field('impression', 'Overall impression', report.impression || '', { multiline: true, size: 'full' })}
+        ${field('imagingDiagnosis', 'Imaging diagnosis (exam)', report.imagingDiagnosis || '', { multiline: true, size: 'full' })}
+        ${field('examRecommendation', 'Recommendation (exam)', report.examRecommendation || '', { multiline: true, size: 'full' })}
+        ${field('clinicalSummary', 'Clinical summary', report.clinicalSummary || '', { multiline: true, size: 'full' })}
+        ${field('contrastNote', 'Contrast administration', report.contrastNote || '', { multiline: true, size: 'full' })}
+        ${field('studyDescription', 'Study description', report.studyDescription || '', { multiline: true, size: 'full' })}
+        ${ro('Study UID', report.studyUid, 'full')}
+        ${ro('Study end point', report.studyEndPoint, 'full')}
+        ${ro('Composer', String(state.userName || '').trim() || report.composer, 'short')}
+      </div>
+      ${imageDetails ? `<ul class="rp-openehr-list"><li>Image details</li>${imageDetails}</ul>` : ''}
+      <h4 class="rp-openehr-h4">Series</h4>
       ${seriesRows ? `<ul class="rp-openehr-list">${seriesRows}</ul>` : `<div class="rp-empty">No series</div>`}
-    </section>
-    <section class="rp-openehr-section">
-      <h3 class="rp-openehr-h">Anomalies</h3>
+      <h4 class="rp-openehr-h4">Anomalies</h4>
       ${anomalyRows ? `<ul class="rp-openehr-list rp-openehr-anomalies">${anomalyRows}</ul>` : `<div class="rp-empty">No anomalies</div>`}
-    </section>
-    <section class="rp-openehr-section">
-      <h3 class="rp-openehr-h">Measurements (IDC)</h3>
+      <h4 class="rp-openehr-h4">Measurements</h4>
       ${measRows ? `<ul class="rp-openehr-list">${measRows}</ul>` : `<div class="rp-empty">No measurements</div>`}
-    </section>
-    <section class="rp-openehr-section">
-      <h3 class="rp-openehr-h">Key images</h3>
+      <h4 class="rp-openehr-h4">Key images</h4>
       ${keyRows ? `<ul class="rp-openehr-list">${keyRows}</ul>` : `<div class="rp-empty">No key images</div>`}
     </section>
+
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">Impression</h3>
+      <div class="rp-openehr-form">
+        ${field('impressionDiagnosis', 'Imaging diagnosis', report.impressionDiagnosis || '', { multiline: true, size: 'full' })}
+      </div>
+    </section>
+
+    <section class="rp-openehr-section">
+      <h3 class="rp-openehr-h">Recommendation</h3>
+      <div class="rp-openehr-form">
+        ${field('recommendationText', 'Recommendation', report.recommendationText || '', { multiline: true, size: 'full' })}
+        ${field('followUpRequest', 'Follow-up request', report.followUpRequest || '', { multiline: true, size: 'full' })}
+      </div>
+    </section>
+
     <dl class="rp-openehr-dl rp-openehr-meta">
-      ${row('Composition', report.compositionUid)}
-      ${row('EHR', report.ehrId)}
+      ${row('Composition', compositionLabel)}
+      ${row('EHR', report.ehrId || (isDraft ? '(created on Sync)' : ''))}
       ${row('Template', report.templateId)}
+      ${
+        isDraft
+          ? ''
+          : row('EEHRxF', 'HL7 Europe Imaging Report document Bundle')
+      }
     </dl>
     ${
       state.openehrLoadError
@@ -1115,12 +1057,6 @@ export function renderReportDisplay(container: HTMLElement, state: AppState): vo
     </div>
     <div class="rp-section">
       <div class="rp-section-head">
-        <h2 class="rp-section-title">${escapeHtml(rp.volumes)}</h2>
-      </div>
-      ${volumesTableHtml(state)}
-    </div>
-    <div class="rp-section">
-      <div class="rp-section-head">
         <h2 class="rp-section-title">${escapeHtml(rp.segmentations)}</h2>
         ${loadStatusHtml(state)}
       </div>
@@ -1184,7 +1120,6 @@ async function refreshSegmentLabelTranslations(
 }
 
 const SEG_OPACITY_COLOR: [number, number, number] = [0.62, 0.9, 1.0];
-const VOL_OPACITY_COLOR: [number, number, number] = [0.75, 0.78, 0.85];
 
 function paintOpacityChip(
   box: HTMLElement,
@@ -1292,98 +1227,6 @@ export function mountSegmentOpacityChips(
       (o) => set(num, o),
       SEG_OPACITY_COLOR
     );
-  });
-}
-
-export function mountVolOpacityChip(
-  container: HTMLElement,
-  get: () => number,
-  set: (o: number) => void
-): void {
-  mountOpacityChip(container, '#rpVolOpacityChip', get, set, VOL_OPACITY_COLOR);
-}
-
-/** Attach VR shift range input; call after render. */
-export function mountVolShiftSlider(
-  container: HTMLElement,
-  get: () => number,
-  set: (hu: number) => void,
-  getVolumeOpacity: () => number
-): void {
-  const slider = container.querySelector(
-    '#rpVolShiftSlider'
-  ) as HTMLInputElement | null;
-  const valueEl = container.querySelector('#rpVolShiftValue') as HTMLElement | null;
-  if (!slider) return;
-
-  const paint = () => {
-    const hu = Math.round(Number(get()) || 0);
-    const min = Number(slider.min);
-    const max = Number(slider.max);
-    const clamped =
-      Number.isFinite(min) && Number.isFinite(max)
-        ? Math.max(min, Math.min(max, hu))
-        : hu;
-    slider.value = String(clamped);
-    slider.setAttribute('aria-valuenow', String(clamped));
-    slider.disabled = getVolumeOpacity() <= 0.02;
-    if (valueEl) {
-      valueEl.textContent = (clamped > 0 ? '+' : '') + String(clamped);
-    }
-  };
-  paint();
-
-  slider.addEventListener('input', () => {
-    const hu = Number(slider.value);
-    if (!Number.isFinite(hu)) return;
-    set(hu);
-    if (valueEl) {
-      const r = Math.round(hu);
-      valueEl.textContent = (r > 0 ? '+' : '') + String(r);
-    }
-  });
-}
-
-/** Attach VR preset button (opens IRA-style picture dialog); call after render. */
-export function mountVolPresetButton(
-  container: HTMLElement,
-  get: () => string,
-  set: (preset: string) => void,
-  getVolumeOpacity: () => number
-): void {
-  const btn = container.querySelector(
-    '#rpVolPresetBtn'
-  ) as HTMLButtonElement | null;
-  if (!btn) return;
-
-  const paint = () => {
-    btn.textContent = vrPresetLabel(get());
-    btn.disabled = getVolumeOpacity() <= 0.02;
-  };
-  paint();
-
-  btn.addEventListener('click', (ev) => {
-    ev.stopPropagation();
-    if (getVolumeOpacity() <= 0.02) return;
-    const current = String(get() || '') || null;
-    const entries = [VR_PRESET_DEFAULT, ...VR_PRESET_OPTIONS];
-    const items = entries.map((p) => {
-      const canvas = document.createElement('canvas');
-      paintVrPresetThumbnail(canvas, p);
-      return {
-        name: p.name ? p.name : null,
-        label: p.label,
-        canvas,
-      };
-    });
-    openVrPresetMenu({
-      items,
-      current,
-      onPick: (name) => {
-        set(name || '');
-        paint();
-      },
-    });
   });
 }
 

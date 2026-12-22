@@ -44,7 +44,7 @@ export const THEME_STORAGE_KEY = 'pw46.reporting.theme';
 export const THEME_SLICERLIVE = 'slicerlive';
 export const THEME_OHIF = 'ohif';
 
-/** Volumes / Segmentations table column order preference. */
+/** Segmentations table column order preference. */
 export const COLUMN_ORDER_STORAGE_KEY = 'pw46.reporting.tableColumnOrder';
 export type TableColumnOrder = 'controls-first' | 'identity-first';
 export const TABLE_COLUMN_ORDER_DEFAULT: TableColumnOrder = 'controls-first';

@@ -59,6 +59,45 @@ def extract_ehr_id(path: str) -> None:
     print(_ehr_id_from_obj(json.loads(raw)))
 
 
+def list_ehr_ids(path: str) -> None:
+    """Print one EHR id per line from an AQL result (SELECT e/ehr_id/value FROM EHR e)."""
+    raw = Path(path).read_text(encoding="utf-8").strip()
+    if not raw:
+        return
+    data = json.loads(raw)
+    rows: list[Any]
+    if isinstance(data, dict):
+        rows = data.get("rows") or data.get("resultSet") or []
+    elif isinstance(data, list):
+        rows = data
+    else:
+        rows = []
+    seen: set[str] = set()
+    for row in rows:
+        eid = ""
+        if isinstance(row, list) and row:
+            cell = row[0]
+            if isinstance(cell, dict):
+                eid = str(cell.get("value") or cell.get("ehr_id") or "")
+            elif isinstance(cell, str):
+                eid = cell
+        elif isinstance(row, dict):
+            eid = _ehr_id_from_obj(row) or str(row.get("value") or "")
+            if not eid:
+                for v in row.values():
+                    if isinstance(v, str) and v:
+                        eid = v
+                        break
+                    if isinstance(v, dict):
+                        eid = str(v.get("value") or "")
+                        if eid:
+                            break
+        eid = eid.strip().strip("\r")
+        if eid and eid not in seen:
+            seen.add(eid)
+            print(eid)
+
+
 def extract_composition_uid(body_path: str, headers_path: str) -> None:
     uid = ""
     body = Path(body_path).read_text(encoding="utf-8").strip()
@@ -265,6 +304,8 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "ehr-id":
         extract_ehr_id(sys.argv[2])
+    elif cmd == "list-ehr-ids":
+        list_ehr_ids(sys.argv[2])
     elif cmd == "composition-uid":
         extract_composition_uid(sys.argv[2], sys.argv[3])
     elif cmd == "patch-flat":

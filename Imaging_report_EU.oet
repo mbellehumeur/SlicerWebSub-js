@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<template xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="openEHR/v1/Template">
+  <id>7c1e2f6a-3b9d-4e51-9a8e-5d2f0c4b7e11</id>
+  <name>Imaging report EU</name>
+  <description>
+    <original_author>
+      <item><key>date</key><value>2026-12-21</value></item>
+    </original_author>
+    <lifecycle_state>Initial</lifecycle_state>
+    <details>
+      <purpose>Radiology / imaging report stored and edited in openEHR and exposed read-only as an HL7 Europe Imaging Report (DiagnosticReport + Composition + document Bundle), with IHE IDR as a secondary profile.</purpose>
+      <use>One composition per imaging study report. Section names mirror the HL7 EU Imaging Report Composition sections. Order, procedure, comparison, findings and impression text live in the single OBSERVATION.imaging_exam_result.v1 and are split into EU sections by the FHIRconnect mappings. Accession number = Receiver order identifier (protocol at0027/at0031). Study Instance UID = at0092. PDF = Report representation (at0045). Key images = CLUSTER.media_file in the Extension slot (at0046).</use>
+      <misuse>Not for storing full DICOM studies. Images are referenced by UID / DICOMweb URI (Study end point at0098, Image details at0106); only key images or screenshots are embedded.</misuse>
+    </details>
+    <other_details>
+      <item><key>Open items</key><value>Radiation dose (no published archetype: local CLUSTER for slot at0041), communication of critical results (local ACTION, new SECTION 'Communication'), adverse events during the examination.</value></item>
+    </other_details>
+  </description>
+  <definition archetype_id="openEHR-EHR-COMPOSITION.report-result.v1" concept_name="Result Report" name="Imaging report">
+
+    <!-- EU section: History -->
+    <Content xsi:type="SECTION" archetype_id="openEHR-EHR-SECTION.adhoc.v1" concept_name="Ad hoc heading" name="History" path="/content">
+      <Items xsi:type="OBSERVATION" archetype_id="openEHR-EHR-OBSERVATION.body_weight.v2" concept_name="Body weight" path="/items" />
+      <Items xsi:type="OBSERVATION" archetype_id="openEHR-EHR-OBSERVATION.height.v2" concept_name="Height/Length" path="/items" />
+      <Items xsi:type="OBSERVATION" archetype_id="openEHR-EHR-OBSERVATION.pregnancy_assertion.v0" concept_name="Pregnancy assertion" path="/items" />
+      <Items xsi:type="EVALUATION" archetype_id="openEHR-EHR-EVALUATION.problem_diagnosis.v1" concept_name="Problem/Diagnosis" name="Relevant condition" path="/items" />
+      <Items xsi:type="EVALUATION" archetype_id="openEHR-EHR-EVALUATION.gender.v1" concept_name="Gender" path="/items" />
+    </Content>
+
+    <!-- EU sections: Imaging study, Order, Procedure, Comparison, Findings (+ impression text) -->
+    <Content xsi:type="SECTION" archetype_id="openEHR-EHR-SECTION.adhoc.v1" concept_name="Ad hoc heading" name="Examination" path="/content">
+      <Items xsi:type="OBSERVATION" archetype_id="openEHR-EHR-OBSERVATION.imaging_exam_result.v1" concept_name="Imaging examination result" path="/items">
+        <!-- Data -->
+        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.anatomical_location.v1" concept_name="Anatomical location" path="/data[at0001]/events[at0002]/data[at0003]/items[at0006]" />
+        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.imaging_exam.v1" concept_name="Imaging examination of a body structure" path="/data[at0001]/events[at0002]/data[at0003]/items[at0044]" />
+        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.media_file.v1" concept_name="Media file" name="Report PDF" path="/data[at0001]/events[at0002]/data[at0003]/items[at0045]" />
+        <!-- Protocol -->
+        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.organisation.v1" concept_name="Organisation" name="Imaging service" path="/protocol[at0025]/items[at0026]" />
+        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.imaging_series.v0" concept_name="Imaging series" path="/protocol[at0025]/items[at0065]" />
+        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.organisation.v1" concept_name="Organisation" name="Requester" path="/protocol[at0025]/items[at0027]/items[at0030]" />
+        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.organisation.v1" concept_name="Organisation" name="Distribution list" path="/protocol[at0025]/items[at0083]" />
+        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.media_file.v1" concept_name="Media file" name="Key image" path="/protocol[at0025]/items[at0046]" />
+      </Items>
+      <Items xsi:type="ACTION" archetype_id="openEHR-EHR-ACTION.medication.v1" concept_name="Medication management" name="Contrast administration" path="/items" />
+    </Content>
+
+    <!-- EU section: Impression (coded) -->
+    <Content xsi:type="SECTION" archetype_id="openEHR-EHR-SECTION.adhoc.v1" concept_name="Ad hoc heading" name="Impression" path="/content">
+      <Items xsi:type="EVALUATION" archetype_id="openEHR-EHR-EVALUATION.problem_diagnosis.v1" concept_name="Problem/Diagnosis" name="Imaging diagnosis" path="/items" />
+    </Content>
+
+    <!-- EU section: Recommendation -->
+    <Content xsi:type="SECTION" archetype_id="openEHR-EHR-SECTION.adhoc.v1" concept_name="Ad hoc heading" name="Recommendation" path="/content">
+      <Items xsi:type="EVALUATION" archetype_id="openEHR-EHR-EVALUATION.recommendation.v2" concept_name="Recommendation" path="/items" />
+      <Items xsi:type="INSTRUCTION" archetype_id="openEHR-EHR-INSTRUCTION.service_request.v1" concept_name="Service request" name="Follow-up request" path="/items" />
+    </Content>
+
+  </definition>
+</template>

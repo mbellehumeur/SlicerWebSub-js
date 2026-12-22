@@ -1515,7 +1515,7 @@ function focusExistingReportingWindow(): boolean {
 }
 
 /** Reclaim hubViewer-reporting by name (no navigation / no popup features). */
-function reclaimReportingWindowByName(): boolean {
+function reclaimReportingWindowByName(opts?: { focus?: boolean }): boolean {
   let existing: Window | null = null;
   try {
     existing = window.open('', REPORTING_WINDOW_NAME);
@@ -1528,7 +1528,7 @@ function reclaimReportingWindowByName(): boolean {
     const href = String(existing.location?.href || '');
     blank = !href || href === 'about:blank';
   } catch {
-    // Cross-origin reporting — still focus if we got a handle.
+    // Cross-origin reporting — still use the handle if we got one.
   }
   if (blank) {
     try {
@@ -1538,10 +1538,12 @@ function reclaimReportingWindowByName(): boolean {
     }
     return false;
   }
-  try {
-    existing.focus();
-  } catch {
-    /* ignore */
+  if (opts?.focus !== false) {
+    try {
+      existing.focus();
+    } catch {
+      /* ignore */
+    }
   }
   reportingWindow = existing;
   return true;
@@ -1550,9 +1552,8 @@ function reclaimReportingWindowByName(): boolean {
 function openReportingViewer(state: AppState): void {
   if (focusExistingReportingWindow()) return;
 
-  // Already on this topic (e.g. opened from IRA) — focus only, never another popup.
-  if (hasConnectedReporting(state)) {
-    reclaimReportingWindowByName();
+  // Already on this topic (e.g. opened from IRA) — focus if the named tab exists.
+  if (hasConnectedReporting(state) && reclaimReportingWindowByName()) {
     return;
   }
 
@@ -1574,9 +1575,55 @@ function openReportingViewer(state: AppState): void {
     REPORTING_WINDOW_NAME,
     viewerPopupFeatures('reporting')
   );
-  if (!win) return;
+  if (!win) {
+    console.warn(
+      `${LOG_PREFIX} openEHR window.open blocked (popup blocker or no user gesture)`
+    );
+    showHubInfoToast(
+      'Browser blocked opening openEHR — click openEHR or allow popups'
+    );
+    return;
+  }
   reportingWindow = win;
   placePopupWindow(win, place);
+}
+
+/**
+ * Auto-open the openEHR report after ImagingStudy-open when it is not already
+ * open. Leaves an existing reporting window unfocused so the viewer can keep
+ * the foreground.
+ */
+function ensureReportingViewer(
+  state: AppState,
+  opts?: { reason?: string }
+): void {
+  const reason = opts?.reason || 'open';
+  if (!state.client || state.connection !== 'connected') {
+    console.info(
+      `${LOG_PREFIX} ensure openEHR skip (${reason}): not connected`
+    );
+    return;
+  }
+  if (reportingWindow && !reportingWindow.closed) {
+    console.info(
+      `${LOG_PREFIX} ensure openEHR skip (${reason}): already open`
+    );
+    return;
+  }
+  reportingWindow = null;
+  if (
+    hasConnectedReporting(state) &&
+    reclaimReportingWindowByName({ focus: false })
+  ) {
+    console.info(
+      `${LOG_PREFIX} ensure openEHR (${reason}): reclaimed existing tab`
+    );
+    return;
+  }
+  console.info(
+    `${LOG_PREFIX} ensure openEHR launch (${reason}): opening reporting`
+  );
+  openReportingViewer(state);
 }
 
 function focusExistingCdaWindow(): boolean {
@@ -3014,6 +3061,7 @@ async function requestLiveSceneFromSlicer(state: AppState): Promise<void> {
     console.warn(`${LOG_PREFIX} LiveScene request skipped: not connected`);
     return;
   }
+  ensureReportingViewer(state, { reason: 'live-scene' });
   const subscriber =
     state.subscriberName ||
     state.client.getSessionConfig()?.subscriberName?.trim() ||
@@ -3058,6 +3106,7 @@ export async function handleWorklistSampleOpen(
   sampleId: string
 ): Promise<void> {
   dismissOpenStartHint();
+  ensureReportingViewer(state, { reason: 'open' });
   if (
     state.lastImagingStudyOpenContext.length &&
     state.openWorklistSampleId === sampleId
@@ -3169,6 +3218,7 @@ export async function publishSegrouletteOpen(
   entry: SegrouletteEntry
 ): Promise<void> {
   dismissOpenStartHint();
+  ensureReportingViewer(state, { reason: 'segroulette-open' });
   const sampleId = segrouletteSampleId(entry);
   if (
     state.lastImagingStudyOpenContext.length &&
@@ -3219,6 +3269,7 @@ export async function publishIdcRestSeriesOpen(
   }
 ): Promise<void> {
   dismissOpenStartHint();
+  ensureReportingViewer(state, { reason: 'idc-open' });
   const crdc = String(opts.crdcSeriesUuid || '').trim();
   if (!crdc) {
     throw new Error('Missing CRDC series UUID for IDC open');

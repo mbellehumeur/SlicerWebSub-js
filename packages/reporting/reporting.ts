@@ -44,15 +44,9 @@ import {
   setSegmentOpacity,
   setStatusListener,
   setStudyListener,
-  setVolumeCropEnabled,
-  setVolumeOpacity,
-  setVolumePreset,
-  setVolumeRoiVisible,
-  setVolumeShift,
   toggleAllSegmentVisibility,
   toggleLabelsVisibility,
   toggleSegmentVisibility,
-  toggleVolumeVisibility,
   type AppState,
 } from './hub';
 import {
@@ -71,9 +65,6 @@ import {
   closeMenus,
   mountSegOpacityChip,
   mountSegmentOpacityChips,
-  mountVolOpacityChip,
-  mountVolPresetButton,
-  mountVolShiftSlider,
   renderReportContext,
   renderReportDisplay,
   renderOpenehrComposition,
@@ -83,7 +74,14 @@ import {
   updateConnectionStatusUi,
 } from './reporting-ui';
 import { loadDemoCdaReport, syncAppStateToCda } from './cda';
-import { loadDemoOpenehrReport, syncAppStateToOpenehr } from './openehr';
+import {
+  createDraftOpenehrReport,
+  downloadFhirDocumentBundle,
+  loadDemoOpenehrReport,
+  refreshDraftFromOpenStudy,
+  resolveCompositionTarget,
+  syncAppStateToOpenehr,
+} from './openehr';
 import {
   setViewerButtonsEnabled,
   updateViewerPresenceButtons,
@@ -126,10 +124,54 @@ function remountRightPanel(state: AppState): void {
   }
 }
 
+const OPENEHR_EDIT_FIELDS = new Set([
+  'bodyWeightKg',
+  'heightCm',
+  'pregnancyAssertion',
+  'relevantCondition',
+  'gender',
+  'studyName',
+  'modality',
+  'targetBodySite',
+  'studyDate',
+  'clinicalIndication',
+  'findings',
+  'comparisonFindings',
+  'impression',
+  'imagingDiagnosis',
+  'examRecommendation',
+  'clinicalSummary',
+  'accession',
+  'contrastNote',
+  'studyDescription',
+  'impressionDiagnosis',
+  'recommendationText',
+  'followUpRequest',
+]);
+
+function applyOpenehrFieldEdit(
+  state: AppState,
+  key: string,
+  value: string
+): void {
+  if (!state.openehrReport || !OPENEHR_EDIT_FIELDS.has(key)) return;
+  Object.assign(state.openehrReport, { [key]: value });
+}
+
 function wireOpenehrPanel(state: AppState): void {
   const el = document.getElementById('openehrComposition');
   if (!el || el.dataset.openehrWired === '1') return;
   el.dataset.openehrWired = '1';
+  el.addEventListener('input', (ev) => {
+    const t = ev.target as HTMLElement | null;
+    const fieldEl = t?.closest('[data-openehr-field]') as
+      | HTMLInputElement
+      | HTMLTextAreaElement
+      | null;
+    if (!fieldEl?.dataset.openehrField) return;
+    if (state.reportFormat !== 'openehr') return;
+    applyOpenehrFieldEdit(state, fieldEl.dataset.openehrField, fieldEl.value);
+  });
   el.addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement | null;
     const removeAnomalyBtn = t?.closest(
@@ -141,6 +183,28 @@ function wireOpenehrPanel(state: AppState): void {
       remountRightPanel(state);
       return;
     }
+    if (t?.closest('[data-openehr-fhir-download]')) {
+      if (state.reportFormat !== 'openehr') return;
+      const uid = String(state.openehrReport?.compositionUid || '').trim();
+      if (!uid || state.openehrFhirDownloading) return;
+      state.openehrFhirDownloading = true;
+      state.openehrSyncDetail = '';
+      remountRightPanel(state);
+      void downloadFhirDocumentBundle(uid)
+        .then((objectUid) => {
+          state.openehrFhirDownloading = false;
+          state.openehrSyncDetail = `Downloaded EEHRxF document Bundle ${objectUid}`;
+          remountRightPanel(state);
+        })
+        .catch((err) => {
+          state.openehrFhirDownloading = false;
+          state.openehrSyncDetail =
+            err instanceof Error ? err.message : String(err);
+          remountRightPanel(state);
+          console.error('[@slicer-hub/reporting] FHIR download failed', err);
+        });
+      return;
+    }
     if (!t?.closest('[data-openehr-sync]')) return;
     if (state.reportFormat !== 'openehr') return;
     if (state.openehrSyncing) return;
@@ -149,8 +213,16 @@ function wireOpenehrPanel(state: AppState): void {
     remountRightPanel(state);
     void syncAppStateToOpenehr(state)
       .then((report) => {
+        const keptAnomalies = (state.anomalies || []).map((a) => ({ ...a }));
         state.openehrReport = report;
-        state.anomalies = (report.anomalies || []).map((a) => ({ ...a }));
+        // EU FLAT does not round-trip Hub anomalies; keep in-memory list.
+        state.anomalies =
+          (report.anomalies || []).length > 0
+            ? (report.anomalies || []).map((a) => ({ ...a }))
+            : keptAnomalies;
+        if (state.openehrReport && !(state.openehrReport.anomalies || []).length) {
+          state.openehrReport.anomalies = keptAnomalies.map((a) => ({ ...a }));
+        }
         state.openehrLoadError = '';
         state.openehrSyncing = false;
         state.openehrSyncDetail = `Synced ${new Date().toLocaleTimeString()}`;
@@ -207,40 +279,6 @@ function wireCdaPanel(state: AppState): void {
 function remountDisplay(state: AppState, reportDisplay: HTMLElement): void {
   renderReportDisplay(reportDisplay, state);
   remountRightPanel(state);
-  mountVolOpacityChip(
-    reportDisplay,
-    () => state.volumeOpacity,
-    (o) => {
-      setVolumeOpacity(state, o);
-      // Keep shift/preset enabled state in sync with opacity without full remount.
-      const slider = reportDisplay.querySelector(
-        '#rpVolShiftSlider'
-      ) as HTMLInputElement | null;
-      if (slider) slider.disabled = o <= 0.02;
-      const preset = reportDisplay.querySelector(
-        '#rpVolPresetBtn'
-      ) as HTMLButtonElement | null;
-      if (preset) preset.disabled = o <= 0.02;
-      for (const id of ['rpVolCropSwitch', 'rpVolRoiBoxSwitch'] as const) {
-        const sw = reportDisplay.querySelector(
-          `#${id}`
-        ) as HTMLButtonElement | null;
-        if (sw) sw.disabled = o <= 0.02;
-      }
-    }
-  );
-  mountVolShiftSlider(
-    reportDisplay,
-    () => state.volumeShift,
-    (hu) => setVolumeShift(state, hu),
-    () => state.volumeOpacity
-  );
-  mountVolPresetButton(
-    reportDisplay,
-    () => state.volumePreset,
-    (preset) => setVolumePreset(state, preset),
-    () => state.volumeOpacity
-  );
   mountSegOpacityChip(
     reportDisplay,
     () => state.segOpacity,
@@ -288,10 +326,6 @@ function wireReportDisplay(state: AppState, reportDisplay: HTMLElement): void {
       removeSnapshot(state, deleteSnap.dataset.deleteSnapshot);
       return;
     }
-    if (t?.closest('#rpVolVisBtn')) {
-      toggleVolumeVisibility(state);
-      return;
-    }
     if (t?.closest('[data-column-order-switch]')) {
       const next =
         getStoredTableColumnOrder() === 'controls-first'
@@ -301,28 +335,9 @@ function wireReportDisplay(state: AppState, reportDisplay: HTMLElement): void {
       remountDisplay(state, reportDisplay);
       return;
     }
-    const cropSw = t?.closest('#rpVolCropSwitch') as HTMLButtonElement | null;
-    if (cropSw && !cropSw.disabled) {
-      setVolumeCropEnabled(
-        state,
-        cropSw.getAttribute('aria-checked') !== 'true'
-      );
-      return;
-    }
-    const boxSw = t?.closest('#rpVolRoiBoxSwitch') as HTMLButtonElement | null;
-    if (boxSw && !boxSw.disabled) {
-      setVolumeRoiVisible(
-        state,
-        boxSw.getAttribute('aria-checked') !== 'true'
-      );
-      return;
-    }
     if (
-      t?.closest('#rpVolOpacityChip') ||
       t?.closest('#rpSegOpacityChip') ||
-      t?.closest('[data-seg-opacity]') ||
-      t?.closest('#rpVolShiftSlider') ||
-      t?.closest('#rpVolPresetBtn')
+      t?.closest('[data-seg-opacity]')
     ) {
       return;
     }
@@ -471,6 +486,9 @@ function boot(): void {
     setViewerButtonsEnabled(s.connection === 'connected', s);
   });
   setStudyListener((s) => {
+    if (s.reportFormat === 'openehr' && refreshDraftFromOpenStudy(s)) {
+      remountRightPanel(s);
+    }
     renderReportContext(s);
     remountDisplay(s, reportDisplay);
     updateViewerPresenceButtons(s);
@@ -685,27 +703,37 @@ function boot(): void {
       });
   } else {
     wireOpenehrPanel(state);
-    state.openehrLoading = true;
-    remountRightPanel(state);
-    loadDemoOpenehrReport()
-      .then((report) => {
-        state.openehrReport = report;
-        hydrateAnomaliesFromReport(state);
-        state.openehrLoadError = '';
-        state.openehrLoading = false;
-        remountRightPanel(state);
-        console.info(
-          '[@slicer-hub/reporting] openEHR composition',
-          report.compositionUid
-        );
-      })
-      .catch((err) => {
-        state.openehrLoading = false;
-        state.openehrLoadError =
-          err instanceof Error ? err.message : String(err);
-        remountRightPanel(state);
-        console.error('[@slicer-hub/reporting] openEHR load failed', err);
-      });
+    const deepLink = resolveCompositionTarget(window.location);
+    if (deepLink) {
+      state.openehrLoading = true;
+      remountRightPanel(state);
+      loadDemoOpenehrReport()
+        .then((report) => {
+          state.openehrReport = report;
+          hydrateAnomaliesFromReport(state);
+          state.openehrLoadError = '';
+          state.openehrLoading = false;
+          remountRightPanel(state);
+          console.info(
+            '[@slicer-hub/reporting] openEHR composition',
+            report.compositionUid
+          );
+        })
+        .catch((err) => {
+          state.openehrLoading = false;
+          state.openehrLoadError =
+            err instanceof Error ? err.message : String(err);
+          state.openehrReport = createDraftOpenehrReport(state);
+          remountRightPanel(state);
+          console.error('[@slicer-hub/reporting] openEHR load failed', err);
+        });
+    } else {
+      state.openehrReport = createDraftOpenehrReport(state);
+      state.openehrLoadError = '';
+      state.openehrLoading = false;
+      remountRightPanel(state);
+      console.info('[@slicer-hub/reporting] openEHR draft (unsaved)');
+    }
   }
 
   autoConnect(state).catch((err) => {

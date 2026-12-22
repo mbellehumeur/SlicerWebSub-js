@@ -1,9 +1,32 @@
 /**
  * Fetch/map openEHR FLAT compositions and Sync AppState → EHRbase.
+ * Default Hub template: Imaging report EU (see openehr-eu.ts).
  */
 import seedDemo from './deploy/ehrbase/seed-demo.example.json';
 import type { AppState, ReportSnapshot } from './hub';
 import type { ReportMeasurement } from './seg-catalog';
+import {
+  clinicalIndicationFromMeta,
+  genderFromPatientSex,
+  heightCmFromPatientSize,
+  pregnancyFromMeta,
+  reportMetaFromContext,
+  studyDateFromMeta,
+  weightKgFromMeta,
+} from './report-meta';
+import {
+  buildEuFlatFromAppState,
+  copyEuEditorFields,
+  EMPTY_EU_FIELDS,
+  EU_TEMPLATE_ID,
+  isEuTemplateId,
+  mapEuFlatComposition,
+  type OpenEhrEuFields,
+  withEuDefaults,
+} from './openehr-eu';
+
+export { EU_TEMPLATE_ID } from './openehr-eu';
+export type { OpenEhrEuFields } from './openehr-eu';
 
 export const FAKE_DICOMWEB_ROOT =
   'https://imaging-openehr.fly.dev/fake-dicomweb';
@@ -86,7 +109,7 @@ export type OpenEhrReport = {
   mediaFiles: OpenEhrMediaFile[];
   anomalies: OpenEhrAnomaly[];
   templateId: string;
-};
+} & OpenEhrEuFields;
 
 export type OpenEhrSeedDemo = {
   ehrbaseUrl: string;
@@ -103,6 +126,7 @@ export type OpenEhrSeedDemo = {
 };
 
 export const DEFAULT_EHRBASE_URL = 'https://imaging-openehr.fly.dev/ehrbase';
+export const DEFAULT_FHIR_URL = 'https://imaging-fhir.fly.dev/fhir';
 
 export function buildFakeDicomwebUris(
   studyUid: string,
@@ -136,6 +160,52 @@ export function resolveEhrbaseUrl(
   return (fromSeed || DEFAULT_EHRBASE_URL).replace(/\/$/, '');
 }
 
+export function resolveFhirUrl(location: Location = window.location): string {
+  try {
+    const q = new URL(location.href).searchParams.get('fhirUrl');
+    if (q) return q.replace(/\/$/, '');
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_FHIR_URL;
+}
+
+/** Download Composition/$document Bundle as a JSON file. */
+export async function downloadFhirDocumentBundle(
+  compositionUid: string,
+  location: Location = window.location
+): Promise<string> {
+  const objectUid = compositionObjectUid(compositionUid);
+  if (!objectUid) throw new Error('No composition UID to download');
+  const base = resolveFhirUrl(location);
+  const url = `${base}/Composition/${encodeURIComponent(objectUid)}/$document`;
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: { Accept: 'application/fhir+json, application/json' },
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(
+      `FHIR $document ${res.status}: ${body.slice(0, 240) || res.statusText}`
+    );
+  }
+  const text = await res.text();
+  const blob = new Blob([text], { type: 'application/fhir+json' });
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = `imaging-report-${objectUid}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(href);
+  return objectUid;
+}
+
+/**
+ * Deep-link only: ?ehrId=&compositionUid= (optional ?templateId=).
+ * Does not fall back to seed-demo composition ids.
+ */
 export function resolveCompositionTarget(
   location: Location = window.location
 ): { ehrId: string; compositionUid: string; templateId: string } | null {
@@ -150,18 +220,12 @@ export function resolveCompositionTarget(
   } catch {
     /* ignore */
   }
-  const demo = seedDemo as OpenEhrSeedDemo;
-  if (!ehrId) ehrId = String(demo.ehrId || '').trim();
-  if (!compositionUid) compositionUid = String(demo.compositionUid || '').trim();
-  if (!templateId) templateId = String(demo.templateId || '').trim() || RICH_TEMPLATE_ID;
-  if (
-    !ehrId ||
-    !compositionUid ||
-    ehrId === 'REPLACE_AFTER_SEED' ||
-    compositionUid === 'REPLACE_AFTER_SEED'
-  ) {
-    return null;
+  if (!templateId) {
+    templateId =
+      String((seedDemo as OpenEhrSeedDemo).templateId || '').trim() ||
+      EU_TEMPLATE_ID;
   }
+  if (!ehrId || !compositionUid) return null;
   return { ehrId, compositionUid, templateId };
 }
 
@@ -341,8 +405,18 @@ export function mapFlatComposition(
   data: Record<string, unknown>,
   ehrId: string,
   compositionUid: string,
-  templateId: string = RICH_TEMPLATE_ID
+  templateId: string = EU_TEMPLATE_ID
 ): OpenEhrReport {
+  if (
+    isEuTemplateId(templateId) ||
+    Object.keys(data).some((k) => k.startsWith('imaging_report/'))
+  ) {
+    return mapEuFlatComposition(
+      data,
+      ehrId,
+      compositionVersionUid(data, compositionUid)
+    );
+  }
   const media = parseJsonField<OpenEhrMediaFile[]>(
     flatGet(data, ['recommendation:0', 'recommendation']),
     []
@@ -372,6 +446,7 @@ export function mapFlatComposition(
     mediaFiles: Array.isArray(media) ? media : media ? [media] : [],
     anomalies: anomaliesFromFlat(data),
     templateId,
+    ...EMPTY_EU_FIELDS,
   };
 }
 
@@ -379,7 +454,7 @@ export async function fetchCompositionFlat(
   ehrId: string,
   compositionUid: string,
   ehrbaseUrl: string = resolveEhrbaseUrl(),
-  templateId: string = RICH_TEMPLATE_ID
+  templateId: string = EU_TEMPLATE_ID
 ): Promise<OpenEhrReport> {
   const base = ehrbaseUrl.replace(/\/$/, '');
   const uidEnc = encodeURIComponent(compositionObjectUid(compositionUid));
@@ -398,13 +473,14 @@ export async function fetchCompositionFlat(
   return mapFlatComposition(data, ehrId, compositionUid, templateId);
 }
 
+/** Load a saved composition via ?ehrId=&compositionUid= deep-link. */
 export async function loadDemoOpenehrReport(
   location: Location = window.location
 ): Promise<OpenEhrReport> {
   const target = resolveCompositionTarget(location);
   if (!target) {
     throw new Error(
-      'No ehrId/compositionUid (run seed-composition.sh or pass query params)'
+      'No ehrId/compositionUid query params (pass ?ehrId=&compositionUid=)'
     );
   }
   return fetchCompositionFlat(
@@ -419,9 +495,183 @@ function seedDefaults(): OpenEhrSeedDemo {
   return seedDemo as OpenEhrSeedDemo;
 }
 
-function seriesForState(state: AppState): OpenEhrSeries[] {
+function studyResourceFromContext(ctx: unknown): Record<string, unknown> | null {
+  if (!Array.isArray(ctx)) return null;
+  for (const item of ctx) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as { key?: unknown; resource?: Record<string, unknown> };
+    if (String(row.key || '').toLowerCase() !== 'study') continue;
+    if (row.resource && typeof row.resource === 'object') return row.resource;
+  }
+  return null;
+}
+
+function modalityFromCoding(modality: unknown): string {
+  if (!Array.isArray(modality) || !modality.length) return '';
+  for (const entry of modality) {
+    if (!entry || typeof entry !== 'object') continue;
+    const coding = (entry as { coding?: unknown }).coding;
+    if (!Array.isArray(coding)) continue;
+    for (const c of coding) {
+      if (!c || typeof c !== 'object') continue;
+      const code = String((c as { code?: unknown }).code || '').trim();
+      if (code) return code.toUpperCase() === 'MRI' ? 'MR' : code.toUpperCase();
+    }
+  }
+  return '';
+}
+
+function extractStudyDescription(ctx: unknown): string {
+  if (!Array.isArray(ctx)) return '';
+  for (const item of ctx) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as { key?: unknown; resource?: Record<string, unknown> };
+    const key = String(row.key || '').toLowerCase();
+    if (key !== 'study' && key !== 'scene') continue;
+    const description = String(row.resource?.description ?? '').trim();
+    if (description) return description;
+  }
+  return '';
+}
+
+function extractStudyModality(ctx: unknown): string {
+  const study = studyResourceFromContext(ctx);
+  if (!study) return '';
+  return modalityFromCoding(study.modality);
+}
+
+function extractStudyStarted(ctx: unknown): string {
+  const study = studyResourceFromContext(ctx);
+  if (!study) return '';
+  return String(study.started || '').trim();
+}
+
+/** Patient id from ImagingStudy.subject, or empty. */
+export function extractSubjectFromContext(ctx: unknown): {
+  subjectId: string;
+  subjectNamespace: string;
+} | null {
+  const study = studyResourceFromContext(ctx);
+  if (!study) return null;
+  const subject = study.subject as
+    | { reference?: unknown; identifier?: { value?: unknown; system?: unknown } }
+    | undefined;
+  if (!subject || typeof subject !== 'object') return null;
+  const ref = String(subject.reference || '').trim();
+  if (ref) {
+    const m = ref.match(/Patient\/([^/?#]+)/i);
+    if (m?.[1]) {
+      return { subjectId: decodeURIComponent(m[1]), subjectNamespace: 'fhir-patient' };
+    }
+    const bare = ref.includes('/') ? ref.split('/').pop() || '' : ref;
+    if (bare) return { subjectId: bare, subjectNamespace: 'fhir-patient' };
+  }
+  const idVal = String(subject.identifier?.value || '').trim();
+  if (idVal) {
+    const system = String(subject.identifier?.system || '').trim();
+    return {
+      subjectId: idVal,
+      subjectNamespace: system || 'fhir-patient',
+    };
+  }
+  return null;
+}
+
+function bodySiteFromSegCatalog(state: AppState): string {
+  for (const inst of state.segCatalog?.segmentations || []) {
+    for (const seg of inst.segments || []) {
+      const meaning = String(seg.terminology?.region?.meaning || '').trim();
+      if (meaning) return meaning;
+    }
+  }
+  return '';
+}
+
+function seriesFromStudyContext(
+  state: AppState,
+  studyUid: string,
+  root: string
+): OpenEhrSeries[] {
+  const out: OpenEhrSeries[] = [];
+  const seen = new Set<string>();
+  const push = (s: OpenEhrSeries) => {
+    const uid = String(s.seriesInstanceUid || '').trim();
+    if (!uid || seen.has(uid)) return;
+    seen.add(uid);
+    out.push(s);
+  };
+
+  const study = studyResourceFromContext(state.lastImagingStudyOpenContext);
+  const fhirSeries = Array.isArray(study?.series) ? study!.series : [];
+  fhirSeries.forEach((raw, i) => {
+    if (!raw || typeof raw !== 'object') return;
+    const s = raw as {
+      uid?: unknown;
+      number?: unknown;
+      description?: unknown;
+      modality?: unknown;
+      numberOfInstances?: unknown;
+    };
+    const uid = String(s.uid || '').trim();
+    if (!uid) return;
+    const mod = modalityFromCoding(s.modality) || undefined;
+    const ep = buildFakeDicomwebUris(studyUid, uid, root);
+    push({
+      seriesInstanceUid: uid,
+      seriesNumber: s.number != null ? String(s.number) : String(i + 1),
+      seriesDescription: String(s.description || '').trim() || undefined,
+      modality: mod,
+      numberOfInstances:
+        typeof s.numberOfInstances === 'number' ? s.numberOfInstances : undefined,
+      seriesEndPoint: ep.series,
+    });
+  });
+
+  const openSeriesUid = String(state.openStudy?.seriesUid || '').trim();
+  if (openSeriesUid) {
+    const ep = buildFakeDicomwebUris(studyUid, openSeriesUid, root);
+    push({
+      seriesInstanceUid: openSeriesUid,
+      seriesDescription: 'Primary series',
+      modality: extractStudyModality(state.lastImagingStudyOpenContext) || undefined,
+      seriesEndPoint: ep.series,
+    });
+  }
+
+  for (const inst of state.segCatalog?.segmentations || []) {
+    const uid = String(inst.seriesInstanceUID || '').trim();
+    if (!uid) continue;
+    const ep = buildFakeDicomwebUris(studyUid, uid, root);
+    const nSeg = (inst.segments || []).length;
+    push({
+      seriesInstanceUid: uid,
+      seriesDescription:
+        nSeg === 1
+          ? String(inst.segments[0]?.label || 'Segmentation')
+          : `${nSeg || ''} segment(s)`.trim() || 'Segmentation',
+      modality: String(inst.modality || 'SEG').trim() || 'SEG',
+      numberOfInstances: 1,
+      seriesEndPoint: ep.series,
+    });
+    const src = String(inst.sourceSeriesInstanceUID || '').trim();
+    if (src) {
+      const srcEp = buildFakeDicomwebUris(studyUid, src, root);
+      push({
+        seriesInstanceUid: src,
+        seriesDescription: 'Source series',
+        modality: extractStudyModality(state.lastImagingStudyOpenContext) || undefined,
+        seriesEndPoint: srcEp.series,
+      });
+    }
+  }
+
+  return out;
+}
+
+function fallbackIdcSeries(state: AppState): OpenEhrSeries[] {
   const demo = seedDefaults();
-  const studyUid = state.openStudy?.studyUid || demo.studyUid || '';
+  const studyUid =
+    state.openStudy?.studyUid || demo.studyUid || '';
   const root =
     (state.openStudy?.dicomwebRoot || '').trim() ||
     demo.dicomwebRoot ||
@@ -451,12 +701,247 @@ function seriesForState(state: AppState): OpenEhrSeries[] {
   ];
 }
 
+function seriesForState(state: AppState): OpenEhrSeries[] {
+  const studyUid = String(state.openStudy?.studyUid || '').trim();
+  if (studyUid) {
+    const root =
+      (state.openStudy?.dicomwebRoot || '').trim() || FAKE_DICOMWEB_ROOT;
+    const live = seriesFromStudyContext(state, studyUid, root);
+    if (live.length) return live;
+    const openSeriesUid = String(state.openStudy?.seriesUid || '').trim();
+    if (openSeriesUid) {
+      const ep = buildFakeDicomwebUris(studyUid, openSeriesUid, root);
+      return [
+        {
+          seriesInstanceUid: openSeriesUid,
+          seriesEndPoint: ep.series,
+          modality:
+            extractStudyModality(state.lastImagingStudyOpenContext) || undefined,
+        },
+      ];
+    }
+    return [];
+  }
+  return fallbackIdcSeries(state);
+}
+
+function findingsFromMeasurements(state: AppState): string {
+  return state.measurements
+    .map(
+      (m) =>
+        `${m.segmentLabel || 'segment'}: ${m.quantity}=${m.value} ${m.units}`
+    )
+    .join('; ');
+}
+
+/** In-memory draft from current study / SEG catalog (no EHRbase write). */
+export function createDraftOpenehrReport(state: AppState): OpenEhrReport {
+  const demo = seedDefaults();
+  const ctx = state.lastImagingStudyOpenContext;
+  const studyUid = String(state.openStudy?.studyUid || '').trim();
+  const root =
+    (state.openStudy?.dicomwebRoot || '').trim() ||
+    (studyUid ? FAKE_DICOMWEB_ROOT : '') ||
+    demo.dicomwebRoot ||
+    '';
+  const wado = studyUid
+    ? buildFakeDicomwebUris(studyUid, undefined, root || FAKE_DICOMWEB_ROOT)
+    : { root: root || '', study: '' };
+  const meta = reportMetaFromContext(ctx);
+  const description =
+    extractStudyDescription(ctx) || String(meta?.studyDescription || '').trim();
+  const sampleId = String(state.openStudy?.sampleId || '').trim();
+  const modality =
+    extractStudyModality(ctx) ||
+    String(meta?.modality || '').trim() ||
+    seriesForState(state).find((s) => s.modality && s.modality !== 'SEG')
+      ?.modality ||
+    '';
+  const studyDate = studyDateFromMeta(meta, extractStudyStarted(ctx));
+  const bodySite =
+    String(meta?.bodyPartExamined || '').trim() || bodySiteFromSegCatalog(state);
+  const series = seriesForState(state);
+  const findings = findingsFromMeasurements(state);
+  const studyName =
+    description ||
+    (sampleId ? sampleId : '') ||
+    (studyUid ? `Study ${studyUid}` : 'Imaging examination');
+
+  return withEuDefaults({
+    compositionUid: '',
+    ehrId: '',
+    studyName,
+    studyDate,
+    modality,
+    targetBodySite: bodySite,
+    clinicalIndication: clinicalIndicationFromMeta(meta),
+    findings,
+    impression: '',
+    comment: studyUid ? 'Draft — not saved to openEHR' : 'No study open — draft',
+    clinicalSummary: '',
+    composer: String(state.userName || '').trim(),
+    studyUid,
+    studyEndPoint: wado.study || wado.root || root,
+    studyDescription: description,
+    imageDetailUris: [],
+    series,
+    idcRefs: idcRefsFromState(state),
+    mediaFiles: mediaFromSnapshots(state.snapshots),
+    anomalies: (state.anomalies || []).map((a) => ({ ...a })),
+    templateId: EU_TEMPLATE_ID,
+    accession: String(meta?.accessionNumber || '').trim(),
+    gender: genderFromPatientSex(meta?.patientSex),
+    bodyWeightKg: weightKgFromMeta(meta?.patientWeightKg),
+    heightCm: heightCmFromPatientSize(meta?.patientSizeM),
+    contrastNote: String(meta?.contrastBolusAgent || '').trim(),
+    pregnancyAssertion: pregnancyFromMeta(meta?.pregnancyStatus),
+  });
+}
+
+/**
+ * Refresh DICOM / study fields on an unsaved draft.
+ * Same study after Sync: leave saved composition alone unless `force`.
+ * Different study UID: always start a new unsaved draft.
+ * Preserves narrative edits when staying on the same study draft.
+ */
+export function refreshDraftFromOpenStudy(
+  state: AppState,
+  opts?: { force?: boolean }
+): boolean {
+  if (state.reportFormat !== 'openehr') return false;
+  const existing = state.openehrReport;
+  const nextUid = String(state.openStudy?.studyUid || '').trim();
+  const prevUid = String(existing?.studyUid || '').trim();
+  const studyChanged = nextUid !== prevUid;
+  if (existing?.compositionUid && !studyChanged && !opts?.force) {
+    return false;
+  }
+  const draft = createDraftOpenehrReport(state);
+  if (existing && !studyChanged && !existing.compositionUid) {
+    copyEuEditorFields(existing, draft);
+  }
+  state.openehrReport = draft;
+  return true;
+}
+
+export function resolveEhrSubject(state: AppState): {
+  subjectId: string;
+  subjectNamespace: string;
+} {
+  const fromCtx = extractSubjectFromContext(state.lastImagingStudyOpenContext);
+  if (fromCtx?.subjectId) return fromCtx;
+  const studyUid = String(state.openStudy?.studyUid || '').trim();
+  if (studyUid) {
+    return { subjectId: studyUid, subjectNamespace: 'dicom-study' };
+  }
+  const demoPatient = String(seedDefaults().patientId || '').trim();
+  if (demoPatient) {
+    return { subjectId: demoPatient, subjectNamespace: 'idc' };
+  }
+  throw new Error('No subject for EHR — open a study or pass patient context');
+}
+
+function parseEhrIdFromPayload(data: unknown, locationHeader?: string | null): string {
+  if (data && typeof data === 'object') {
+    const obj = data as Record<string, unknown>;
+    const ehrId = obj.ehr_id as { value?: unknown } | string | undefined;
+    if (typeof ehrId === 'string' && ehrId.trim()) return ehrId.trim();
+    if (ehrId && typeof ehrId === 'object' && ehrId.value) {
+      return String(ehrId.value).trim();
+    }
+    if (typeof obj.ehrId === 'string' && obj.ehrId.trim()) return obj.ehrId.trim();
+  }
+  const loc = String(locationHeader || '');
+  const m = loc.match(/\/ehr\/([^/?#\s]+)/i);
+  return m?.[1] ? decodeURIComponent(m[1]).trim() : '';
+}
+
+/** GET-or-create EHR for subject (mirrors seed-composition.sh). */
+export async function ensureEhrForSubject(opts: {
+  subjectId: string;
+  subjectNamespace: string;
+  ehrbaseUrl?: string;
+}): Promise<string> {
+  const base = (opts.ehrbaseUrl || resolveEhrbaseUrl()).replace(/\/$/, '');
+  const subjectId = String(opts.subjectId || '').trim();
+  const subjectNamespace = String(opts.subjectNamespace || '').trim() || 'dicom-study';
+  if (!subjectId) throw new Error('ensureEhrForSubject: subjectId required');
+
+  const q = new URLSearchParams({
+    subject_id: subjectId,
+    subject_namespace: subjectNamespace,
+  });
+  const getUrl = `${base}/rest/openehr/v1/ehr?${q.toString()}`;
+  const getRes = await fetch(getUrl, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+  if (getRes.ok) {
+    const data = await getRes.json().catch(() => null);
+    const id = parseEhrIdFromPayload(data, getRes.headers.get('Location'));
+    if (id) return id;
+  }
+
+  const createUrl = `${base}/rest/openehr/v1/ehr?${q.toString()}`;
+  const body = {
+    _type: 'EHR_STATUS',
+    archetype_node_id: 'openEHR-EHR-EHR_STATUS.generic.v1',
+    name: { _type: 'DV_TEXT', value: 'EHR Status' },
+    subject: { _type: 'PARTY_SELF' },
+    is_modifiable: true,
+    is_queryable: true,
+  };
+  const createRes = await fetch(createUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify(body),
+  });
+  if (!createRes.ok && createRes.status !== 409) {
+    const text = await createRes.text().catch(() => '');
+    throw new Error(
+      `EHRbase EHR create ${createRes.status}: ${text.slice(0, 300) || createRes.statusText}`
+    );
+  }
+  const created = await createRes.json().catch(() => null);
+  let id = parseEhrIdFromPayload(created, createRes.headers.get('Location'));
+  if (!id && (createRes.status === 409 || !createRes.ok)) {
+    const retry = await fetch(getUrl, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    if (retry.ok) {
+      const data = await retry.json().catch(() => null);
+      id = parseEhrIdFromPayload(data, retry.headers.get('Location'));
+    }
+  }
+  if (!id) throw new Error('EHRbase EHR create: ehr id missing');
+  return id;
+}
+
 function idcRefsFromState(state: AppState): OpenEhrIdcRef[] {
   const demo = seedDefaults();
-  const ctS3 = demo.ctS3Prefix || IDC_CT_S3;
-  const segS3 = demo.segS3Prefix || IDC_SEG_S3;
-  const ctUid = demo.ctSeriesUid || IDC_CT_SERIES_UID;
-  const segUid = demo.segSeriesUid || IDC_SEG_SERIES_UID;
+  const studyUid = String(state.openStudy?.studyUid || '').trim();
+  const live = Boolean(studyUid);
+  const ctS3 = live ? undefined : demo.ctS3Prefix || IDC_CT_S3;
+  const segS3 = live ? undefined : demo.segS3Prefix || IDC_SEG_S3;
+  const series = seriesForState(state);
+  const segUid =
+    series.find((s) => (s.modality || '').toUpperCase() === 'SEG')
+      ?.seriesInstanceUid ||
+    state.openStudy?.seriesUid ||
+    demo.segSeriesUid ||
+    IDC_SEG_SERIES_UID;
+  const ctUid =
+    series.find((s) => {
+      const m = (s.modality || '').toUpperCase();
+      return m && m !== 'SEG';
+    })?.seriesInstanceUid ||
+    demo.ctSeriesUid ||
+    IDC_CT_SERIES_UID;
   const refs: OpenEhrIdcRef[] = state.measurements.map((m: ReportMeasurement) => ({
     kind: 'measurement',
     idcId: m.id,
@@ -497,33 +982,44 @@ export function buildFlatFromAppState(
   opts?: { templateId?: string; composer?: string }
 ): Record<string, unknown> {
   const demo = seedDefaults();
-  const templateId = opts?.templateId || demo.templateId || RICH_TEMPLATE_ID;
+  const report = state.openehrReport;
+  const templateId =
+    opts?.templateId || report?.templateId || demo.templateId || EU_TEMPLATE_ID;
+  if (isEuTemplateId(templateId)) {
+    return buildEuFlatFromAppState(state, { composer: opts?.composer });
+  }
   const prefix = 'imaging_examination_result_report';
   const obs = `${prefix}/imaging_examination_result`;
   const ev = `${obs}/any_event:0`;
   const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-  const studyUid = state.openStudy?.studyUid || demo.studyUid || '';
+  const liveStudy = Boolean(String(state.openStudy?.studyUid || '').trim());
+  const studyUid =
+    state.openStudy?.studyUid || report?.studyUid || (!liveStudy ? demo.studyUid : '') || '';
   const root =
     (state.openStudy?.dicomwebRoot || '').trim() ||
-    demo.dicomwebRoot ||
-    FAKE_DICOMWEB_ROOT;
+    (liveStudy ? FAKE_DICOMWEB_ROOT : demo.dicomwebRoot || FAKE_DICOMWEB_ROOT);
   const wado = buildFakeDicomwebUris(studyUid, undefined, root);
   const series = seriesForState(state);
   const idcRefs = idcRefsFromState(state);
   const media = mediaFromSnapshots(state.snapshots);
-  const ctS3 = demo.ctS3Prefix || IDC_CT_S3;
-  const segS3 = demo.segS3Prefix || IDC_SEG_S3;
+  const imageDetails = (report?.imageDetailUris || []).filter(Boolean);
+  if (!liveStudy && !imageDetails.length) {
+    imageDetails.push(demo.ctS3Prefix || IDC_CT_S3, demo.segS3Prefix || IDC_SEG_S3);
+  }
 
   const findings =
-    state.measurements
-      .map((m) => `${m.segmentLabel || 'segment'}: ${m.quantity}=${m.value} ${m.units}`)
-      .join('; ') ||
-    state.openehrReport?.findings ||
-    '';
-  const impression = state.openehrReport?.impression || '';
+    findingsFromMeasurements(state) || report?.findings || '';
+  const impression = report?.impression || '';
+  const modality =
+    report?.modality ||
+    series.find((s) => s.modality && s.modality !== 'SEG')?.modality ||
+    'CT';
+  const bodySite = report?.targetBodySite || bodySiteFromSegCatalog(state) || '';
+  const studyDate = report?.studyDate || now;
   const studyName =
-    state.openehrReport?.studyName ||
+    report?.studyName ||
     (studyUid ? `Study ${studyUid}` : 'Imaging examination');
+  const studyEndPoint = report?.studyEndPoint || wado.study || wado.root;
 
   const composer =
     String(opts?.composer || state.userName || '').trim();
@@ -542,27 +1038,27 @@ export function buildFlatFromAppState(
     [`${obs}/encoding|code`]: 'UTF-8',
     [`${obs}/encoding|terminology`]: 'IANA_character-sets',
     [`${ev}/study_name`]: studyName,
-    [`${ev}/modality:0`]: 'CT',
-    [`${ev}/target_body_site`]: state.openehrReport?.targetBodySite || 'Liver',
-    [`${ev}/study_date`]: now,
-    [`${ev}/clinical_indication`]:
-      state.openehrReport?.clinicalIndication || '',
-    [`${ev}/clinical_summary`]: state.openehrReport?.clinicalSummary || '',
+    [`${ev}/modality:0`]: modality,
+    [`${ev}/target_body_site`]: bodySite,
+    [`${ev}/study_date`]: studyDate,
+    [`${ev}/clinical_indication`]: report?.clinicalIndication || '',
+    [`${ev}/clinical_summary`]: report?.clinicalSummary || '',
     [`${ev}/imaging_findings`]: findings,
     [`${ev}/overall_impression`]: impression,
     [`${ev}/comment:0`]: `Synced from reporting UI (${state.measurements.length} measurements, ${state.snapshots.length} snapshots, ${state.anomalies.length} anomalies)`,
     [`${ev}/time`]: now,
     [`${ev}/recommendation:0`]: JSON.stringify(media),
     [`${obs}/study_instance_identifier`]: studyUid,
-    [`${obs}/study_description`]:
-      state.openehrReport?.studyDescription || '',
-    [`${obs}/study_end_point`]: wado.root,
-    [`${obs}/image_details:0`]: ctS3,
-    [`${obs}/image_details:1`]: segS3,
+    [`${obs}/study_description`]: report?.studyDescription || '',
+    [`${obs}/study_end_point`]: studyEndPoint,
     [`${obs}/technique_summary`]: JSON.stringify(series),
     [`${obs}/procedure_summary`]: JSON.stringify(idcRefs),
     templateId,
   };
+
+  imageDetails.forEach((uri, i) => {
+    data[`${obs}/image_details:${i}`] = uri;
+  });
 
   series.forEach((s, i) => {
     data[`${obs}/technique:${i}`] =
@@ -573,8 +1069,7 @@ export function buildFlatFromAppState(
   const anomalies = state.anomalies || [];
   if (anomalies.length) {
     const exam = `${ev}/imaging_examination_of_a_body_structure:0`;
-    data[`${exam}/body_structure`] =
-      state.openehrReport?.targetBodySite || 'Liver';
+    data[`${exam}/body_structure`] = bodySite || 'Body structure';
     data[`${exam}/imaging_findings`] = findings;
     anomalies.forEach((a, i) => {
       const path = `${exam}/imaging_examination_of_an_anomaly:${i}`;
@@ -592,7 +1087,7 @@ export function buildFlatFromAppState(
 export async function createComposition(
   ehrId: string,
   flat: Record<string, unknown>,
-  templateId: string = RICH_TEMPLATE_ID,
+  templateId: string = EU_TEMPLATE_ID,
   ehrbaseUrl: string = resolveEhrbaseUrl()
 ): Promise<{ compositionUid: string; report: OpenEhrReport }> {
   const base = ehrbaseUrl.replace(/\/$/, '');
@@ -632,7 +1127,7 @@ export async function updateComposition(
   ehrId: string,
   compositionUid: string,
   flat: Record<string, unknown>,
-  templateId: string = RICH_TEMPLATE_ID,
+  templateId: string = EU_TEMPLATE_ID,
   ehrbaseUrl: string = resolveEhrbaseUrl()
 ): Promise<{ compositionUid: string; report: OpenEhrReport }> {
   const base = ehrbaseUrl.replace(/\/$/, '');
@@ -662,31 +1157,39 @@ export async function updateComposition(
   };
 }
 
-/** Explicit Sync: PUT if compositionUid known, else POST. */
+/** Explicit Sync: ensure EHR, then PUT if compositionUid known, else POST. */
 export async function syncAppStateToOpenehr(
   state: AppState,
   location: Location = window.location
 ): Promise<OpenEhrReport> {
   const ehrbaseUrl = resolveEhrbaseUrl(location);
   const target = resolveCompositionTarget(location);
-  const ehrId = state.openehrReport?.ehrId || target?.ehrId || '';
-  if (!ehrId) {
-    throw new Error('No EHR id — load a composition or pass ?ehrId=');
-  }
   const composer = String(state.userName || '').trim();
   if (!composer) {
     throw new Error('Set a user name before Sync to openEHR');
   }
+
+  let ehrId = String(state.openehrReport?.ehrId || target?.ehrId || '').trim();
+  if (!ehrId) {
+    const subject = resolveEhrSubject(state);
+    ehrId = await ensureEhrForSubject({
+      subjectId: subject.subjectId,
+      subjectNamespace: subject.subjectNamespace,
+      ehrbaseUrl,
+    });
+  }
+
   const templateId =
     state.openehrReport?.templateId ||
     target?.templateId ||
-    RICH_TEMPLATE_ID;
+    EU_TEMPLATE_ID;
   const flat = buildFlatFromAppState(state, { templateId, composer });
-  // Strip helper key not part of FLAT
+  // Strip helper key not part of FLAT (legacy rich builder only)
   delete flat.templateId;
 
-  const existingUid =
-    state.openehrReport?.compositionUid || target?.compositionUid || '';
+  const existingUid = String(
+    state.openehrReport?.compositionUid || ''
+  ).trim();
   let report: OpenEhrReport;
   if (existingUid) {
     ({ report } = await updateComposition(

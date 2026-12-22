@@ -45,13 +45,15 @@ for opt in "${opts[@]}"; do
     -H "Accept: application/xml" \
     --data-binary @"$opt" || true)"
   case "$code" in
-    201|204)
+    200|201|204)
       echo "OK (${code})"
       ok=$((ok + 1))
       ;;
     409)
-      echo "already exists (409) — skip"
-      ok=$((ok + 1))
+      # With EHRBASE_TEMPLATE_ALLOWOVERWRITE + Admin wipe, POST must not 409.
+      echo "FAILED (409 already exists — run ./reset-db.sh -y)"
+      sed -n '1,40p' "$BODY_OUT" >&2 || true
+      fail=$((fail + 1))
       ;;
     *)
       echo "FAILED (${code})"

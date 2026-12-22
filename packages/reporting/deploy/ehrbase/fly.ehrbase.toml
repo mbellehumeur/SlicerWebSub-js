@@ -20,6 +20,10 @@ primary_region = "iad"
   WEB_CORS_ALLOWEDORIGINPATTERNS = "*"
   WEB_CORS_ALLOWEDMETHODS = "GET,PUT,DELETE,POST,OPTIONS,HEAD"
   WEB_CORS_ALLOWCREDENTIALS = "false"
+  # Demo-only: Admin wipe + template overwrite for reset-db.sh iteration (no PHI).
+  ADMINAPI_ACTIVE = "true"
+  ADMINAPI_ALLOWDELETEALL = "true"
+  EHRBASE_TEMPLATE_ALLOWOVERWRITE = "true"
 
 [http_service]
   internal_port = 8080

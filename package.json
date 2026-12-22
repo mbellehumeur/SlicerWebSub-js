@@ -20,7 +20,7 @@
     "serve:hands-hover": "npm run build -w @slicer-hub/hands-hover && npm run serve -w @slicer-hub/hands-hover",
     "serve:webxr": "npm run build -w @slicer-hub/webxr && npm run serve -w @slicer-hub/webxr",
     "serve:worklist:watch": "npm run serve:watch -w @slicer-hub/worklist",
-    "test": "node --test Testing/client/test_event_names.js Testing/client/test_imaging_study_identity.js Testing/client/test_hub_client_ctor.js Testing/client/test_hub_client_401_reauth.js && node --experimental-strip-types --test Testing/ohif-extension/test_ensure_seg_plane_orientation.ts Testing/ohif-extension/test_apply_scene_camera.ts Testing/hands-hover/test_gestures.ts",
+    "test": "node --test Testing/client/test_event_names.js Testing/client/test_imaging_study_identity.js Testing/client/test_hub_client_ctor.js Testing/client/test_hub_client_401_reauth.js && node --experimental-strip-types --test Testing/ohif-extension/test_ensure_seg_plane_orientation.ts Testing/ohif-extension/test_apply_scene_camera.ts Testing/ohif-extension/test_build_status_report_meta.ts Testing/reporting/test_draft_report_meta.ts Testing/hands-hover/test_gestures.ts",
     "test:live": "node Testing/run_live_smokes.js"
   },
   "engines": {

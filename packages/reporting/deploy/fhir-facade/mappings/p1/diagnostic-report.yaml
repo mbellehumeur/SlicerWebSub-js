@@ -1,0 +1,31 @@
+# FHIRconnect-style model mapping: EU FLAT → DiagnosticReport (P1)
+model:
+  id: imaging-report-eu-diagnosticreport-p1
+  target:
+    resourceType: DiagnosticReport
+    profile: http://hl7.eu/fhir/imaging-r4/StructureDefinition/ImDiagnosticReport
+
+slots:
+  - path: identifier[0].value
+    source: openEHR composition version UID
+  - path: status
+    constant: final
+  - path: code.text
+    source: imaging_report/examination:0/imaging_examination_result:0/any_event:0/study_name
+  - path: code.coding[0]
+    constant:
+      system: http://loinc.org
+      code: "18748-4"
+  - path: effectiveDateTime
+    source: imaging_report/examination:0/imaging_examination_result:0/any_event:0/study_date
+  - path: conclusion
+    source: imaging_report/examination:0/imaging_examination_result:0/any_event:0/overall_impression
+    fallback: imaging_report/examination:0/imaging_examination_result:0/any_event:0/imaging_findings
+  - path: presentedForm[0]
+    source: imaging_report/examination:0/imaging_examination_result:0/any_event:0/imaging_findings
+    transform: text/plain base64
+  - path: basedOn[0].identifier.value
+    source: imaging_report/examination:0/imaging_examination_result:0/examination_request_details:0/receiver_order_identifier/identifier_value|id
+  - path: imagingStudy[0]
+    source: imaging_report/examination:0/imaging_examination_result:0/study_instance_identifier/identifier_value|id
+    transform: ImagingStudy reference by study UID

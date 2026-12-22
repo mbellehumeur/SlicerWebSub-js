@@ -21,7 +21,9 @@ import {
   EMPTY_SEG_CATALOG,
   type SegCatalog,
 } from './build-seg-catalog';
+import { enrichStatusContextFromDicom } from './build-report-meta';
 import type { ServicesManagerLike } from './types';
+import { DicomMetadataStore } from '@ohif/core';
 
 /** Always attach ``segmentation`` context (empty catalog when none). IRA-compatible. */
 export function withSegmentationContext(
@@ -174,8 +176,11 @@ export function buildStatusResponsePayload(
   livesyncSnapshotItem?: { key: string; resource: unknown } | null
 ): StatusResponsePayload {
   const stored = cloneContextArray(imagingStudyContext);
-  const baseContext =
+  const rawContext =
     stored.length > 0 ? stored : imagingStudyContextFromViewer(servicesManager);
+  const baseContext = enrichStatusContextFromDicom(rawContext, uid =>
+    DicomMetadataStore.getStudy(uid)
+  );
   const withSeg = withSegmentationContext(baseContext, segCatalog);
   const sceneDoc = buildCam1SceneDoc(servicesManager);
   const withScene = withSceneContext(withSeg, sceneDoc);

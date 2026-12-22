@@ -1,0 +1,23 @@
+# FHIRconnect-style context mapping (documentation / contract).
+# Engine: explicit TypeScript mapper in src/mapEuFlatToP1.ts (P1).
+# Source template: Imaging report EU (openEHR FLAT prefix imaging_report/)
+# Target: hl7.fhir.eu.imaging-r4 (R4 ballot)
+
+context:
+  id: imaging-report-eu-p1
+  openEHRTemplateId: Imaging report EU
+  fhirPackage: hl7.fhir.eu.imaging-r4
+  phase: P1
+
+identifiers:
+  compositionObjectUid: openEHR composition object UID (before ::)
+  diagnosticReportId: same as compositionObjectUid
+  documentBundleId: bundle-{compositionObjectUid}
+
+resources:
+  - DiagnosticReport
+  - DocumentReference
+  - Composition
+  - Patient
+  - ImagingStudy
+  - Bundle (type=document via Composition/$document)

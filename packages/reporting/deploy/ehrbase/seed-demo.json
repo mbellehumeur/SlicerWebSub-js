@@ -1,7 +1,7 @@
 {
   "ehrbaseUrl": "https://imaging-openehr.fly.dev/ehrbase",
-  "ehrId": "84e3ab12-b68d-4c01-a3e3-8aa5c921ff26",
-  "compositionUid": "b94e03b9-a0dd-49fb-9584-575fe50b4871::imaging-openehr.fly.dev::1",
+  "ehrId": "5d7bdc35-9cc6-4411-a570-e1222de73913",
+  "compositionUid": "596f8bda-ba3d-49d8-9ee3-e91d2d7136b9::imaging-openehr.fly.dev::1",
   "templateId": "Imaging examination result report rich anomaly",
   "dicomwebRoot": "https://imaging-openehr.fly.dev/fake-dicomweb",
   "ctS3Prefix": "https://idc-open-data.s3.amazonaws.com/7f0b1744-0c21-40fc-86f1-3bdf76e804fd/",
