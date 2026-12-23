@@ -9,7 +9,8 @@
   "dependencies": {
     "@slicer-hub/client": "*",
     "@slicer-hub/conference-ui": "*",
-    "@slicer-hub/i18n": "*"
+    "@slicer-hub/i18n": "*",
+    "@slicer-hub/websub-worker-clients": "*"
   },
   "devDependencies": {
     "esbuild": "^0.21.5"

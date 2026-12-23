@@ -7,6 +7,7 @@ export {
   isDentalEligibleModality,
   isTangerineEligibleModality,
   isFennecsegEligibleModality,
+  isNnunetEligibleModality,
   isImpactsegEligibleModality,
   isVox2seglamEligibleModality,
   isTotalSegEligibleModality,
@@ -74,6 +75,17 @@ export {
   inferFennecsegBodyPartFromText,
   fennecsegContextHintsFromImagingStudy,
 } from './fennecseg-models.ts';
+
+export {
+  NNUNET_MODELS,
+  listNnunetModelsForModality,
+  listNnunetBodyPartsForModels,
+  listNnunetModelsForBodyPart,
+  normalizeNnunetAnatomyTerms,
+  findNnunetModelsForAnatomy,
+  inferNnunetBodyPartFromText,
+  nnunetContextHintsFromImagingStudy,
+} from './nnunet-models.ts';
 
 export {
   TOTAL_SEGMENTATOR_TASKS,

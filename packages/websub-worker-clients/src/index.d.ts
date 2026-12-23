@@ -14,6 +14,7 @@ export function isFlexrayEligibleModality(modality: unknown): boolean;
 export function isDentalEligibleModality(modality: unknown): boolean;
 export function isTangerineEligibleModality(modality: unknown): boolean;
 export function isFennecsegEligibleModality(modality: unknown): boolean;
+export function isNnunetEligibleModality(modality: unknown): boolean;
 export function isVox2seglamEligibleModality(modality: unknown): boolean;
 export function isTotalSegEligibleModality(modality: unknown): boolean;
 export function isEucaimEligibleModality(modality: unknown): boolean;
@@ -279,6 +280,30 @@ export function findFennecsegModelsForAnatomy(
 ): FennecsegModelDef[];
 export function inferFennecsegBodyPartFromText(text: string): string;
 export function fennecsegContextHintsFromImagingStudy(context: unknown): {
+  modality: string;
+  description: string;
+  bodyPart: string;
+};
+
+export type NnunetModelDef = MhubModelDef;
+export const NNUNET_MODELS: readonly NnunetModelDef[];
+export function listNnunetModelsForModality(
+  modality: string | null | undefined
+): NnunetModelDef[];
+export function listNnunetBodyPartsForModels(
+  models: NnunetModelDef[]
+): string[];
+export function listNnunetModelsForBodyPart(
+  models: NnunetModelDef[],
+  bodyPart: string
+): NnunetModelDef[];
+export function normalizeNnunetAnatomyTerms(query: string): string[];
+export function findNnunetModelsForAnatomy(
+  query: string,
+  models?: NnunetModelDef[]
+): NnunetModelDef[];
+export function inferNnunetBodyPartFromText(text: string): string;
+export function nnunetContextHintsFromImagingStudy(context: unknown): {
   modality: string;
   description: string;
   bodyPart: string;

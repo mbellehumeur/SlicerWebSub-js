@@ -121,6 +121,16 @@ export function isFennecsegEligibleModality(modality) {
 }
 
 /**
+ * nnU-Net: official Model Hub single-channel CT or MR (CBCT stays gated).
+ * @param {unknown} modality
+ * @returns {boolean}
+ */
+export function isNnunetEligibleModality(modality) {
+  const m = normalizeStudyModality(modality);
+  return m === 'CT' || m === 'MR';
+}
+
+/**
  * Vox2SegLAM: T1-weighted brain MRI.
  * @param {unknown} modality
  * @returns {boolean}
@@ -309,6 +319,15 @@ export function modalityEligibilityForServer(serverId, modality) {
       reason: m
         ? `FennecSeg requires CT (open study modality: ${m}).`
         : 'FennecSeg requires a CT study.',
+    };
+  }
+  if (id === 'nnunet') {
+    if (isNnunetEligibleModality(m)) return { ok: true, reason: '' };
+    return {
+      ok: false,
+      reason: m
+        ? `nnU-Net requires CT or MR (open study modality: ${m}).`
+        : 'Needs CT/MR',
     };
   }
   return { ok: true, reason: '' };

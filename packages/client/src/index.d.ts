@@ -565,6 +565,7 @@ export const FLEXRAY_PRODUCT_ALIASES: readonly string[];
 export const TANGERINE_PRODUCT_ALIASES: readonly string[];
 export const IMPACTSEG_PRODUCT_ALIASES: readonly string[];
 export const FENNECSEG_PRODUCT_ALIASES: readonly string[];
+export const NNUNET_PRODUCT_ALIASES: readonly string[];
 export const MHUB_PRODUCT_ALIASES: readonly string[];
 export const EUCAIM_PRODUCT_ALIASES: readonly string[];
 export const VOX2SEGLAM_PRODUCT_ALIASES: readonly string[];
@@ -1053,6 +1054,7 @@ export function isFlexrayProduct(name: string): boolean;
 export function isTangerineProduct(name: string): boolean;
 export function isImpactsegProduct(name: string): boolean;
 export function isFennecsegProduct(name: string): boolean;
+export function isNnunetProduct(name: string): boolean;
 export function isMhubProduct(name: string): boolean;
 export function isEucaimProduct(name: string): boolean;
 export function isVox2seglamProduct(name: string): boolean;
@@ -1085,6 +1087,9 @@ export function impactsegAvailableFromStatusResponses(
   responses: CastRequestResponseItem[]
 ): boolean;
 export function fennecsegAvailableFromStatusResponses(
+  responses: CastRequestResponseItem[]
+): boolean;
+export function nnunetAvailableFromStatusResponses(
   responses: CastRequestResponseItem[]
 ): boolean;
 export function mhubAvailableFromStatusResponses(
@@ -1359,6 +1364,7 @@ declare const HubClientLegacy: {
   isTangerineProduct: typeof isTangerineProduct;
   isImpactsegProduct: typeof isImpactsegProduct;
   isFennecsegProduct: typeof isFennecsegProduct;
+  isNnunetProduct: typeof isNnunetProduct;
   isMhubProduct: typeof isMhubProduct;
   isEucaimProduct: typeof isEucaimProduct;
   isVox2seglamProduct: typeof isVox2seglamProduct;
@@ -1370,6 +1376,7 @@ declare const HubClientLegacy: {
   tangerineAvailableFromStatusResponses: typeof tangerineAvailableFromStatusResponses;
   impactsegAvailableFromStatusResponses: typeof impactsegAvailableFromStatusResponses;
   fennecsegAvailableFromStatusResponses: typeof fennecsegAvailableFromStatusResponses;
+  nnunetAvailableFromStatusResponses: typeof nnunetAvailableFromStatusResponses;
   mhubAvailableFromStatusResponses: typeof mhubAvailableFromStatusResponses;
   eucaimAvailableFromStatusResponses: typeof eucaimAvailableFromStatusResponses;
   vox2seglamAvailableFromStatusResponses: typeof vox2seglamAvailableFromStatusResponses;
@@ -1437,6 +1444,7 @@ declare const HubClientLegacy: {
   TANGERINE_PRODUCT_ALIASES: typeof TANGERINE_PRODUCT_ALIASES;
   IMPACTSEG_PRODUCT_ALIASES: typeof IMPACTSEG_PRODUCT_ALIASES;
   FENNECSEG_PRODUCT_ALIASES: typeof FENNECSEG_PRODUCT_ALIASES;
+  NNUNET_PRODUCT_ALIASES: typeof NNUNET_PRODUCT_ALIASES;
   MHUB_PRODUCT_ALIASES: typeof MHUB_PRODUCT_ALIASES;
   EUCAIM_PRODUCT_ALIASES: typeof EUCAIM_PRODUCT_ALIASES;
   VOX2SEGLAM_PRODUCT_ALIASES: typeof VOX2SEGLAM_PRODUCT_ALIASES;

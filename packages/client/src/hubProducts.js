@@ -95,6 +95,8 @@ export const HUB_PRODUCT_MATCHERS = Object.freeze({
     p.startsWith('FENNEC_SEG') ||
     p === 'FENNEC-SEG' ||
     p.startsWith('FENNEC-SEG'),
+  // Exact match only: NNUNET_EUCAIM / NNUNET-EUCAIM belong to EUCAIM.
+  nnunet: (p) => p === 'NNUNET',
   reporting: (p) =>
     p === 'RPT' ||
     (p.startsWith('RPT-') && !p.startsWith('RPT-CDA')) ||

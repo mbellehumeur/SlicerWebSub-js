@@ -15,6 +15,7 @@ import {
   isTangerineProduct,
   isImpactsegProduct,
   isFennecsegProduct,
+  isNnunetProduct,
   isTorchXrayVisionProduct,
   isTotalSegmentatorProduct,
   isVox2seglamProduct,
@@ -513,6 +514,7 @@ function productMatchesInferenceServer(productName, server) {
   if (server.id === 'tangerine') return isTangerineProduct(productName);
   if (server.id === 'impactseg') return isImpactsegProduct(productName);
   if (server.id === 'fennecseg') return isFennecsegProduct(productName);
+  if (server.id === 'nnunet') return isNnunetProduct(productName);
   return false;
 }
 

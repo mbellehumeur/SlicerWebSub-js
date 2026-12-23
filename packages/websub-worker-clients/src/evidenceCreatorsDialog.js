@@ -53,6 +53,13 @@ import {
   listFennecsegModelsForModality,
 } from './fennecseg-models.ts';
 import {
+  nnunetContextHintsFromImagingStudy,
+  findNnunetModelsForAnatomy,
+  listNnunetBodyPartsForModels,
+  listNnunetModelsForBodyPart,
+  listNnunetModelsForModality,
+} from './nnunet-models.ts';
+import {
   TOTAL_SEG_GROUP_LABELS,
   defaultTaskId,
   getTotalSegTask,
@@ -780,6 +787,7 @@ const MODALITY_BLOCK_LABELS = {
   eucaim: 'Needs CT/MR/PT',
   mhub: 'Needs CT/MR/PT/CR/SM',
   fennecseg: 'Needs CT',
+  nnunet: 'Needs CT/MR',
 };
 
 /** @type {Array<{ value: string, label: string }>} */
@@ -1146,7 +1154,7 @@ export function createEvidenceCreatorsDialog(options) {
   /**
    * MHub / EUCAIM share one panel implementation.
    * @param {{
-   *   id: 'mhub' | 'eucaim' | 'fennecseg',
+   *   id: 'mhub' | 'eucaim' | 'fennecseg' | 'nnunet',
    *   brand: string,
    *   modalitySummary: string,
    *   listForModality: (m: string | null) => any[],
@@ -1415,10 +1423,20 @@ export function createEvidenceCreatorsDialog(options) {
     findByAnatomy: findFennecsegModelsForAnatomy,
     contextHints: fennecsegContextHintsFromImagingStudy,
   });
+  const nnunet = createPicker({
+    id: 'nnunet',
+    brand: 'nnU-Net',
+    modalitySummary: 'CT/MR',
+    listForModality: listNnunetModelsForModality,
+    listBodyParts: listNnunetBodyPartsForModels,
+    listForBodyPart: listNnunetModelsForBodyPart,
+    findByAnatomy: findNnunetModelsForAnatomy,
+    contextHints: nnunetContextHintsFromImagingStudy,
+  });
   /** @type {Record<string, typeof mhub>} */
-  const pickers = { mhub, eucaim, fennecseg };
+  const pickers = { mhub, eucaim, fennecseg, nnunet };
 
-  right.append(mhub.panelEl, eucaim.panelEl, fennecseg.panelEl, runRow);
+  right.append(mhub.panelEl, eucaim.panelEl, fennecseg.panelEl, nnunet.panelEl, runRow);
   layout.append(left, right);
   body.append(layout, logEl);
   panel.append(header, body);
@@ -2348,6 +2366,7 @@ export function createEvidenceCreatorsDialog(options) {
     mhub.reset();
     eucaim.reset();
     fennecseg.reset();
+    nnunet.reset();
     flexray.choices = [];
     flexray.loaded = false;
     flexray.loading = false;

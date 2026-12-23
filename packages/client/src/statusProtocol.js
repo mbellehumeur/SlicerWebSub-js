@@ -38,6 +38,9 @@ export const IMPACTSEG_PRODUCT_ALIASES = ['IMPACTSEG'];
 
 export const FENNECSEG_PRODUCT_ALIASES = ['FENNECSEG', 'FENNEC_SEG', 'FENNEC-SEG'];
 
+/** Exact wire name. Do not add NNUNET_EUCAIM / NNUNET-EUCAIM (those are EUCAIM). */
+export const NNUNET_PRODUCT_ALIASES = ['NNUNET'];
+
 export const MHUB_PRODUCT_ALIASES = ['MHUB', 'MHUB_AI', 'MHUBAI'];
 
 export const EUCAIM_PRODUCT_ALIASES = ['EUCAIM', 'NNUNET_EUCAIM', 'NNUNET-EUCAIM'];
@@ -103,6 +106,10 @@ export function isFennecsegProduct(name) {
   return productMatchesAliases(name, FENNECSEG_PRODUCT_ALIASES);
 }
 
+export function isNnunetProduct(name) {
+  return productMatchesAliases(name, NNUNET_PRODUCT_ALIASES);
+}
+
 export function isMhubProduct(name) {
   return productMatchesAliases(name, MHUB_PRODUCT_ALIASES);
 }
@@ -128,7 +135,8 @@ export function isInferenceProduct(name) {
     isFlexrayProduct(name) ||
     isTangerineProduct(name) ||
     isImpactsegProduct(name) ||
-    isFennecsegProduct(name)
+    isFennecsegProduct(name) ||
+    isNnunetProduct(name)
   );
 }
 
@@ -228,6 +236,10 @@ export function impactsegAvailableFromStatusResponses(responses) {
 
 export function fennecsegAvailableFromStatusResponses(responses) {
   return productAvailableFromStatusResponses(responses, isFennecsegProduct);
+}
+
+export function nnunetAvailableFromStatusResponses(responses) {
+  return productAvailableFromStatusResponses(responses, isNnunetProduct);
 }
 
 export function mhubAvailableFromStatusResponses(responses) {

@@ -44,6 +44,21 @@
   --rp-radius: 4px;
 }
 
+/* Shared Evidence Creators dialog inherits active reporting theme */
+:root,
+[data-theme] {
+  --hub-ec-surface: var(--rp-surface);
+  --hub-ec-surface-2: var(--rp-surface-2);
+  --hub-ec-surface-3: var(--rp-surface-3);
+  --hub-ec-border: var(--rp-border);
+  --hub-ec-fg: var(--rp-fg);
+  --hub-ec-muted: var(--rp-fg-muted);
+  --hub-ec-accent: var(--rp-accent);
+  --hub-ec-width: min(910px, calc(100vw - 24px));
+  --hub-ec-max-height: min(75vh, 680px);
+  --hub-ec-log-max-height: 10rem;
+}
+
 *,
 *::before,
 *::after {

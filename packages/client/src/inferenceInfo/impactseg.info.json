@@ -2,7 +2,7 @@
   "id": "impactseg",
   "product": "IMPACTSEG",
   "title": "IMPACT-Seg",
-  "location": "Munich, Germany",
+  "location": "local - Hub worker",
   "summary": "One model for CT, CBCT and MRI: 126 whole-body anatomical structures (or 11 coarse tissue/region classes) for radiotherapy imaging. Research use only.",
   "websiteUrl": "https://github.com/HEMONCedric/IMPACTSeg",
   "githubUrl": "https://github.com/HEMONCedric/IMPACTSeg",
@@ -12,5 +12,6 @@
   "cite": "Hémon, Cédric; Boussot, Valentin; McCormick, Matthew; Zimmermann, Lukas; Kurz, Christopher; Landry, Guillaume (2026). IMPACT-Seg: Consistent Anatomical Segmentation and Representation Learning Across CT, CBCT, and MRI. arXiv:2611.32903",
   "citeUrl": "https://arxiv.org/abs/2611.32903",
   "hubEvent": "dicom-send",
-  "enabled": true
+  "enabled": true,
+  "localCapable": true
 }

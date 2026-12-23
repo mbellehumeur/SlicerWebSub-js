@@ -89,6 +89,7 @@ import {
   updateViewerPresenceButtons,
   wireViewerButtons,
 } from './viewers';
+import { wireInferenceInfoButtons } from './inference-info-dialog';
 
 function applyTheme(theme: string): void {
   const next = theme === THEME_OHIF ? THEME_OHIF : THEME_SLICERLIVE;
@@ -742,6 +743,7 @@ function boot(): void {
 
   wireMenus(state);
   wireViewerButtons(state);
+  wireInferenceInfoButtons(state);
   wireReportDisplay(state, reportDisplay);
   updateConnectionStatusUi(statusWrap, state);
   setViewerButtonsEnabled(state.connection === 'connected', state);

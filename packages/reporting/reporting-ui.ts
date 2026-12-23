@@ -1158,6 +1158,11 @@ export function renderReportDisplay(container: HTMLElement, state: AppState): vo
       </div>
       ${measurementsTableHtml(state.measurements, state.selectedMeasurementId)}
     </div>
+    <div class="rp-section">
+      <div class="rp-section-head">
+        <h2 class="rp-section-title">${escapeHtml(rp.aiPredictionsAndComments)}</h2>
+      </div>
+    </div>
   `;
   void refreshSegmentLabelTranslations(container, state);
 }

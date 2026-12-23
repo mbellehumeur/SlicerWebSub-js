@@ -29,9 +29,11 @@ import {
   findEucaimModelsForAnatomy,
   findFennecsegModelsForAnatomy,
   findMhubModelsForAnatomy,
+  findNnunetModelsForAnatomy,
   inferEucaimBodyPartFromText,
   inferFennecsegBodyPartFromText,
   inferMhubBodyPartFromText,
+  inferNnunetBodyPartFromText,
   listEucaimBodyPartsForModels,
   listEucaimModelsForBodyPart,
   listEucaimModelsForModality,
@@ -41,6 +43,9 @@ import {
   listMhubBodyPartsForModels,
   listMhubModelsForBodyPart,
   listMhubModelsForModality,
+  listNnunetBodyPartsForModels,
+  listNnunetModelsForBodyPart,
+  listNnunetModelsForModality,
   normalizeStudyModality,
   orderEvidenceCreatorProbeRows,
   preferredEvidenceCreatorId,
@@ -674,6 +679,9 @@ function EvidenceCreatorsDialog({
   const [fennecsegSelectedModels, setFennecsegSelectedModels] = useState<
     string[]
   >([]);
+  const [nnunetSelectedModels, setNnunetSelectedModels] = useState<string[]>(
+    []
+  );
   const [eucaimPickerState, setEucaimPickerState] =
     useState<HubModelPickerState>({
       modalityModelsCount: 0,
@@ -686,6 +694,12 @@ function EvidenceCreatorsDialog({
     selectedAllowed: [],
   });
   const [fennecsegPickerState, setFennecsegPickerState] =
+    useState<HubModelPickerState>({
+      modalityModelsCount: 0,
+      filteredCount: 0,
+      selectedAllowed: [],
+    });
+  const [nnunetPickerState, setNnunetPickerState] =
     useState<HubModelPickerState>({
       modalityModelsCount: 0,
       filteredCount: 0,
@@ -704,6 +718,7 @@ function EvidenceCreatorsDialog({
   const isEucaim = selectedServer?.id === 'eucaim';
   const isMhub = selectedServer?.id === 'mhub';
   const isFennecseg = selectedServer?.id === 'fennecseg';
+  const isNnunet = selectedServer?.id === 'nnunet';
   const selectedLocalCapable = isLocalCapableInferenceServer(selectedServer);
   const selectedInstances = selectedRow?.instances ?? [];
   const selectedSubscriberName = selectedRow?.selectedSubscriberName ?? null;
@@ -879,6 +894,7 @@ function EvidenceCreatorsDialog({
       setEucaimSelectedModels([]);
       setMhubSelectedModels([]);
       setFennecsegSelectedModels([]);
+      setNnunetSelectedModels([]);
       setEucaimPickerState({
         modalityModelsCount: 0,
         filteredCount: 0,
@@ -890,6 +906,11 @@ function EvidenceCreatorsDialog({
         selectedAllowed: [],
       });
       setFennecsegPickerState({
+        modalityModelsCount: 0,
+        filteredCount: 0,
+        selectedAllowed: [],
+      });
+      setNnunetPickerState({
         modalityModelsCount: 0,
         filteredCount: 0,
         selectedAllowed: [],
@@ -1011,7 +1032,9 @@ function EvidenceCreatorsDialog({
       ? { brand: 'MHub', state: mhubPickerState }
       : isFennecseg
         ? { brand: 'FennecSeg', state: fennecsegPickerState }
-        : null;
+        : isNnunet
+          ? { brand: 'nnU-Net', state: nnunetPickerState }
+          : null;
   const modelPickerReady =
     !activeModelPicker ||
     (activeModelPicker.state.filteredCount > 0 &&
@@ -1167,7 +1190,7 @@ function EvidenceCreatorsDialog({
         return;
       }
 
-      keepOpenAfterJobRef.current = isImpactseg || isFennecseg;
+      keepOpenAfterJobRef.current = isImpactseg || isFennecseg || isNnunet;
       const pin = String(selectedSubscriberName || '').trim();
       if (!pin) {
         throw new Error('No worker instance selected — refresh status.');
@@ -1210,7 +1233,7 @@ function EvidenceCreatorsDialog({
         {
           ...(isTotalSeg
             ? { totalSegmentator: totalSegForm }
-            : isEucaim || isMhub || isFennecseg
+            : isEucaim || isMhub || isFennecseg || isNnunet
               ? { models: modelIds }
               : embeddingType
                 ? { embeddingType }
@@ -1491,7 +1514,9 @@ function EvidenceCreatorsDialog({
                                   ? 'Needs CT/MR/PT/CR/SM'
                                   : row.server.id === 'fennecseg'
                                     ? 'Needs CT'
-                                    : label;
+                                    : row.server.id === 'nnunet'
+                                      ? 'Needs CT/MR'
+                                      : label;
                 const availClass = !rowModality.ok
                   ? online
                     ? ' is-inapplicable'
@@ -1659,6 +1684,25 @@ function EvidenceCreatorsDialog({
                 selected={fennecsegSelectedModels}
                 onSelectedChange={setFennecsegSelectedModels}
                 onStateChange={setFennecsegPickerState}
+              />
+            ) : null}
+
+            {isNnunet ? (
+              <HubModelPickerPanel
+                key={`nnunet-${open ? 'open' : 'closed'}`}
+                brandLabel="nnU-Net"
+                idPrefix="ec-nnunet"
+                modality={browseModality}
+                modalitySummary="CT/MR"
+                studyDescription={studyDescription}
+                listForModality={listNnunetModelsForModality}
+                listBodyParts={listNnunetBodyPartsForModels}
+                listForBodyPart={listNnunetModelsForBodyPart}
+                findByAnatomy={findNnunetModelsForAnatomy}
+                inferBodyPart={inferNnunetBodyPartFromText}
+                selected={nnunetSelectedModels}
+                onSelectedChange={setNnunetSelectedModels}
+                onStateChange={setNnunetPickerState}
               />
             ) : null}
 

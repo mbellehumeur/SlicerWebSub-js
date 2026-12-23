@@ -926,7 +926,8 @@ export default class HubService extends PubSubService {
           }
         : server.id === 'eucaim' ||
             server.id === 'mhub' ||
-            server.id === 'fennecseg'
+            server.id === 'fennecseg' ||
+            server.id === 'nnunet'
           ? {
               models: Array.isArray(options.models)
                 ? options.models
