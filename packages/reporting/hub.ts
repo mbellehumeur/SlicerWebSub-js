@@ -405,6 +405,12 @@ function fileBytes(entry: Record<string, unknown>): Uint8Array | null {
 
 /** Refresh manual Volume values from STATUS; keep SR; drop orphan manuals. */
 function applyCatalogMeasurements(state: AppState): void {
+  const catalogCount = (state.segCatalog?.segmentations || []).reduce(
+    (acc, inst) => acc + (inst.segments?.length || 0),
+    0
+  );
+  // Keep composition-restored rows until a SEG catalog is actually present.
+  if (!catalogCount) return;
   const next: ReportMeasurement[] = [];
   for (const m of state.measurements) {
     if (m.source === 'sr') {
@@ -1095,6 +1101,7 @@ export async function refreshReportContextFromStatus(
         );
       }
       state.segCatalog = parsed.catalog ?? EMPTY_SEG_CATALOG;
+      hydrateMeasurementsFromReport(state);
       applyCatalogMeasurements(state);
       adoptSceneVisibility(state, parsed.sceneDoc);
       const n = state.segCatalog.segmentations.reduce(
@@ -1295,6 +1302,32 @@ export function hydrateAnomaliesFromReport(state: AppState): void {
   state.anomalies = loaded.map((a) => ({ ...a }));
 }
 
+export function hydrateMeasurementsFromReport(state: AppState): void {
+  if (state.measurements.length) return;
+  const refs = (state.openehrReport?.idcRefs || []).filter(
+    (r) => r.kind === 'measurement'
+  );
+  if (!refs.length) return;
+  state.measurements = refs.map((r, i) => {
+    const n = Number(r.value);
+    const segmentNumber =
+      r.segmentNumber != null && Number.isFinite(Number(r.segmentNumber))
+        ? Number(r.segmentNumber)
+        : null;
+    return {
+      id: String(r.idcId || `loaded:${i}`),
+      quantity: String(r.label || 'measurement'),
+      value: Number.isFinite(n) ? n : String(r.value || ''),
+      units: String(r.units || ''),
+      segmentNumber,
+      segmentLabel: String(r.segmentLabel || r.trackingIdentifier || ''),
+      segmentationSOPInstanceUID: String(r.segmentationSop || ''),
+      trackingIdentifier: String(r.trackingIdentifier || r.label || ''),
+      source: 'manual' as const,
+    };
+  });
+}
+
 export function removeAnomaly(state: AppState, anomalyId: string): void {
   const before = state.anomalies.length;
   state.anomalies = state.anomalies.filter((a) => a.id !== anomalyId);
@@ -1438,7 +1471,7 @@ export async function requestPngFullSize(state: AppState): Promise<{
       event: {
         'hub.event': requestEventFor('PNGFULLSIZE'),
         ...(state.topic ? { 'hub.topic': state.topic } : {}),
-        context: { dataType: 'PNGFULLSIZE' },
+        context: { dataType: 'PNGFULLSIZE', timeoutSeconds: 15 },
       },
     });
     const body = (result as { data?: unknown })?.data ?? result;
@@ -1923,6 +1956,7 @@ function handleStructureReportUpdate(
   const context = cloneContextArray(messageEventContext(message));
   const catalog = segCatalogFromContext(context) ?? EMPTY_SEG_CATALOG;
   state.segCatalog = catalog;
+  hydrateMeasurementsFromReport(state);
   applyCatalogMeasurements(state);
   // Keep visibility keys for new segments; don't wipe sceneDoc.
   adoptSceneVisibility(state, state.sceneDoc);

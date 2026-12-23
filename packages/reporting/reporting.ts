@@ -30,6 +30,7 @@ import {
   openSnapshotFullView,
   refreshReportContextFromStatus,
   hydrateAnomaliesFromReport,
+  hydrateMeasurementsFromReport,
   removeAnomaly,
   removeMeasurement,
   removeSnapshot,
@@ -292,7 +293,7 @@ function wireOpenehrPanel(state: AppState): void {
       .then((report) => {
         const keptAnomalies = (state.anomalies || []).map((a) => ({ ...a }));
         state.openehrReport = report;
-        // EU FLAT does not round-trip Hub anomalies; keep in-memory list.
+        // Prefer composition anomalies when the EU FLAT round-trip returned them.
         state.anomalies =
           (report.anomalies || []).length > 0
             ? (report.anomalies || []).map((a) => ({ ...a }))
@@ -788,9 +789,10 @@ function boot(): void {
         .then((report) => {
           state.openehrReport = report;
           hydrateAnomaliesFromReport(state);
+          hydrateMeasurementsFromReport(state);
           state.openehrLoadError = '';
           state.openehrLoading = false;
-          remountRightPanel(state);
+          remountDisplay(state, reportDisplay);
           console.info(
             '[@slicer-hub/reporting] openEHR composition',
             report.compositionUid

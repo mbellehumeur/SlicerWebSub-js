@@ -1,0 +1,588 @@
+archetype (adl_version=1.4; uid=fcc504f9-a9aa-438d-8b15-78b23abecdfe)
+	openEHR-EHR-CLUSTER.imaging_selection.v0
+
+concept
+	[at0000]	-- Imaging selection
+language
+	original_language = <[ISO_639-1::en]>
+description
+	original_author = <
+		["name"] = <"Imaging openEHR project">
+		["date"] = <"2026-12-23">
+	>
+	details = <
+		["en"] = <
+			language = <[ISO_639-1::en]>
+			purpose = <"To record a reference to specific DICOM instances, frames, segments, structured report content items, regions of interest or image regions within one imaging study and series, with optional measurements, so that report findings can link to the images they pertain to.">
+			use = <"Use within OBSERVATION.imaging_exam_result (Extension slot) or other imaging archetypes to record key images, finding evidence and measured regions for an interactive multimedia report.
+
+One instance of this archetype covers at most one DICOM study and series. Use one instance per series, and the Focus element to relate selections to each other.
+
+For each selected instance, record at most one kind of subset: frame numbers, structured report content item identifiers, segment numbers, region of interest numbers or waveform channels. A 2D image region is recorded per instance; a 3D image region is recorded for the whole selection together with the frame of reference UID. Do not record 2D and 3D regions in the same selection.
+
+Each selection has an anchor identifier that is unique within the composition. Findings and impression text link to it with a markdown link to '#<anchor>'.
+
+The images themselves are not stored: they are referenced by DICOM UIDs and retrieved from the image archive, for example via DICOMweb.">
+			keywords = <"DICOM", "ImagingSelection", "key image", "region of interest", "segmentation", "structured report", "measurement", "IMR", "IRA", "FHIRcast", "multimedia report", "MRSON", "3D scene">
+			misuse = <"Not to be used to store image pixel data. Use CLUSTER.media_file for embedded images or screenshots. Not to be used to describe a whole imaging study: use the study details in OBSERVATION.imaging_exam_result.">
+			copyright = <"">
+		>
+	>
+	lifecycle_state = <"in_development">
+	other_contributors = <>
+	other_details = <
+		["references"] = <"HL7 FHIR ImagingSelection (R5 and R6 ballot / CI build), https://build.fhir.org/imagingselection. IHE Radiology Interactive Multimedia Report (IMR) 1.1.0, https://profiles.ihe.net/RAD/IMR/. DICOM PS3.3 Graphic Data (0070,0022). MRSON (Medical Reality Scripted Object Notation), https://github.com/pieper/mrson.">
+		["original_namespace"] = <"local">
+	>
+
+definition
+	CLUSTER[at0000] matches {    -- Imaging selection
+		items cardinality matches {1..*; unordered} matches {
+			ELEMENT[at0001] occurrences matches {0..1} matches {    -- Anchor identifier
+				value matches {
+					DV_TEXT matches {*}
+				}
+			}
+			ELEMENT[at0002] occurrences matches {0..1} matches {    -- Label
+				value matches {
+					DV_TEXT matches {*}
+				}
+			}
+			ELEMENT[at0065] occurrences matches {0..*} matches {    -- Selection identifier
+				value matches {
+					DV_IDENTIFIER matches {*}
+				}
+			}
+			ELEMENT[at0066] occurrences matches {0..1} matches {    -- Selection time
+				value matches {
+					DV_DATE_TIME matches {*}
+				}
+			}
+			ELEMENT[at0003] occurrences matches {0..1} matches {    -- Selection purpose
+				value matches {
+					DV_CODED_TEXT matches {
+						defining_code matches {
+							[local::
+							at0004,    -- Key image
+							at0005,    -- Finding evidence
+							at0006,    -- Measurement
+							at0007]    -- Comparison
+						}
+					}
+					DV_TEXT matches {*}
+				}
+			}
+			ELEMENT[at0044] occurrences matches {0..*} matches {    -- Category
+				value matches {
+					DV_TEXT matches {*}
+				}
+			}
+			ELEMENT[at0045] occurrences matches {0..1} matches {    -- Modality
+				value matches {
+					DV_TEXT matches {*}
+				}
+			}
+			ELEMENT[at0008] occurrences matches {0..1} matches {    -- Study instance UID
+				value matches {
+					DV_IDENTIFIER matches {*}
+				}
+			}
+			ELEMENT[at0009] occurrences matches {0..1} matches {    -- Series instance UID
+				value matches {
+					DV_IDENTIFIER matches {*}
+				}
+			}
+			ELEMENT[at0046] occurrences matches {0..1} matches {    -- Series number
+				value matches {
+					DV_COUNT matches {*}
+				}
+			}
+			ELEMENT[at0027] occurrences matches {0..1} matches {    -- Frame of reference UID
+				value matches {
+					DV_IDENTIFIER matches {*}
+				}
+			}
+			ELEMENT[at0056] occurrences matches {0..*} matches {    -- Body site
+				value matches {
+					DV_TEXT matches {*}
+				}
+			}
+			allow_archetype CLUSTER[at0057] occurrences matches {0..*} matches {    -- Structured body site
+				include
+					archetype_id/value matches {/openEHR-EHR-CLUSTER\.anatomical_location(-[a-zA-Z0-9_]+)*\.v1/}
+			}
+			ELEMENT[at0058] occurrences matches {0..*} matches {    -- Focus
+				value matches {
+					DV_TEXT matches {*}
+				}
+			}
+			ELEMENT[at0059] occurrences matches {0..1} matches {    -- Source document
+				value matches {
+					DV_URI matches {*}
+					DV_IDENTIFIER matches {*}
+				}
+			}
+			CLUSTER[at0060] occurrences matches {0..*} matches {    -- Performer
+				items cardinality matches {1..*; unordered} matches {
+					ELEMENT[at0061] occurrences matches {0..1} matches {    -- Function
+						value matches {
+							DV_TEXT matches {*}
+						}
+					}
+					allow_archetype CLUSTER[at0062] occurrences matches {0..1} matches {    -- Performer details
+						include
+							archetype_id/value matches {/openEHR-EHR-CLUSTER\.organisation(-[a-zA-Z0-9_]+)*\.v1|openEHR-EHR-CLUSTER\.device(-[a-zA-Z0-9_]+)*\.v1/}
+					}
+				}
+			}
+			CLUSTER[at0010] occurrences matches {0..*} matches {    -- Instance
+				items cardinality matches {1..*; unordered} matches {
+					ELEMENT[at0011] occurrences matches {1..1} matches {    -- SOP instance UID
+						value matches {
+							DV_IDENTIFIER matches {*}
+						}
+					}
+					ELEMENT[at0047] occurrences matches {0..1} matches {    -- Instance number
+						value matches {
+							DV_COUNT matches {*}
+						}
+					}
+					ELEMENT[at0012] occurrences matches {0..1} matches {    -- SOP class UID
+						value matches {
+							DV_IDENTIFIER matches {*}
+						}
+					}
+					ELEMENT[at0013] occurrences matches {0..*} matches {    -- Frame number
+						value matches {
+							DV_COUNT matches {*}
+						}
+					}
+					ELEMENT[at0048] occurrences matches {0..*} matches {    -- Referenced content item identifier
+						value matches {
+							DV_COUNT matches {*}
+						}
+					}
+					ELEMENT[at0064] occurrences matches {0..*} matches {    -- Content item observation UID
+						value matches {
+							DV_IDENTIFIER matches {*}
+						}
+					}
+					ELEMENT[at0049] occurrences matches {0..*} matches {    -- Segment number
+						value matches {
+							DV_COUNT matches {*}
+						}
+					}
+					ELEMENT[at0050] occurrences matches {0..*} matches {    -- Region of interest number
+						value matches {
+							DV_COUNT matches {*}
+						}
+					}
+					ELEMENT[at0051] occurrences matches {0..*} matches {    -- Waveform channel
+						value matches {
+							DV_COUNT matches {*}
+						}
+					}
+					CLUSTER[at0052] occurrences matches {0..*} matches {    -- Image region 2D
+						items cardinality matches {1..*; unordered} matches {
+							ELEMENT[at0053] occurrences matches {1..1} matches {    -- Region type
+								value matches {
+									DV_CODED_TEXT matches {
+										defining_code matches {
+											[local::
+											at0016,    -- Point
+											at0018,    -- Polyline
+											at0017,    -- Multipoint
+											at0063,    -- Interpolated
+											at0020,    -- Circle
+											at0021,    -- Ellipse
+											at0054]    -- Unknown
+										}
+									}
+								}
+							}
+							ELEMENT[at0055] occurrences matches {1..1} matches {    -- Coordinates
+								value matches {
+									DV_TEXT matches {*}
+								}
+							}
+						}
+					}
+				}
+			}
+			CLUSTER[at0014] occurrences matches {0..*} matches {    -- Image region 3D
+				items cardinality matches {1..*; unordered} matches {
+					ELEMENT[at0015] occurrences matches {1..1} matches {    -- Region type
+						value matches {
+							DV_CODED_TEXT matches {
+								defining_code matches {
+									[local::
+									at0016,    -- Point
+									at0017,    -- Multipoint
+									at0018,    -- Polyline
+									at0019,    -- Polygon
+									at0021,    -- Ellipse
+									at0022,    -- Ellipsoid
+									at0054]    -- Unknown
+								}
+							}
+						}
+					}
+					ELEMENT[at0026] occurrences matches {1..1} matches {    -- Coordinates
+						value matches {
+							DV_TEXT matches {*}
+						}
+					}
+				}
+			}
+			CLUSTER[at0038] occurrences matches {0..*} matches {    -- Measurement
+				items cardinality matches {1..*; unordered} matches {
+					ELEMENT[at0039] occurrences matches {1..1} matches {    -- Measurement name
+						value matches {
+							DV_TEXT matches {*}
+						}
+					}
+					ELEMENT[at0040] occurrences matches {0..1} matches {    -- Value
+						value matches {
+							DV_QUANTITY matches {*}
+							DV_COUNT matches {*}
+							DV_PROPORTION matches {*}
+							DV_TEXT matches {*}
+						}
+					}
+					ELEMENT[at0041] occurrences matches {0..1} matches {    -- Method
+						value matches {
+							DV_TEXT matches {*}
+						}
+					}
+				}
+			}
+			CLUSTER[at0067] occurrences matches {0..1} matches {    -- Source scene
+				items cardinality matches {1..*; unordered} matches {
+					allow_archetype CLUSTER[at0068] occurrences matches {0..1} matches {    -- Scene file
+						include
+							archetype_id/value matches {/openEHR-EHR-CLUSTER\.media_file(-[a-zA-Z0-9_]+)*\.v1/}
+					}
+					ELEMENT[at0069] occurrences matches {0..1} matches {    -- Scene URI
+						value matches {
+							DV_URI matches {*}
+						}
+					}
+					ELEMENT[at0070] occurrences matches {0..*} matches {    -- Scene node identifier
+						value matches {
+							DV_TEXT matches {*}
+						}
+					}
+					ELEMENT[at0071] occurrences matches {0..1} matches {    -- Scene format
+						value matches {
+							DV_TEXT matches {*}
+						}
+					}
+					ELEMENT[at0072] occurrences matches {0..1} matches {    -- Scene content hash
+						value matches {
+							DV_TEXT matches {*}
+						}
+					}
+				}
+			}
+			ELEMENT[at0042] occurrences matches {0..*} matches {    -- Retrieve URI
+				value matches {
+					DV_URI matches {*}
+				}
+			}
+			ELEMENT[at0043] occurrences matches {0..1} matches {    -- Comment
+				value matches {
+					DV_TEXT matches {*}
+				}
+			}
+		}
+	}
+
+ontology
+	term_definitions = <
+		["en"] = <
+			items = <
+				["at0000"] = <
+					text = <"Imaging selection">
+					description = <"A reference to a selected set of DICOM instances, frames, segments, regions of interest or image regions within a single imaging study and series, optionally with measurements, used to link report content to the images it pertains to.">
+					comment = <"Aligned with the FHIR ImagingSelection resource as of the FHIR R6 ballot / CI build, and able to hold FHIR R5 content as used by the IHE Integrated Reporting Applications (IRA) and Interactive Multimedia Report (IMR) profiles. One selection covers at most one study and one series, as in FHIR. Status, subject and issued time are taken from the containing entry and composition.">
+				>
+				["at0001"] = <
+					text = <"Anchor identifier">
+					description = <"Identifier of this selection that is unique within the report composition, referenced from the narrative findings or impression text.">
+					comment = <"Narrative text links to the selection with a markdown link to '#<anchor>'. The FHIR facade renders it as <span class=\"imr-ref-ImagingSelection\" id=\"ImagingSelection/...\">.">
+				>
+				["at0002"] = <
+					text = <"Label">
+					description = <"Short human-readable label for the selection.">
+					comment = <"For example 'Lesion 1, axial'.">
+				>
+				["at0003"] = <
+					text = <"Selection purpose">
+					description = <"The reason the selection is part of the report.">
+					comment = <"Equivalent to FHIR ImagingSelection.code. Local codes are provided; a code from the HL7 image reference type value set may be used instead.">
+				>
+				["at0004"] = <
+					text = <"Key image">
+					description = <"The selection is a key image that best presents a finding.">
+				>
+				["at0005"] = <
+					text = <"Finding evidence">
+					description = <"The selection is the image evidence for a specific finding or impression.">
+				>
+				["at0006"] = <
+					text = <"Measurement">
+					description = <"The selection is the region on which a measurement was made.">
+				>
+				["at0007"] = <
+					text = <"Comparison">
+					description = <"The selection refers to images of a comparison (prior) study.">
+				>
+				["at0008"] = <
+					text = <"Study instance UID">
+					description = <"DICOM Study Instance UID (0020,000D) of the study the selection belongs to.">
+					comment = <"Equivalent to FHIR ImagingSelection.studyUid. Required if a series instance UID is recorded.">
+				>
+				["at0009"] = <
+					text = <"Series instance UID">
+					description = <"DICOM Series Instance UID (0020,000E) of the selected series.">
+					comment = <"Equivalent to FHIR ImagingSelection.seriesUid. If no instances are recorded, the whole series is selected.">
+				>
+				["at0010"] = <
+					text = <"Instance">
+					description = <"A selected DICOM instance.">
+					comment = <"Equivalent to FHIR ImagingSelection.instance. Only one kind of subset (frame number, referenced content item, segment number, region of interest or waveform channel) may be recorded per instance.">
+				>
+				["at0011"] = <
+					text = <"SOP instance UID">
+					description = <"DICOM SOP Instance UID (0008,0018) of the selected instance.">
+					comment = <"Equivalent to FHIR ImagingSelection.instance.uid.">
+				>
+				["at0012"] = <
+					text = <"SOP class UID">
+					description = <"DICOM SOP Class UID (0008,0016) of the selected instance.">
+					comment = <"Equivalent to FHIR ImagingSelection.instance.sopClass.">
+				>
+				["at0013"] = <
+					text = <"Frame number">
+					description = <"Number of a selected frame within a multi-frame image instance.">
+					comment = <"Equivalent to FHIR ImagingSelection.instance.frameNumber. If no subset is recorded, the whole instance is selected.">
+				>
+				["at0014"] = <
+					text = <"Image region 3D">
+					description = <"A 3D region in the frame of reference of the selection.">
+					comment = <"Equivalent to FHIR ImagingSelection.imageRegion3D. Requires the frame of reference UID. Must not be used together with a 2D image region in the same selection.">
+				>
+				["at0015"] = <
+					text = <"Region type">
+					description = <"The geometric shape of the 3D region.">
+					comment = <"Equivalent to FHIR imageRegion3D.regionType.">
+				>
+				["at0016"] = <
+					text = <"Point">
+					description = <"A single location.">
+				>
+				["at0017"] = <
+					text = <"Multipoint">
+					description = <"Multiple unconnected locations.">
+				>
+				["at0018"] = <
+					text = <"Polyline">
+					description = <"Connected line segments; a closed polyline has identical first and last points.">
+				>
+				["at0019"] = <
+					text = <"Polygon">
+					description = <"A closed connected series of line segments.">
+				>
+				["at0020"] = <
+					text = <"Circle">
+					description = <"A circle defined by its centre and a point on the circumference.">
+				>
+				["at0021"] = <
+					text = <"Ellipse">
+					description = <"An ellipse defined by the end points of its major and minor axes.">
+				>
+				["at0022"] = <
+					text = <"Ellipsoid">
+					description = <"A 3D ellipsoid defined by the end points of its three axes.">
+				>
+				["at0026"] = <
+					text = <"Coordinates">
+					description = <"Ordered list of patient coordinates describing the 3D region.">
+					comment = <"Space-separated decimal numbers as (x, y, z) triplets in millimetres, as in FHIR imageRegion3D.coordinate. The count must be a multiple of 3.">
+				>
+				["at0027"] = <
+					text = <"Frame of reference UID">
+					description = <"DICOM Frame of Reference UID (0020,0052) for 3D image regions.">
+					comment = <"Equivalent to FHIR ImagingSelection.frameOfReferenceUid. Required if a 3D image region is recorded.">
+				>
+				["at0038"] = <
+					text = <"Measurement">
+					description = <"A measurement made on the selected images or region.">
+					comment = <"Not part of FHIR ImagingSelection: rendered by the FHIR facade as an Observation whose derivedFrom references the ImagingSelection.">
+				>
+				["at0039"] = <
+					text = <"Measurement name">
+					description = <"The name of the measured property.">
+					comment = <"For example 'Long axis diameter'. Coding with SNOMED CT or DICOM CID 7470 is recommended.">
+				>
+				["at0040"] = <
+					text = <"Value">
+					description = <"The measured value.">
+				>
+				["at0041"] = <
+					text = <"Method">
+					description = <"How the measurement was made.">
+					comment = <"For example 'Manual caliper' or 'Automated segmentation'.">
+				>
+				["at0042"] = <
+					text = <"Retrieve URI">
+					description = <"URI to retrieve the selected images, for example a DICOMweb WADO-RS URL.">
+					comment = <"Equivalent to FHIR ImagingSelection.endpoint (IHE IMR Imaging Study Endpoint).">
+				>
+				["at0043"] = <
+					text = <"Comment">
+					description = <"Additional narrative about the selection not captured in other fields.">
+				>
+				["at0044"] = <
+					text = <"Category">
+					description = <"Classification of the selection, for example as a DICOM key object selection document title.">
+					comment = <"Equivalent to FHIR ImagingSelection.category. Preferably coded with DICOM CID 7010 (Key Object Selection Document Title), for example 'Of Interest'.">
+				>
+				["at0045"] = <
+					text = <"Modality">
+					description = <"The DICOM modality of the selected series.">
+					comment = <"Equivalent to FHIR ImagingSelection.modality. Preferably coded with DICOM CID 33. Only meaningful if a series instance UID is recorded.">
+				>
+				["at0046"] = <
+					text = <"Series number">
+					description = <"DICOM Series Number (0020,0011) of the selected series.">
+					comment = <"Equivalent to FHIR ImagingSelection.seriesNumber.">
+				>
+				["at0047"] = <
+					text = <"Instance number">
+					description = <"DICOM Instance Number (0020,0013) of the selected instance.">
+					comment = <"Equivalent to FHIR ImagingSelection.instance.number.">
+				>
+				["at0048"] = <
+					text = <"Referenced content item identifier">
+					description = <"Identifier of a selected content item within a DICOM Structured Report instance.">
+					comment = <"Equivalent to FHIR ImagingSelection.instance.referencedContentItemIdentifier. Record each component of the content item identifier in order.">
+				>
+				["at0049"] = <
+					text = <"Segment number">
+					description = <"Number of a selected segment within a DICOM Segmentation instance.">
+					comment = <"Equivalent to FHIR ImagingSelection.instance.segmentNumber.">
+				>
+				["at0050"] = <
+					text = <"Region of interest number">
+					description = <"Number of a selected region of interest within a DICOM RT Structure Set instance.">
+					comment = <"Equivalent to FHIR ImagingSelection.instance.regionOfInterest.">
+				>
+				["at0051"] = <
+					text = <"Waveform channel">
+					description = <"Number of a selected channel within a DICOM waveform instance.">
+					comment = <"Equivalent to FHIR ImagingSelection.instance.waveFormChannel.">
+				>
+				["at0052"] = <
+					text = <"Image region 2D">
+					description = <"A 2D region within the selected image instance or frame.">
+					comment = <"Equivalent to FHIR ImagingSelection.instance.imageRegion2D. Must not be used together with a 3D image region in the same selection.">
+				>
+				["at0053"] = <
+					text = <"Region type">
+					description = <"The geometric shape of the 2D region.">
+					comment = <"Equivalent to FHIR imageRegion2D.regionType.">
+				>
+				["at0054"] = <
+					text = <"Unknown">
+					description = <"The region type is not known.">
+				>
+				["at0055"] = <
+					text = <"Coordinates">
+					description = <"Ordered list of image coordinates describing the 2D region.">
+					comment = <"Space-separated decimal numbers as (column, row) pairs in image pixel space, as in FHIR imageRegion2D.coordinate and DICOM Graphic Data (0070,0022). The count must be a multiple of 2.">
+				>
+				["at0056"] = <
+					text = <"Body site">
+					description = <"The body site represented by the selected images.">
+					comment = <"Equivalent to FHIR ImagingSelection.bodySite. Preferably coded with SNOMED CT body structures.">
+				>
+				["at0057"] = <
+					text = <"Structured body site">
+					description = <"Structured details about the body site, including laterality.">
+				>
+				["at0058"] = <
+					text = <"Focus">
+					description = <"Anchor identifier of another imaging selection in the same composition that this selection focuses on or is derived from.">
+					comment = <"Equivalent to FHIR ImagingSelection.focus. For example, a measurement region selection that focuses on a key image selection.">
+				>
+				["at0059"] = <
+					text = <"Source document">
+					description = <"Reference to a non-DICOM source document from which the selection is derived, if not derived from a DICOM study.">
+					comment = <"Equivalent to FHIR ImagingSelection.derivedFrom referencing a DocumentReference. When the selection is derived from a DICOM study, the study instance UID is used instead.">
+				>
+				["at0060"] = <
+					text = <"Performer">
+					description = <"A person, device or organisation involved in making the selection, if different from the composer of the report.">
+					comment = <"Equivalent to FHIR ImagingSelection.performer. For example an AI device that detected a finding.">
+				>
+				["at0061"] = <
+					text = <"Function">
+					description = <"The role of the performer in making the selection.">
+					comment = <"Equivalent to FHIR ImagingSelection.performer.function.">
+				>
+				["at0062"] = <
+					text = <"Performer details">
+					description = <"Details of the person, device or organisation.">
+				>
+				["at0063"] = <
+					text = <"Interpolated">
+					description = <"Points connected by a smooth interpolated curve.">
+					comment = <"DICOM graphic type INTERPOLATED. Present in FHIR R5 (used by IHE IRA) but not in the FHIR R6 value set: map to polyline when producing R6.">
+				>
+				["at0064"] = <
+					text = <"Content item observation UID">
+					description = <"DICOM Observation UID (0040,A171) of a selected content item within a DICOM Structured Report instance.">
+					comment = <"FHIR R5 ImagingSelection.instance.subset for SR instances (as used by IHE IRA). Use instead of, or together with, the referenced content item identifier.">
+				>
+				["at0065"] = <
+					text = <"Selection identifier">
+					description = <"An identifier assigned to this selection by the system that created it, for example a PACS, viewer or AI application.">
+					comment = <"Equivalent to FHIR ImagingSelection.identifier. Keep it to match updates during an IHE IRA (FHIRcast) reporting session and to avoid duplicates.">
+				>
+				["at0066"] = <
+					text = <"Selection time">
+					description = <"The date and time the selection was made or issued.">
+					comment = <"Equivalent to FHIR ImagingSelection.issued. If absent, the time of the containing entry applies.">
+				>
+				["at0067"] = <
+					text = <"Source scene">
+					description = <"The interactive imaging scene the selection was made in or derived from, for example a 3D scene in MRSON (Medical Reality Scripted Object Notation) format.">
+					comment = <"Provenance only: the selection itself must be complete without the scene. Coordinates in the selection are DICOM patient coordinates (LPS); scenes using RAS must be converted. Not part of FHIR ImagingSelection: represent as an extension or a Provenance referencing a DocumentReference for the scene file.">
+				>
+				["at0068"] = <
+					text = <"Scene file">
+					description = <"The scene file, embedded or referenced by URI.">
+					comment = <"For MRSON use media type application/json. Prefer a reference to a durable store over embedding.">
+				>
+				["at0069"] = <
+					text = <"Scene URI">
+					description = <"URI of the scene, if not recorded as a scene file.">
+				>
+				["at0070"] = <
+					text = <"Scene node identifier">
+					description = <"Identifier of a node in the scene that the selection was derived from, for example an MRSON markup or segmentation node id.">
+				>
+				["at0071"] = <
+					text = <"Scene format">
+					description = <"The format and version of the scene.">
+					comment = <"For example 'mrson 0'.">
+				>
+				["at0072"] = <
+					text = <"Scene content hash">
+					description = <"A hash identifying the exact scene content, for scenes whose bulk data is stored by content address.">
+					comment = <"For example the sha256 hash of the scene document. Records which version of the scene the selection refers to.">
+				>
+			>
+		>
+	>

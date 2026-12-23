@@ -80,9 +80,18 @@ Separate from the Hub demo composition templates above. Source template + compil
   Requires `pyehr-openehr` (`pip install pyehr-openehr`).
 - Parent composition archetype: `archetypes/openEHR-EHR-COMPOSITION.report.v1.adl`
 
-Sections (`SECTION.adhoc.v1`): History, Examination, Impression, Recommendation. The Examination section holds `OBSERVATION.imaging_exam_result.v1` with slots filled for anatomical location, imaging exam, report PDF (`at0045`), imaging service, series, requester (`at0027`/`at0030`), distribution list, and key image (`at0046`). Accession number is Receiver order identifier `at0031`. Study Instance UID is `at0092`.
+Sections (`SECTION.adhoc.v1`): History, Examination, Impression, Recommendation. The Examination section holds `OBSERVATION.imaging_exam_result.v1` with slots filled for anatomical location, imaging exam, **Rendered report** (`at0045`, HTML required by IMR / PDF optional), imaging service, series, requester (`at0027`/`at0030`), and distribution list. Extension slot `at0046` is filled four ways:
 
-The openEHR reporting app defaults to this template (`EU_TEMPLATE_ID` in `../openehr-eu.ts`), builds local drafts from the open study, edits them in a sectioned UI, and Syncs FLAT compositions (path fixture `eu-flat-example.json`). Uploaded with the other production OPTs by `seed-templates.sh` / `reset-db.sh`.
+| Use | Archetype | FLAT name |
+|---|---|---|
+| Key image (embedded screenshots only) | `CLUSTER.media_file.v1` | `key_image:N` |
+| Imaging selection (DICOM refs, SEG segments, measurements; nested Scene file) | local `CLUSTER.imaging_selection.v0` | `imaging_selection:N` |
+| Lesion / anomaly | `CLUSTER.imaging_exam_anomaly.v0` | `lesion_anomaly:N` |
+| Report reference (prior / related reports) | local `CLUSTER.report_reference.v0` | `report_reference:N` |
+
+Accession number is Receiver order identifier `at0031`. Study Instance UID is `at0092`. One ImagingSelection per study+series (crosswalk X01). Local ADLs: `archetypes/openEHR-EHR-CLUSTER.imaging_selection.v0.adl`, `report_reference.v0.adl`, `device.v1.adl`.
+
+The openEHR reporting app defaults to this template (`EU_TEMPLATE_ID` in `../openehr-eu.ts`), builds local drafts from the open study, edits them in a sectioned UI, and Syncs FLAT compositions (path fixture `eu-flat-example.json`). Sync writes screenshot key images, lesion/anomaly clusters, and per-series imaging selections (measurements + SEG SOP/segment). Scene provenance is a URI (`source_scene/scene_uri` and scene-file content); inline scene JSON is not stored. Report references stay unfilled until the app has prior-report data. Uploaded with the other production OPTs by `seed-templates.sh` / `reset-db.sh`.
 
 ## Load into EHRbase
 

@@ -40,6 +40,9 @@ ARCHETYPE_FILES = {
     "openEHR-EHR-CLUSTER.media_file.v1": "openEHR-EHR-CLUSTER.media_file.v1.adl",
     "openEHR-EHR-CLUSTER.organisation.v1": "openEHR-EHR-CLUSTER.organisation.v1.adl",
     "openEHR-EHR-CLUSTER.imaging_series.v0": "openEHR-EHR-CLUSTER.imaging_series.v0.adl",
+    "openEHR-EHR-CLUSTER.imaging_selection.v0": "openEHR-EHR-CLUSTER.imaging_selection.v0.adl",
+    "openEHR-EHR-CLUSTER.imaging_exam_anomaly.v0": "openEHR-EHR-CLUSTER.imaging_exam_anomaly.v0.adl",
+    "openEHR-EHR-CLUSTER.report_reference.v0": "openEHR-EHR-CLUSTER.report_reference.v0.adl",
     "openEHR-EHR-ACTION.medication.v1": "openEHR-EHR-ACTION.medication.v1.adl",
     "openEHR-EHR-INSTRUCTION.service_request.v1": "openEHR-EHR-INSTRUCTION.service_request.v1.adl",
 }
@@ -242,6 +245,25 @@ def walk_to_parent(root: ET.Element, path: str) -> tuple[ET.Element, str, str | 
     return current, last_attr, last_node
 
 
+def apply_slot_occurrences(nested: ET.Element, slot_occ: ET.Element | None) -> None:
+    if slot_occ is None:
+        return
+    nested_occ = nested.find("occurrences")
+    if nested_occ is not None:
+        nested.remove(nested_occ)
+    nested.insert(1, copy.deepcopy(slot_occ))
+
+
+def filled_slot_occurrences(attr: ET.Element) -> ET.Element | None:
+    """Occurrences copied onto the first C_ARCHETYPE_ROOT that replaced a slot."""
+    for child in children(attr, "children"):
+        if child.attrib.get(XSI_TYPE) == "C_ARCHETYPE_ROOT":
+            occ = child.find("occurrences")
+            if occ is not None:
+                return occ
+    return None
+
+
 def fill_use(parent_root: ET.Element, path: str, nested: ET.Element) -> None:
     owner, attr_name, node_id = walk_to_parent(parent_root, path)
     if node_id is None:
@@ -257,16 +279,22 @@ def fill_use(parent_root: ET.Element, path: str, nested: ET.Element) -> None:
     if attr is None:
         raise KeyError(f"Missing attribute {attr_name} for slot fill {path}")
     slot = child_named(attr, node_id)
+    # Nested C_ARCHETYPE_ROOT uses node_id at0000 (EHRbase), so a second fill of
+    # the same 0..* slot cannot find the original ARCHETYPE_SLOT by node_id.
     if slot is None:
-        raise KeyError(f"Missing slot {attr_name}[{node_id}] for {path}")
+        if filled_slot_occurrences(attr) is None and not any(
+            c.attrib.get(XSI_TYPE) == "C_ARCHETYPE_ROOT" for c in children(attr, "children")
+        ):
+            raise KeyError(f"Missing slot {attr_name}[{node_id}] for {path}")
+        slot_occ = filled_slot_occurrences(attr)
+        apply_slot_occurrences(
+            nested, slot_occ if slot_occ is not None else occurrences_unbounded(0)
+        )
+        attr.append(nested)
+        return
     if slot.attrib.get(XSI_TYPE) != "ARCHETYPE_SLOT":
         raise TypeError(f"{path} is not an ARCHETYPE_SLOT (got {slot.attrib.get(XSI_TYPE)})")
-    slot_occ = slot.find("occurrences")
-    if slot_occ is not None:
-        nested_occ = nested.find("occurrences")
-        if nested_occ is not None:
-            nested.remove(nested_occ)
-        nested.insert(1, copy.deepcopy(slot_occ))
+    apply_slot_occurrences(nested, slot.find("occurrences"))
     idx = list(attr).index(slot)
     attr.remove(slot)
     attr.insert(idx, nested)

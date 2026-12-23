@@ -72,7 +72,7 @@ chmod +x verify-eu-flat.sh
 ./verify-eu-flat.sh
 ```
 
-Refreshes `../../openehr/eu-flat-example.json`, creates a throwaway EHR + composition, runs AQL, asserts Hub FLAT paths.
+Refreshes `../../openehr/eu-flat-example.json`, creates a throwaway EHR + composition (including `key_image`, `lesion_anomaly`, and `imaging_selection`), runs AQL, asserts Hub FLAT paths.
 
 ## Smoke checks
 

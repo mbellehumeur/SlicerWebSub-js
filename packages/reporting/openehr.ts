@@ -62,6 +62,7 @@ export type OpenEhrIdcRef = {
   value?: string;
   units?: string;
   segmentLabel?: string;
+  segmentNumber?: number | null;
   segmentationSop?: string;
   trackingIdentifier?: string;
   seriesInstanceUid?: string;

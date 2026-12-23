@@ -4,7 +4,13 @@
  * (No runtime import from openehr.ts — avoids circular deps.)
  */
 import type { AppState } from './hub';
-import type { OpenEhrAnomaly, OpenEhrReport, OpenEhrSeries } from './openehr';
+import type {
+  OpenEhrAnomaly,
+  OpenEhrIdcRef,
+  OpenEhrReport,
+  OpenEhrSeries,
+} from './openehr';
+import type { ReportMeasurement } from './seg-catalog';
 
 export const EU_TEMPLATE_ID = 'Imaging report EU';
 
@@ -95,6 +101,21 @@ function setIf(data: Record<string, unknown>, path: string, value: string): void
   if (v) data[path] = v;
 }
 
+/** EHRbase DV_DATE_TIME needs ISO-8601; DICOM DA/TM arrives as YYYYMMDD[ HHMMSS]. */
+function toOpenEhrDateTime(raw: string, fallback: string): string {
+  const v = String(raw || '').trim();
+  if (!v) return fallback;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return `${v}T00:00:00Z`;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(v)) return v;
+  const m = v.match(
+    /^(\d{4})(\d{2})(\d{2})(?:[ T]?(\d{2})(\d{2})(\d{2})(?:\.\d+)?)?$/
+  );
+  if (!m) return fallback;
+  const [, y, mo, d, hh, mm, ss] = m;
+  if (hh) return `${y}-${mo}-${d}T${hh}:${mm}:${ss}Z`;
+  return `${y}-${mo}-${d}T00:00:00Z`;
+}
+
 function setQty(
   data: Record<string, unknown>,
   magPath: string,
@@ -127,6 +148,341 @@ function flatGetExact(
   const v = data[path];
   if (typeof v === 'string' || typeof v === 'number') return String(v);
   return '';
+}
+
+const SEG_COMMENT_RE = /seg=(\d+)(?:;sop=([^;]*))?/i;
+
+const PURPOSE_MEASUREMENT = { code: 'at0006', value: 'Measurement' };
+const PURPOSE_FINDING = { code: 'at0005', value: 'Finding evidence' };
+
+function parseAnomalyComment(comment: string): {
+  segmentNumber: number | null;
+  segmentationSop: string;
+} {
+  const m = comment.match(SEG_COMMENT_RE);
+  if (!m) return { segmentNumber: null, segmentationSop: '' };
+  const num = Number(m[1]);
+  return {
+    segmentNumber: Number.isFinite(num) ? num : null,
+    segmentationSop: String(m[2] || '').trim(),
+  };
+}
+
+function anomalyId(
+  segmentNumber: number | null,
+  sop: string,
+  index: number
+): string {
+  if (segmentNumber != null) {
+    return `anomaly:${sop || 'seg'}:${segmentNumber}`;
+  }
+  return `anomaly:loaded:${index}`;
+}
+
+function anomaliesFromEuFlat(data: Record<string, unknown>): OpenEhrAnomaly[] {
+  const out: OpenEhrAnomaly[] = [];
+  for (let i = 0; i < 64; i++) {
+    const prefix = `${IER}/lesion_anomaly:${i}`;
+    const label = flatGetExact(data, `${prefix}/label`);
+    const type = flatGetExact(data, `${prefix}/type`);
+    const bodySite = flatGetExact(data, `${prefix}/body_site`);
+    const imagingFindings = flatGetExact(data, `${prefix}/imaging_findings`);
+    const comment = flatGetExact(data, `${prefix}/comment`);
+    if (!label && !type && !bodySite && !imagingFindings && !comment) break;
+    const parsed = parseAnomalyComment(comment);
+    out.push({
+      id: anomalyId(parsed.segmentNumber, parsed.segmentationSop, i),
+      label,
+      type,
+      bodySite,
+      imagingFindings,
+      comment,
+      segmentNumber: parsed.segmentNumber,
+      segmentationSop: parsed.segmentationSop,
+    });
+  }
+  return out;
+}
+
+function parseMeasurementText(raw: string): { value: string; units: string } {
+  const v = String(raw || '').trim();
+  const m = v.match(/^(-?\d+(?:\.\d+)?)\s*(.*)$/);
+  if (!m) return { value: v, units: '' };
+  return { value: m[1], units: String(m[2] || '').trim() };
+}
+
+function selectionHasContent(
+  data: Record<string, unknown>,
+  prefix: string
+): boolean {
+  return Boolean(
+    flatGetExact(data, `${prefix}/anchor_identifier`) ||
+      flatGetExact(data, `${prefix}/study_instance_uid|id`) ||
+      flatGetExact(data, `${prefix}/series_instance_uid|id`) ||
+      flatGetExact(data, `${prefix}/measurement:0/measurement_name`) ||
+      flatGetExact(data, `${prefix}/instance:0/sop_instance_uid|id`)
+  );
+}
+
+/** Restore imaging_selection measurements as IDC refs for report/UI round-trip. */
+function measurementsFromEuFlat(
+  data: Record<string, unknown>,
+  anomalies: OpenEhrAnomaly[]
+): OpenEhrIdcRef[] {
+  const out: OpenEhrIdcRef[] = [];
+  for (let sel = 0; sel < 32; sel++) {
+    const prefix = `${IER}/imaging_selection:${sel}`;
+    if (!selectionHasContent(data, prefix)) break;
+    const seriesUid = flatGetExact(data, `${prefix}/series_instance_uid|id`);
+    const instances: Array<{ sop: string; segmentNumber: number | null }> = [];
+    for (let i = 0; i < 32; i++) {
+      const sop = flatGetExact(
+        data,
+        `${prefix}/instance:${i}/sop_instance_uid|id`
+      );
+      const segRaw = flatGetExact(
+        data,
+        `${prefix}/instance:${i}/segment_number:0`
+      );
+      if (!sop && !segRaw) break;
+      const seg = Number(segRaw);
+      instances.push({
+        sop,
+        segmentNumber: Number.isFinite(seg) ? seg : null,
+      });
+    }
+    for (let i = 0; i < 64; i++) {
+      const mp = `${prefix}/measurement:${i}`;
+      const name = flatGetExact(data, `${mp}/measurement_name`);
+      const mag = flatGetExact(data, `${mp}/value/quantity_value|magnitude`);
+      const unit = flatGetExact(data, `${mp}/value/quantity_value|unit`);
+      const text = flatGetExact(data, `${mp}/value/text_value`);
+      if (!name && !mag && !text) break;
+      const parsed = mag
+        ? { value: mag, units: unit }
+        : parseMeasurementText(text);
+      const inst = instances[i] || instances[0];
+      let segmentNumber = inst?.segmentNumber ?? null;
+      let sop = String(inst?.sop || '').trim();
+      let segmentLabel = '';
+      if (segmentNumber == null) {
+        const hit = anomalies.find(
+          (a) =>
+            a.segmentNumber != null &&
+            parsed.value &&
+            String(a.imagingFindings || '').includes(parsed.value)
+        );
+        if (hit) {
+          segmentNumber = hit.segmentNumber;
+          sop = sop || hit.segmentationSop;
+          segmentLabel = hit.label;
+        }
+      } else {
+        const hit = anomalies.find((a) => a.segmentNumber === segmentNumber);
+        if (hit) {
+          sop = sop || hit.segmentationSop;
+          segmentLabel = hit.label;
+        }
+      }
+      out.push({
+        kind: 'measurement',
+        idcId: `selection:${sel}:${i}:${name || 'measurement'}`,
+        label: name || 'measurement',
+        value: parsed.value,
+        units: parsed.units,
+        segmentLabel: segmentLabel || undefined,
+        segmentNumber,
+        segmentationSop: sop || undefined,
+        trackingIdentifier: segmentLabel || name || undefined,
+        seriesInstanceUid: seriesUid || undefined,
+      });
+    }
+  }
+  return out;
+}
+
+/** EHRbase FLAT DV_URI / DV_MULTIMEDIA content: scheme URI, no JSON or spaces. */
+function isOpenEhrUri(value: string): boolean {
+  const v = String(value || '').trim();
+  if (!v || /[\s{}"\[\]\\]/.test(v)) return false;
+  return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(v);
+}
+
+function catalogSeriesUid(inst: {
+  seriesInstanceUID?: string;
+  sourceSeriesInstanceUID?: string;
+}): string {
+  return (
+    String(inst.seriesInstanceUID || '').trim() ||
+    String(inst.sourceSeriesInstanceUID || '').trim()
+  );
+}
+
+function seriesUidForSop(state: AppState, sop: string): string {
+  const want = String(sop || '').trim();
+  if (want) {
+    for (const inst of state.segCatalog?.segmentations || []) {
+      if (String(inst.sopInstanceUID || '').trim() === want) {
+        const uid = catalogSeriesUid(inst);
+        if (uid) return uid;
+      }
+    }
+  }
+  for (const inst of state.segCatalog?.segmentations || []) {
+    const uid = catalogSeriesUid(inst);
+    if (uid) return uid;
+  }
+  const reportSeries = state.openehrReport?.series || [];
+  const seg = reportSeries.find(
+    (s) => String(s.modality || '').toUpperCase() === 'SEG'
+  );
+  return (
+    String(seg?.seriesInstanceUid || '').trim() ||
+    String(state.openStudy?.seriesUid || '').trim() ||
+    String(reportSeries[0]?.seriesInstanceUid || '').trim()
+  );
+}
+
+function seriesMeta(
+  state: AppState,
+  seriesUid: string
+): { modality: string; endPoint: string } {
+  const series = state.openehrReport?.series || [];
+  const hit = series.find((s) => s.seriesInstanceUid === seriesUid);
+  return {
+    modality: String(hit?.modality || '').trim(),
+    endPoint: String(hit?.seriesEndPoint || '').trim(),
+  };
+}
+
+type SelectionBucket = {
+  seriesUid: string;
+  measurements: ReportMeasurement[];
+  anomalies: OpenEhrAnomaly[];
+};
+
+function selectionBuckets(state: AppState): SelectionBucket[] {
+  const buckets = new Map<string, SelectionBucket>();
+  const ensure = (seriesUid: string): SelectionBucket => {
+    const key = seriesUid || '_study';
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = { seriesUid, measurements: [], anomalies: [] };
+      buckets.set(key, bucket);
+    }
+    return bucket;
+  };
+  for (const m of state.measurements || []) {
+    ensure(seriesUidForSop(state, m.segmentationSOPInstanceUID)).measurements.push(m);
+  }
+  for (const a of state.anomalies || []) {
+    if (!a.segmentationSop && a.segmentNumber == null) continue;
+    ensure(seriesUidForSop(state, a.segmentationSop)).anomalies.push(a);
+  }
+  return [...buckets.values()];
+}
+
+function writeCodedLocal(
+  data: Record<string, unknown>,
+  path: string,
+  code: string,
+  value: string
+): void {
+  data[`${path}|code`] = code;
+  data[`${path}|value`] = value;
+  data[`${path}|terminology`] = 'local';
+}
+
+function writeImagingSelections(
+  data: Record<string, unknown>,
+  state: AppState,
+  opts: { studyUid: string; studyEndPoint: string; modality: string }
+): void {
+  const studyUid = String(opts.studyUid || '').trim();
+  if (!studyUid) return;
+  const buckets = selectionBuckets(state);
+  buckets.forEach((bucket, selIdx) => {
+    const prefix = `${IER}/imaging_selection:${selIdx}`;
+    const seriesUid = bucket.seriesUid;
+    const meta = seriesMeta(state, seriesUid);
+    const anchor = seriesUid ? `series-${seriesUid}` : `study-${studyUid}`;
+    data[`${prefix}/anchor_identifier`] = anchor;
+    data[`${prefix}/label`] = seriesUid
+      ? `Series ${seriesUid}`
+      : `Study ${studyUid}`;
+    const purpose =
+      bucket.measurements.length > 0 ? PURPOSE_MEASUREMENT : PURPOSE_FINDING;
+    writeCodedLocal(data, `${prefix}/selection_purpose`, purpose.code, purpose.value);
+    data[`${prefix}/study_instance_uid|id`] = studyUid;
+    if (seriesUid) {
+      data[`${prefix}/series_instance_uid|id`] = seriesUid;
+    }
+    setIf(data, `${prefix}/modality`, meta.modality || opts.modality);
+    const retrieve =
+      meta.endPoint ||
+      (seriesUid
+        ? `${opts.studyEndPoint.replace(/\/$/, '')}/series/${seriesUid}`
+        : opts.studyEndPoint);
+    setIf(data, `${prefix}/retrieve_uri:0`, retrieve);
+
+    const instances: Array<{ sop: string; segmentNumber: number | null }> = [];
+    const seen = new Set<string>();
+    const pushInst = (sop: string, segmentNumber: number | null) => {
+      const id = String(sop || '').trim();
+      if (!id || !seriesUid) return;
+      const key = `${id}:${segmentNumber ?? ''}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      instances.push({ sop: id, segmentNumber });
+    };
+    bucket.measurements.forEach((m) =>
+      pushInst(m.segmentationSOPInstanceUID, m.segmentNumber)
+    );
+    bucket.anomalies.forEach((a) => pushInst(a.segmentationSop, a.segmentNumber));
+    instances.forEach((inst, i) => {
+      data[`${prefix}/instance:${i}/sop_instance_uid|id`] = inst.sop;
+      if (inst.segmentNumber != null) {
+        data[`${prefix}/instance:${i}/segment_number:0`] = inst.segmentNumber;
+      }
+    });
+
+    bucket.measurements.forEach((m, i) => {
+      const mp = `${prefix}/measurement:${i}`;
+      setIf(
+        data,
+        `${mp}/measurement_name`,
+        m.quantity || m.segmentLabel || m.id
+      );
+      const n = Number(m.value);
+      if (Number.isFinite(n) && String(m.units || '').trim()) {
+        data[`${mp}/value/quantity_value|magnitude`] = n;
+        data[`${mp}/value/quantity_value|unit`] = m.units;
+      } else if (String(m.value ?? '').trim()) {
+        data[`${mp}/value/text_value`] = `${m.value}${m.units ? ` ${m.units}` : ''}`;
+      }
+    });
+
+    if (selIdx === 0 && state.sceneDoc) {
+      // Scene is provenance only. EHRbase FLAT treats DV_MULTIMEDIA content as a
+      // URI; embedding the scene JSON document 500s.
+      const sceneUri = String(state.sceneDoc.blobBase || '').trim();
+      data[`${prefix}/source_scene/scene_format`] = 'mrson 0';
+      if (isOpenEhrUri(sceneUri)) {
+        data[`${prefix}/source_scene/scene_uri`] = sceneUri;
+        data[`${prefix}/source_scene/scene_file/content_name`] = 'scene.json';
+        data[`${prefix}/source_scene/scene_file/content`] = sceneUri;
+        data[`${prefix}/source_scene/scene_file/content|mediatype`] =
+          'application/json';
+        data[`${prefix}/source_scene/scene_file/content|size`] = Math.max(
+          1,
+          sceneUri.length
+        );
+      }
+      Object.keys(state.sceneDoc.nodes || {}).forEach((nodeId, i) => {
+        data[`${prefix}/source_scene/scene_node_identifier:${i}`] = nodeId;
+      });
+    }
+  });
 }
 
 function flatGetSuffix(
@@ -203,6 +559,7 @@ export function mapEuFlatComposition(
         'image/png',
     });
   }
+  const anomalies = anomaliesFromEuFlat(data);
 
   const weightMag = flatGetExact(
     data,
@@ -233,7 +590,8 @@ export function mapEuFlatComposition(
     imageDetailUris,
     series,
     mediaFiles,
-    anomalies: [],
+    idcRefs: measurementsFromEuFlat(data, anomalies),
+    anomalies,
     bodyWeightKg: weightMag,
     heightCm: heightMag,
     pregnancyAssertion:
@@ -370,10 +728,12 @@ export function buildEuFlatFromAppState(
     entryLang(data, `${HIST}/relevant_condition:0`);
     data[`${HIST}/relevant_condition:0/problem_diagnosis_name`] =
       report.relevantCondition.trim();
+    data[`${HIST}/relevant_condition:0/last_updated`] = now;
   }
   if (String(report.gender || '').trim()) {
     entryLang(data, `${HIST}/gender:0`);
     data[`${HIST}/gender:0/administrative_gender`] = report.gender.trim();
+    data[`${HIST}/gender:0/last_updated`] = now;
   }
 
   // Examination — imaging observation (always)
@@ -384,7 +744,7 @@ export function buildEuFlatFromAppState(
   setIf(data, `${EV}/study_name`, report.studyName || (studyUid ? `Study ${studyUid}` : 'Imaging examination'));
   setIf(data, `${EV}/modality:0`, report.modality || 'CT');
   setIf(data, `${EV}/target_body_site`, report.targetBodySite);
-  setIf(data, `${EV}/study_date`, report.studyDate || now);
+  setIf(data, `${EV}/study_date`, toOpenEhrDateTime(report.studyDate, now));
   setIf(data, `${EV}/clinical_indication`, report.clinicalIndication);
   setIf(data, `${EV}/clinical_summary`, report.clinicalSummary);
   setIf(data, `${EV}/imaging_findings`, findings);
@@ -443,9 +803,28 @@ export function buildEuFlatFromAppState(
     data[`${IER}/key_image:${i}/content`] = `idc://snapshot/${snap.id}`;
     data[`${IER}/key_image:${i}/content|mediatype`] =
       snap.contentType || 'image/png';
+    data[`${IER}/key_image:${i}/content|size`] = Math.max(
+      1,
+      Math.floor(((snap.dataBase64 || '').length * 3) / 4)
+    );
     if (snap.detail) {
       data[`${IER}/key_image:${i}/description`] = snap.detail;
     }
+  });
+
+  (state.anomalies || []).forEach((a, i) => {
+    const path = `${IER}/lesion_anomaly:${i}`;
+    setIf(data, `${path}/label`, a.label);
+    setIf(data, `${path}/type`, a.type);
+    setIf(data, `${path}/body_site`, a.bodySite);
+    setIf(data, `${path}/imaging_findings`, a.imagingFindings);
+    setIf(data, `${path}/comment`, a.comment);
+  });
+
+  writeImagingSelections(data, state, {
+    studyUid,
+    studyEndPoint: report.studyEndPoint || wado.study || wado.root,
+    modality: report.modality || 'CT',
   });
 
   if (String(report.contrastNote || '').trim()) {
@@ -467,6 +846,7 @@ export function buildEuFlatFromAppState(
     entryLang(data, `${IMP}/imaging_diagnosis:0`);
     data[`${IMP}/imaging_diagnosis:0/problem_diagnosis_name`] =
       report.impressionDiagnosis.trim();
+    data[`${IMP}/imaging_diagnosis:0/last_updated`] = now;
   }
 
   // Recommendation section
@@ -474,6 +854,7 @@ export function buildEuFlatFromAppState(
     entryLang(data, `${REC}/recommendation:0`);
     data[`${REC}/recommendation:0/recommendation:0`] =
       report.recommendationText.trim();
+    data[`${REC}/recommendation:0/last_updated`] = now;
   }
   if (String(report.followUpRequest || '').trim()) {
     entryLang(data, `${REC}/follow-up_request:0`);

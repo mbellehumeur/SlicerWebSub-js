@@ -120,6 +120,28 @@ flat = {
   "imaging_report/examination:0/imaging_examination_result:0/any_event:0/overall_impression": "Verification impression",
   "imaging_report/examination:0/imaging_examination_result:0/study_instance_identifier/identifier_value|id": "1.2.840.10008.1.2.3.verify",
   "imaging_report/examination:0/imaging_examination_result:0/study_end_point/text_value": "https://example.test/dicomweb/studies/1.2.840.10008.1.2.3.verify",
+  "imaging_report/examination:0/imaging_examination_result:0/key_image:0/content_name": "verify-snapshot.png",
+  "imaging_report/examination:0/imaging_examination_result:0/key_image:0/content": "idc://snapshot/verify",
+  "imaging_report/examination:0/imaging_examination_result:0/key_image:0/content|mediatype": "image/png",
+  "imaging_report/examination:0/imaging_examination_result:0/key_image:0/content|size": 1,
+  "imaging_report/examination:0/imaging_examination_result:0/lesion_anomaly:0/label": "Verify lesion",
+  "imaging_report/examination:0/imaging_examination_result:0/lesion_anomaly:0/type": "nodule",
+  "imaging_report/examination:0/imaging_examination_result:0/lesion_anomaly:0/body_site": "Liver",
+  "imaging_report/examination:0/imaging_examination_result:0/lesion_anomaly:0/imaging_findings": "Verification anomaly",
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/anchor_identifier": "series-1.2.840.10008.1.2.3.verify.1",
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/label": "Verify selection",
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/selection_purpose|code": "at0006",
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/selection_purpose|value": "Measurement",
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/selection_purpose|terminology": "local",
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/study_instance_uid|id": "1.2.840.10008.1.2.3.verify",
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/series_instance_uid|id": "1.2.840.10008.1.2.3.verify.1",
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/modality": "SEG",
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/retrieve_uri:0": "https://example.test/dicomweb/studies/1.2.840.10008.1.2.3.verify/series/1.2.840.10008.1.2.3.verify.1",
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/instance:0/sop_instance_uid|id": "1.2.840.10008.1.2.3.verify.1.1",
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/instance:0/segment_number:0": 1,
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/measurement:0/measurement_name": "Volume",
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/measurement:0/value/quantity_value|magnitude": 12.5,
+  "imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/measurement:0/value/quantity_value|unit": "ml",
 }
 out.write_text(json.dumps(flat), encoding="utf-8")
 PY
@@ -206,6 +228,10 @@ required = [
   'imaging_report/examination:0/imaging_examination_result:0/any_event:0/modality:0',
   'imaging_report/examination:0/imaging_examination_result:0/any_event:0/imaging_findings',
   'imaging_report/examination:0/imaging_examination_result:0/study_instance_identifier/identifier_value|id',
+  'imaging_report/examination:0/imaging_examination_result:0/key_image:0/content_name',
+  'imaging_report/examination:0/imaging_examination_result:0/lesion_anomaly:0/label',
+  'imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/anchor_identifier',
+  'imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/measurement:0/measurement_name',
 ]
 missing=[p for p in required if p not in data]
 if missing:
