@@ -225,10 +225,10 @@ export function getHubDefinitions(
     return HUB_DEFINITIONS;
   }
   const origin = location.origin;
-  const hosted = sameOriginHubDefinition(origin, 'This Slicer hub');
+  const hosted = sameOriginHubDefinition(origin, 'This instance');
   return {
-    local: { ...hosted, label: 'This Slicer hub' },
-    cloud: { ...hosted, label: 'This Slicer hub' },
+    local: { ...hosted, label: 'This instance' },
+    cloud: { ...hosted, label: 'This instance' },
   };
 }
 

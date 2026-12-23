@@ -87,7 +87,8 @@ button {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 14px;
-  height: var(--rp-top-h);
+  min-height: var(--rp-top-h);
+  height: auto;
   padding: 7px 14px;
   background: var(--rp-bar);
   border-bottom: 1px solid var(--rp-border);
@@ -98,6 +99,7 @@ button {
   min-width: 0;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -1191,6 +1193,7 @@ button {
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .rp-viewer-btn:hover:not(:disabled) {
@@ -1426,20 +1429,28 @@ button {
   gap: 12px;
 }
 
+.rp-openehr-head .rp-openehr-actions {
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
 .rp-openehr-display .rp-openehr-title {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 600;
 }
 
+.rp-openehr-status {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
 .rp-openehr-draft-badge {
   display: inline-block;
-  margin-left: 0.35em;
   padding: 0.1em 0.45em;
   border-radius: 3px;
-  font-size: 0.7em;
+  font-size: 0.75rem;
   font-weight: 600;
-  vertical-align: middle;
   letter-spacing: 0.02em;
   color: var(--rp-muted, #888);
   border: 1px solid var(--rp-border, #555);
@@ -1455,6 +1466,10 @@ button {
 @container openehr-panel (min-width: 420px) {
   .rp-openehr-form {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .rp-openehr-form--history {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -1505,7 +1520,87 @@ button {
 
 .rp-openehr-actions {
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+.rp-openehr-download,
+.rp-openehr-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rp-openehr-download-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rp-openehr-download-wrap {
+  position: relative;
+}
+
+.rp-openehr-download-select {
+  min-width: 7.5rem;
+  padding: 5px 22px 5px 8px;
+  border: 1px solid var(--rp-border, #555);
+  border-radius: 4px;
+  background: var(--rp-btn-bg, transparent);
+  color: var(--rp-fg, inherit);
+  font-size: 0.85rem;
+  text-align: left;
+  position: relative;
+}
+
+.rp-openehr-download-select::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  transform: translateY(-40%);
+  opacity: 0.8;
+}
+
+.rp-openehr-download-select:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.rp-openehr-download-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 2px);
+  left: 0;
+  min-width: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--rp-border, #555);
+  border-radius: 4px;
+  background: var(--rp-bg, #111);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.rp-openehr-download-menu[hidden] {
+  display: none !important;
+}
+
+.rp-openehr-download-menu button {
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.rp-openehr-download-menu button:hover {
+  background: var(--rp-btn-bg, #222);
 }
 
 .rp-openehr-sync-btn {
@@ -1635,6 +1730,25 @@ button {
 .rp-panel-title-head {
   align-items: center;
   margin: 0;
+}
+
+.rp-split-right-title {
+  flex: 0 0 auto;
+  padding: 14px 16px 0;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+
+.rp-split-right-actions {
+  margin-left: auto;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.rp-split-right-actions .rp-openehr-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
 }
 
 .rp-section-head .rp-load-detail {

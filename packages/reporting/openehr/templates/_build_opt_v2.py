@@ -90,7 +90,7 @@ def main() -> None:
         count=1,
     )
     xml = xml.replace(
-        "Demo imaging examination result report for Hub reporting / EHRbase.",
+        "Demo imaging examination result report for openEHR reporting / EHRbase.",
         "Rich imaging examination result report (EAY131 seed + Sync).",
     )
     xml = xml.replace(

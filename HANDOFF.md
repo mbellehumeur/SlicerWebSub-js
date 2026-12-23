@@ -50,7 +50,7 @@ Search other CKMs (e.g. HiGHmed/NUM) before writing local archetypes.
    Done: `packages/reporting/openehr/templates/Imaging_report_EU.opt` (source `Imaging_report_EU.oet`; regenerate with `python packages/reporting/openehr/templates/_build_opt_eu.py`).
 2. Upload to EHRbase: `POST {EHRBASE}/ehrbase/rest/openehr/v1/definition/template/adl1.4` (Content-Type `application/xml`). Use a test instance or allow template overwrite while iterating.  
    Done: demo Fly enables Admin wipe + overwrite; `packages/reporting/deploy/ehrbase/reset-db.sh -y` deletes all EHRs/templates then runs `seed-templates.sh` (includes Imaging report EU). Compositions are not seeded by reset (`seed-composition.sh` remains optional for smoke tests).
-3. **Hub reporting app:** default template `Imaging report EU`; local drafts from the open study; sectioned editor (History / Examination / Impression / Recommendation); Sync creates/updates FLAT compositions in EHRbase. FLAT path fixture: `packages/reporting/openehr/eu-flat-example.json`. Implements “store and edit” for the EU template.  
+3. **openEHR reporting app:** default template `Imaging report EU`; local drafts from the open study; sectioned editor (History / Examination / Impression / Recommendation); Sync creates/updates FLAT compositions in EHRbase. FLAT path fixture: `packages/reporting/openehr/eu-flat-example.json`. Implements “store and edit” for the EU template.  
    Done (with compact form + **Download FHIR Bundle** after Sync).
 4. Fetch web template / AQL checks as needed while locking FLAT paths.  
    Done: `packages/reporting/deploy/ehrbase/verify-eu-flat.sh` (WT + FLAT example refresh + create + AQL + path asserts).

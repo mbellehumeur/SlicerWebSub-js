@@ -350,7 +350,7 @@ export function buildDemoCdaXml(state?: AppState | null): string {
     <assignedCustodian>
       <representedCustodianOrganization>
         <id root="2.16.840.1.113883.19.5"/>
-        <name>Hub reporting demo</name>
+        <name>openEHR reporting demo</name>
       </representedCustodianOrganization>
     </assignedCustodian>
   </custodian>

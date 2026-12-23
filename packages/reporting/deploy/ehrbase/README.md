@@ -1,6 +1,6 @@
 # EHRbase on Fly.io (`imaging-openehr`)
 
-Demo EHRbase + preconfigured Postgres for Hub reporting / openEHR templates.
+Demo EHRbase + preconfigured Postgres for the openEHR reporting app / openEHR templates.
 
 | App | URL |
 |---|---|
@@ -63,7 +63,7 @@ Not part of `reset-db.sh`. Creates EHR subject `idc` / `EAY131-8931826` + rich F
 ./seed-composition.sh
 ```
 
-Normal Hub reporting boots an in-memory draft from the open study and only writes compositions on Sync.
+The openEHR reporting app boots an in-memory draft from the open study and only writes compositions on Sync.
 
 ## Verify Imaging report EU FLAT
 

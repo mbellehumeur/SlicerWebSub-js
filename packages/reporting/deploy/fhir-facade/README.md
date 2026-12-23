@@ -47,4 +47,4 @@ fly apps create imaging-fhir   # once
 fly deploy -c fly.toml -a imaging-fhir --ha=false
 ```
 
-One machine kept running (`min_machines_running = 1`, `auto_stop_machines = off`, deploy `--ha=false`). CORS is open for the demo Hub reporting SPA.
+One machine kept running (`min_machines_running = 1`, `auto_stop_machines = off`, deploy `--ha=false`). CORS is open for the demo openEHR reporting SPA.

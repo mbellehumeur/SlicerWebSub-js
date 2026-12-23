@@ -239,8 +239,7 @@ export function idcCategoryFromFilterValue(value: string): string | null {
 }
 
 export const VIEWER_OPEN_TITLE_DISABLED = 'Subscribe to the hub first';
-export const VIEWER_OPEN_TITLE_REPORTING = 'Open IRA Report Creator';
-export const VIEWER_OPEN_TITLE_CDA = 'Open CDA report viewer';
+export const VIEWER_OPEN_TITLE_REPORTING = 'Open EU Imaging Report';
 export const VIEWER_OPEN_TITLE_AIRA = 'Open EUCAIM';
 export const VIEWER_OPEN_TITLE_CLASSROOM = 'Anatomical Planes';
 export const VIEWER_OPEN_TITLE_IRA = 'Open SlicerLive';
@@ -262,7 +261,6 @@ export const VIEWER_OPEN_TITLE_SEGROULETTE =
 
 export type ViewerKind =
   | 'reporting'
-  | 'cda'
   | 'aira'
   | 'classroom'
   | 'ira'
@@ -271,8 +269,6 @@ export type ViewerKind =
 
 const VIEWER_URLS_LOCAL: Record<ViewerKind, string> = {
   reporting: 'http://localhost:8150/',
-  // Same SPA as reporting; openCdaViewer adds ?format=cda.
-  cda: 'http://localhost:8150/',
   aira: 'http://localhost:8170/',
   classroom: 'http://localhost:8160/',
   ira: 'http://localhost:8130/ira/ira.html',
@@ -562,7 +558,6 @@ export function resolveViewerUrls(
   const origin = resolveMountOrigin(location, opts.hubOrigin);
   return {
     reporting: `${origin}/reporting-client/`,
-    cda: `${origin}/reporting-client/`,
     aira: `${origin}/ihe-aira-client/`,
     classroom: `${origin}/classroom-client/`,
     ira: `${origin}/slicerlive/`,

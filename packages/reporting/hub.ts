@@ -159,6 +159,8 @@ export type AppState = {
   openehrSyncDetail: string;
   /** FHIR document Bundle download in progress. */
   openehrFhirDownloading: boolean;
+  /** Right-panel report view: IHE IMR or IHE IDR. */
+  openehrView: 'ihe-imr' | 'ihe-idr';
   /** CDA ClinicalDocument loaded from XDS (right panel). */
   cdaReport: CdaReport | null;
   /** Last CDA load error (right panel). */
@@ -266,6 +268,7 @@ export function createInitialState(): AppState {
     openehrSyncing: false,
     openehrSyncDetail: '',
     openehrFhirDownloading: false,
+    openehrView: 'ihe-imr',
     cdaReport: null,
     cdaLoadError: '',
     cdaLoading: false,
@@ -1051,7 +1054,7 @@ export async function refreshReportContextFromStatus(
   state: AppState
 ): Promise<void> {
   if (!state.client || state.connection !== 'connected') {
-    state.segLoadDetail = 'Not connected to Slicer hub';
+    state.segLoadDetail = 'Not connected';
     notifyStudy(state);
     return;
   }
@@ -1423,7 +1426,7 @@ export async function requestPngFullSize(state: AppState): Promise<{
     state.client?.getSessionConfig?.()?.subscriberName?.trim() ||
     '';
   if (!state.client || !subscriber) {
-    return { ok: false, detail: 'Not connected to Slicer hub' };
+    return { ok: false, detail: 'Not connected' };
   }
   try {
     const result = await state.client.request({
@@ -1936,9 +1939,14 @@ function handleStructureReportUpdate(
   // focus the popup via their Window handle when segment count grows.
   if (n > prevCount) {
     try {
-      document.title = `● openEHR — ${n} segments`;
+      const baseTitle =
+        state.reportFormat === 'cda' ? 'CDA — Report' : 'EU Imaging Report';
+      document.title =
+        state.reportFormat === 'cda'
+          ? `● CDA — ${n} segments`
+          : `● EU Imaging Report — ${n} segments`;
       window.setTimeout(() => {
-        document.title = 'openEHR — Report';
+        document.title = baseTitle;
       }, 2500);
     } catch {
       /* ignore */

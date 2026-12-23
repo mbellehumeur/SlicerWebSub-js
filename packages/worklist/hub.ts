@@ -9,7 +9,6 @@ import HubClient, {
   HUB_OPEN_MODE_IDC,
   HUB_OPEN_MODE_LOCAL_DICOM,
   HUB_REPORTING_WINDOW_NAME,
-  HUB_CDA_WINDOW_NAME,
   HUB_AIRA_WINDOW_NAME,
   HUB_CLASSROOM_WINDOW_NAME,
   hubReportingPopupFeatures,
@@ -69,7 +68,6 @@ import {
   VIEWER_OPEN_TITLE_IRA,
   VIEWER_OPEN_TITLE_DISABLED,
   VIEWER_OPEN_TITLE_REPORTING,
-  VIEWER_OPEN_TITLE_CDA,
   VIEWER_OPEN_TITLE_AIRA,
   VIEWER_OPEN_TITLE_OHIF,
   VIEWER_OPEN_TITLE_SCENEVIEWS,
@@ -446,11 +444,6 @@ const CONNECTED_PRODUCT_BUTTONS: Array<{
     // UI label is "DICOM SR"
     id: 'openReportingBtn',
     match: (p) => matchesHubProduct(p, 'reporting'),
-  },
-  {
-    // CDA mode reporting SPA (`RPT-CDA`)
-    id: 'openCdaBtn',
-    match: (p) => matchesHubProduct(p, 'cda'),
   },
   {
     // UI label is "EUCAIM"
@@ -910,12 +903,6 @@ function hasConnectedReporting(state: AppState): boolean {
   );
 }
 
-function hasConnectedCda(state: AppState): boolean {
-  return [...state.connectedApps.values()].some((info) =>
-    matchesHubProduct(info.productName, 'cda')
-  );
-}
-
 function hasConnectedAira(state: AppState): boolean {
   return [...state.connectedApps.values()].some((info) =>
     matchesHubProduct(info.productName, 'aira')
@@ -1367,7 +1354,6 @@ function placeSlicerLiveWindow(win: Window): void {
 }
 
 const REPORTING_WINDOW_NAME = HUB_REPORTING_WINDOW_NAME;
-const CDA_WINDOW_NAME = HUB_CDA_WINDOW_NAME;
 const AIRA_WINDOW_NAME = HUB_AIRA_WINDOW_NAME;
 const CLASSROOM_WINDOW_NAME = HUB_CLASSROOM_WINDOW_NAME;
 
@@ -1375,7 +1361,6 @@ let slicerLiveWindow: Window | null = null;
 let slicerMirrorWindow: Window | null = null;
 let ohifWindow: Window | null = null;
 let reportingWindow: Window | null = null;
-let cdaWindow: Window | null = null;
 let airaWindow: Window | null = null;
 let classroomWindow: Window | null = null;
 
@@ -1474,7 +1459,7 @@ function popupFeaturesFromPlacement(place: PopupPlacement): string {
 
 function viewerPopupFeatures(kind: ViewerKind): string {
   const place =
-    kind === 'reporting' || kind === 'cda' || kind === 'aira'
+    kind === 'reporting' || kind === 'aira'
       ? reportingPopupPlacement()
       : kind === 'ira'
         ? iraPopupPlacement()
@@ -1485,10 +1470,9 @@ function viewerPopupFeatures(kind: ViewerKind): string {
             top: Math.max(0, Math.floor((window.screen.height - 600) / 2)),
           };
   const parts = [popupFeaturesFromPlacement(place)];
-  // Keep a Window handle for reporting / CDA / AIRA / IRA (needed for focus + resize).
+  // Keep a Window handle for reporting / AIRA / IRA (needed for focus + resize).
   if (
     kind !== 'reporting' &&
-    kind !== 'cda' &&
     kind !== 'aira' &&
     kind !== 'ira'
   ) {
@@ -1514,8 +1498,8 @@ function focusExistingReportingWindow(): boolean {
   return true;
 }
 
-/** Reclaim hubViewer-reporting by name (no navigation / no popup features). */
-function reclaimReportingWindowByName(opts?: { focus?: boolean }): boolean {
+/** Reclaim the named reporting window (no navigation / no popup features). */
+function reclaimReportingWindowByName(): boolean {
   let existing: Window | null = null;
   try {
     existing = window.open('', REPORTING_WINDOW_NAME);
@@ -1538,12 +1522,10 @@ function reclaimReportingWindowByName(opts?: { focus?: boolean }): boolean {
     }
     return false;
   }
-  if (opts?.focus !== false) {
-    try {
-      existing.focus();
-    } catch {
-      /* ignore */
-    }
+  try {
+    existing.focus();
+  } catch {
+    /* ignore */
   }
   reportingWindow = existing;
   return true;
@@ -1569,7 +1551,7 @@ function openReportingViewer(state: AppState): void {
   }
   applySpaParam(url);
   const place = reportingPopupPlacement();
-  // One open() only — named window reuses an existing hubViewer-reporting if any.
+  // One open() only — named window reuses an existing openehr-reporting if any.
   const win = window.open(
     url.toString(),
     REPORTING_WINDOW_NAME,
@@ -1577,129 +1559,14 @@ function openReportingViewer(state: AppState): void {
   );
   if (!win) {
     console.warn(
-      `${LOG_PREFIX} openEHR window.open blocked (popup blocker or no user gesture)`
+      `${LOG_PREFIX} EU Imaging Report window.open blocked (popup blocker or no user gesture)`
     );
     showHubInfoToast(
-      'Browser blocked opening openEHR — click openEHR or allow popups'
+      'Browser blocked opening EU Imaging Report — click EU Imaging Report or allow popups'
     );
     return;
   }
   reportingWindow = win;
-  placePopupWindow(win, place);
-}
-
-/**
- * Auto-open the openEHR report after ImagingStudy-open when it is not already
- * open. Leaves an existing reporting window unfocused so the viewer can keep
- * the foreground.
- */
-function ensureReportingViewer(
-  state: AppState,
-  opts?: { reason?: string }
-): void {
-  const reason = opts?.reason || 'open';
-  if (!state.client || state.connection !== 'connected') {
-    console.info(
-      `${LOG_PREFIX} ensure openEHR skip (${reason}): not connected`
-    );
-    return;
-  }
-  if (reportingWindow && !reportingWindow.closed) {
-    console.info(
-      `${LOG_PREFIX} ensure openEHR skip (${reason}): already open`
-    );
-    return;
-  }
-  reportingWindow = null;
-  if (
-    hasConnectedReporting(state) &&
-    reclaimReportingWindowByName({ focus: false })
-  ) {
-    console.info(
-      `${LOG_PREFIX} ensure openEHR (${reason}): reclaimed existing tab`
-    );
-    return;
-  }
-  console.info(
-    `${LOG_PREFIX} ensure openEHR launch (${reason}): opening reporting`
-  );
-  openReportingViewer(state);
-}
-
-function focusExistingCdaWindow(): boolean {
-  if (!cdaWindow || cdaWindow.closed) {
-    cdaWindow = null;
-    return false;
-  }
-  try {
-    cdaWindow.focus();
-  } catch {
-    /* ignore */
-  }
-  return true;
-}
-
-function reclaimCdaWindowByName(): boolean {
-  let existing: Window | null = null;
-  try {
-    existing = window.open('', CDA_WINDOW_NAME);
-  } catch {
-    return false;
-  }
-  if (!existing || existing.closed) return false;
-  let blank = false;
-  try {
-    const href = String(existing.location?.href || '');
-    blank = !href || href === 'about:blank';
-  } catch {
-    // Cross-origin CDA window — still focus if we got a handle.
-  }
-  if (blank) {
-    try {
-      existing.close();
-    } catch {
-      /* ignore */
-    }
-    return false;
-  }
-  try {
-    existing.focus();
-  } catch {
-    /* ignore */
-  }
-  cdaWindow = existing;
-  return true;
-}
-
-function openCdaViewer(state: AppState): void {
-  if (focusExistingCdaWindow()) return;
-
-  // Already on this topic — focus only, never another popup.
-  if (hasConnectedCda(state)) {
-    reclaimCdaWindowByName();
-    return;
-  }
-
-  const url = new URL(
-    resolveViewerUrls(undefined, spaResolveOpts(state)).cda
-  );
-  url.searchParams.set('format', 'cda');
-  if (state.topic) {
-    url.searchParams.set('topic', state.topic);
-  }
-  const token = state.client?.getConnectionState?.()?.token?.trim();
-  if (token) {
-    url.searchParams.set('id-token', token);
-  }
-  applySpaParam(url);
-  const place = reportingPopupPlacement();
-  const win = window.open(
-    url.toString(),
-    CDA_WINDOW_NAME,
-    viewerPopupFeatures('cda')
-  );
-  if (!win) return;
-  cdaWindow = win;
   placePopupWindow(win, place);
 }
 
@@ -1946,10 +1813,6 @@ export function handleClassroomOpenClick(
 export function openHubViewer(state: AppState, kind: ViewerKind): boolean {
   if (kind === 'reporting') {
     openReportingViewer(state);
-    return true;
-  }
-  if (kind === 'cda') {
-    openCdaViewer(state);
     return true;
   }
   if (kind === 'aira') {
@@ -2230,8 +2093,9 @@ function sampleIsNifti(sample: ViewerSampleHint): boolean {
 }
 
 /**
- * Auto-open after ImagingStudy-open:
+ * Auto-open in the study-Open click:
  * Slicer scenes / NIfTI → SlicerLive; CT/MR/PT → defaultViewer preference; else → OHIF.
+ * Viewers adopt the study from the worklist STATUS response.
  */
 function ensureViewerAfterOpen(
   state: AppState,
@@ -2309,7 +2173,6 @@ export function setViewerButtonsEnabled(
   );
   const buttons: Array<{ id: string; title: string }> = [
     { id: 'openReportingBtn', title: VIEWER_OPEN_TITLE_REPORTING },
-    { id: 'openCdaBtn', title: VIEWER_OPEN_TITLE_CDA },
     { id: 'openAiraBtn', title: VIEWER_OPEN_TITLE_AIRA },
     { id: 'openSt444Btn', title: t('chrome:anatomicalPlanes') },
     { id: 'openSlicerBtn', title: VIEWER_OPEN_TITLE_SLICER },
@@ -3061,7 +2924,6 @@ async function requestLiveSceneFromSlicer(state: AppState): Promise<void> {
     console.warn(`${LOG_PREFIX} LiveScene request skipped: not connected`);
     return;
   }
-  ensureReportingViewer(state, { reason: 'live-scene' });
   const subscriber =
     state.subscriberName ||
     state.client.getSessionConfig()?.subscriberName?.trim() ||
@@ -3106,7 +2968,6 @@ export async function handleWorklistSampleOpen(
   sampleId: string
 ): Promise<void> {
   dismissOpenStartHint();
-  ensureReportingViewer(state, { reason: 'open' });
   if (
     state.lastImagingStudyOpenContext.length &&
     state.openWorklistSampleId === sampleId
@@ -3218,7 +3079,6 @@ export async function publishSegrouletteOpen(
   entry: SegrouletteEntry
 ): Promise<void> {
   dismissOpenStartHint();
-  ensureReportingViewer(state, { reason: 'segroulette-open' });
   const sampleId = segrouletteSampleId(entry);
   if (
     state.lastImagingStudyOpenContext.length &&
@@ -3269,7 +3129,6 @@ export async function publishIdcRestSeriesOpen(
   }
 ): Promise<void> {
   dismissOpenStartHint();
-  ensureReportingViewer(state, { reason: 'idc-open' });
   const crdc = String(opts.crdcSeriesUuid || '').trim();
   if (!crdc) {
     throw new Error('Missing CRDC series UUID for IDC open');

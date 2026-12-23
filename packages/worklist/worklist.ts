@@ -158,7 +158,6 @@ function wireMenus(): void {
 function wireViewerButtons(state: AppState, onWorklistChanged: () => void): void {
   const map: Array<{ id: string; kind: ViewerKind }> = [
     { id: 'openReportingBtn', kind: 'reporting' },
-    { id: 'openCdaBtn', kind: 'cda' },
     { id: 'openAiraBtn', kind: 'aira' },
     { id: 'openIraBtn', kind: 'ira' },
     { id: 'openOhifBtn', kind: 'ohif' },

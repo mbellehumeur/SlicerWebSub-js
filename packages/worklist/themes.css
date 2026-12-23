@@ -1332,6 +1332,10 @@ button {
   letter-spacing: 0.02em;
 }
 
+.wl-viewer-label[hidden] {
+  display: none !important;
+}
+
 .wl-viewer-label-first {
   margin-left: 0;
 }
@@ -1347,6 +1351,7 @@ button {
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .wl-viewer-btn[hidden] {

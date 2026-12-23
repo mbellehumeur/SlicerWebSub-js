@@ -8,7 +8,12 @@ import {
 import { useSystem } from '@ohif/core';
 import {
   HUB_HANDSHOVER_WINDOW_NAME,
+  HUB_REPORTING_WINDOW_NAME,
   buildHandsHoverOpenUrl,
+  castReportingPopupPlacement,
+  hubReportingPopupFeatures,
+  isRunningInCloud,
+  placeHubPopupWindow,
 } from '@slicer-hub/client';
 import HubService from '../services/HubService';
 import EvidenceCreatorsDialog from './EvidenceCreatorsDialog';
@@ -182,6 +187,103 @@ function openHandsHoverFromHub(hubService: HubService): void {
   window.open(href, HUB_HANDSHOVER_WINDOW_NAME);
 }
 
+let reportingWindow: Window | null = null;
+
+function resolveOhifReportingClientUrl(
+  location: Location = window.location
+): string {
+  const path = String(location.pathname || '');
+  if (
+    isRunningInCloud(location) ||
+    /^\/ohif(\/|$)/i.test(path) ||
+    path.startsWith('/reporting-client')
+  ) {
+    return `${location.origin.replace(/\/$/, '')}/reporting-client/`;
+  }
+  return 'http://localhost:8150/';
+}
+
+function focusExistingReportingWindow(): boolean {
+  if (!reportingWindow || reportingWindow.closed) {
+    reportingWindow = null;
+    return false;
+  }
+  try {
+    reportingWindow.focus();
+  } catch {
+    /* ignore */
+  }
+  return true;
+}
+
+function openReportingFromHub(hubService: HubService): void {
+  if (focusExistingReportingWindow()) {
+    return;
+  }
+  const topic = hubService.getSessionConfig()?.topic?.trim() ?? '';
+  const token = String(hubService.getConnectionState()?.token || '').trim();
+  const url = new URL(resolveOhifReportingClientUrl());
+  if (topic) {
+    url.searchParams.set('topic', topic);
+  }
+  if (token) {
+    url.searchParams.set('id-token', token);
+  }
+  const place = castReportingPopupPlacement();
+  const win = window.open(
+    url.toString(),
+    HUB_REPORTING_WINDOW_NAME,
+    hubReportingPopupFeatures(place)
+  );
+  if (!win) {
+    return;
+  }
+  reportingWindow = win;
+  placeHubPopupWindow(win, place);
+}
+
+function OpenEhrButton({
+  wsState,
+  onClick,
+}: {
+  wsState: string;
+  onClick: () => void;
+}) {
+  const connected = wsState === 'connected';
+  const connecting = wsState === 'connecting';
+  const colorClass = !connected
+    ? connecting
+      ? 'text-yellow-400'
+      : 'text-muted-foreground opacity-80'
+    : 'text-foreground';
+  const tooltip = connected
+    ? 'openEHR — report'
+    : 'openEHR (connect first)';
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={!connected}
+            className={`hover:bg-muted px-2 ${colorClass} ${
+              connecting ? 'animate-pulse' : ''
+            }`}
+            aria-label="openEHR"
+            onClick={onClick}
+          >
+            openEHR
+          </Button>
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{tooltip}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 function conferenceTooltip(
   connected: boolean,
   conferenceActive: boolean,
@@ -328,6 +430,10 @@ function HubHeaderStatus() {
         <HandsHoverButton
           wsState={status.wsState}
           onClick={() => openHandsHoverFromHub(hubService)}
+        />
+        <OpenEhrButton
+          wsState={status.wsState}
+          onClick={() => openReportingFromHub(hubService)}
         />
         <EvidenceCreatorsButton
           wsState={status.wsState}

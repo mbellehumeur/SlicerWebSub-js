@@ -1,6 +1,6 @@
 # NIST XDS Toolkit on Fly.io (`imaging-xds`)
 
-Demo XDS Registry + Repository (XDS-I.b document exchange) for Hub reporting CDA mode (`?format=cda`).
+Demo XDS Registry + Repository (XDS-I.b document exchange) for openEHR reporting CDA mode (`?format=cda`).
 
 Vendored from [medblocks/xds-starter](https://github.com/medblocks/xds-starter) (based on [ahdis/xdstools-docker](https://github.com/ahdis/xdstools-docker)).
 

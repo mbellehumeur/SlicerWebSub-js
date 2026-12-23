@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Worklist</title>
   <link rel="icon" type="image/png" href="./3DSlicer-DesktopIcon.png">
-  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="themes.css?v=show-idc-explore">
 </head>
 <body>
   <div id="app">
@@ -219,24 +219,16 @@
             title="Subscribe to the hub first"
             disabled
           >
-            openEHR
+            EU Imaging Report
           </button>
-          <button
-            type="button"
-            id="openCdaBtn"
-            class="wl-viewer-btn"
-            title="Subscribe to the hub first"
-            disabled
-          >
-            CDA
-          </button>
-          <span class="wl-viewer-label" data-i18n="chrome:qualityNoteCreators">Quality Note Creators:</span>
+          <span class="wl-viewer-label" data-i18n="chrome:qualityNoteCreators" hidden>Quality Note Creators:</span>
           <button
             type="button"
             id="openAiraBtn"
             class="wl-viewer-btn"
             title="Subscribe to the hub first"
             disabled
+            hidden
           >
             EUCAIM
           </button>
@@ -697,6 +689,6 @@
     </div>
   </div>
 
-  <script type="module" src="worklist.js?v=rpt-overlap"></script>
+  <script type="module" src="worklist.js?v=show-idc-explore"></script>
 </body>
 </html>

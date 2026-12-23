@@ -21,7 +21,7 @@ import {
   type ViewerKind,
 } from './config';
 
-const TITLE_DISABLED = 'Subscribe to the hub first';
+const TITLE_DISABLED = 'Subscribe first';
 const TITLE_SLICER = '3D Slicer Image Display (connect from Slicer)';
 const TITLE_IRA = 'Open SlicerLive';
 const TITLE_IRA_ONLINE = 'SlicerLive is connected on this topic';

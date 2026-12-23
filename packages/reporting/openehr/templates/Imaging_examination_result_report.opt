@@ -27,7 +27,7 @@
         </terminology_id>
         <code_string>en</code_string>
       </language>
-      <purpose>Demo imaging examination result report for Hub reporting / EHRbase.</purpose>
+      <purpose>Demo imaging examination result report for openEHR reporting / EHRbase.</purpose>
     </details>
   </description>
   <uid>

@@ -1,4 +1,4 @@
-  <!-- Demo-only CORS for Hub reporting CDA mode (no PHI on this instance). -->
+  <!-- Demo-only CORS for openEHR reporting CDA mode (no PHI on this instance). -->
   <filter>
     <filter-name>CorsFilter</filter-name>
     <filter-class>org.apache.catalina.filters.CorsFilter</filter-class>

@@ -82,7 +82,7 @@ Separate from the Hub demo composition templates above. Source template + compil
 
 Sections (`SECTION.adhoc.v1`): History, Examination, Impression, Recommendation. The Examination section holds `OBSERVATION.imaging_exam_result.v1` with slots filled for anatomical location, imaging exam, report PDF (`at0045`), imaging service, series, requester (`at0027`/`at0030`), distribution list, and key image (`at0046`). Accession number is Receiver order identifier `at0031`. Study Instance UID is `at0092`.
 
-Hub reporting defaults to this template (`EU_TEMPLATE_ID` in `../openehr-eu.ts`), builds local drafts from the open study, edits them in a sectioned UI, and Syncs FLAT compositions (path fixture `eu-flat-example.json`). Uploaded with the other production OPTs by `seed-templates.sh` / `reset-db.sh`.
+The openEHR reporting app defaults to this template (`EU_TEMPLATE_ID` in `../openehr-eu.ts`), builds local drafts from the open study, edits them in a sectioned UI, and Syncs FLAT compositions (path fixture `eu-flat-example.json`). Uploaded with the other production OPTs by `seed-templates.sh` / `reset-db.sh`.
 
 ## Load into EHRbase
 

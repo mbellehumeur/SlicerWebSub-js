@@ -72,7 +72,7 @@ const en: ReportingChrome = {
   noMeasurements:
     'No measurements yet. Use + on a segmentation to add one, or receive a TID1500 SR.',
   refreshFromImageDisplay: 'Refresh from Image Display',
-  notConnectedToHub: 'Not connected to Slicer hub',
+  notConnectedToHub: 'Not connected',
   worklistNoOpenStudy: 'Worklist responded with no open study',
 };
 
@@ -110,7 +110,7 @@ const de: ReportingChrome = {
   noMeasurements:
     'Noch keine Messungen. Mit + an einer Segmentierung eine hinzufügen oder einen TID1500-SR empfangen.',
   refreshFromImageDisplay: 'Vom Image Display aktualisieren',
-  notConnectedToHub: 'Nicht mit dem Hub-Hub verbunden',
+  notConnectedToHub: 'Nicht verbunden',
   worklistNoOpenStudy: 'Die Worklist meldete keine offene Studie',
 };
 
@@ -148,7 +148,7 @@ const fr: ReportingChrome = {
   noMeasurements:
     'Aucune mesure pour le moment. Utilisez + sur une segmentation pour en ajouter une, ou recevez un SR TID1500.',
   refreshFromImageDisplay: 'Actualiser depuis Image Display',
-  notConnectedToHub: 'Non connecté au hub Hub',
+  notConnectedToHub: 'Non connecté',
   worklistNoOpenStudy: 'La liste de travail a répondu sans étude ouverte',
 };
 
@@ -186,7 +186,7 @@ const es: ReportingChrome = {
   noMeasurements:
     'Aún no hay mediciones. Usa + en una segmentación para añadir una, o recibe un SR TID1500.',
   refreshFromImageDisplay: 'Actualizar desde Image Display',
-  notConnectedToHub: 'Sin conexión al hub Hub',
+  notConnectedToHub: 'Sin conexión',
   worklistNoOpenStudy:
     'La lista de trabajo respondió que no hay ningún estudio abierto',
 };
@@ -225,7 +225,7 @@ const ca: ReportingChrome = {
   noMeasurements:
     'Encara no hi ha mesures. Useu + en una segmentació per afegir-ne una, o rebeu un SR TID1500.',
   refreshFromImageDisplay: 'Actualitzar des d’Image Display',
-  notConnectedToHub: 'No connectat al hub Hub',
+  notConnectedToHub: 'No connectat',
   worklistNoOpenStudy: 'La llista de treball ha respost sense estudi obert',
 };
 
@@ -263,7 +263,7 @@ const it: ReportingChrome = {
   noMeasurements:
     'Ancora nessuna misurazione. Usa + su una segmentazione per aggiungerne una, oppure ricevi un SR TID1500.',
   refreshFromImageDisplay: 'Aggiorna da Image Display',
-  notConnectedToHub: 'Non connesso all’hub Hub',
+  notConnectedToHub: 'Non connesso',
   worklistNoOpenStudy: 'La worklist ha risposto senza nessuno studio aperto',
 };
 
@@ -301,7 +301,7 @@ const pt: ReportingChrome = {
   noMeasurements:
     'Ainda não há medições. Use + numa segmentação para adicionar uma, ou receba um SR TID1500.',
   refreshFromImageDisplay: 'Atualizar a partir do Image Display',
-  notConnectedToHub: 'Sem ligação ao hub Hub',
+  notConnectedToHub: 'Sem ligação',
   worklistNoOpenStudy: 'A worklist respondeu sem nenhum estudo aberto',
 };
 
@@ -339,7 +339,7 @@ const ko: ReportingChrome = {
   noMeasurements:
     '아직 측정이 없습니다. 세그멘테이션의 +로 추가하거나 TID1500 SR을 받으세요.',
   refreshFromImageDisplay: 'Image Display에서 새로고침',
-  notConnectedToHub: 'Hub 허브에 연결되지 않음',
+  notConnectedToHub: '연결되지 않음',
   worklistNoOpenStudy: '워크리스트가 열린 검사 없이 응답했습니다',
 };
 
@@ -377,7 +377,7 @@ const pl: ReportingChrome = {
   noMeasurements:
     'Brak jeszcze pomiarów. Użyj + przy segmentacji, aby dodać, albo odbierz SR TID1500.',
   refreshFromImageDisplay: 'Odśwież z Image Display',
-  notConnectedToHub: 'Brak połączenia z hubem Hub',
+  notConnectedToHub: 'Brak połączenia',
   worklistNoOpenStudy: 'Worklist odpowiedziała bez otwartego badania',
 };
 
@@ -415,7 +415,7 @@ const uk: ReportingChrome = {
   noMeasurements:
     'Ще немає вимірювань. Використайте + на сегментації, щоб додати, або отримайте SR TID1500.',
   refreshFromImageDisplay: 'Оновити з Image Display',
-  notConnectedToHub: 'Немає з’єднання з Hub-хабом',
+  notConnectedToHub: 'Немає з’єднання',
   worklistNoOpenStudy: 'Робочий список відповів без відкритого дослідження',
 };
 
@@ -453,7 +453,7 @@ const cs: ReportingChrome = {
   noMeasurements:
     'Zatím žádná měření. Použijte + u segmentace pro přidání, nebo přijměte SR TID1500.',
   refreshFromImageDisplay: 'Obnovit z Image Display',
-  notConnectedToHub: 'Nepřipojeno k Hub hubu',
+  notConnectedToHub: 'Nepřipojeno',
   worklistNoOpenStudy: 'Worklist odpověděla bez otevřené studie',
 };
 
@@ -491,7 +491,7 @@ const nl: ReportingChrome = {
   noMeasurements:
     'Nog geen metingen. Gebruik + op een segmentatie om er een toe te voegen, of ontvang een TID1500-SR.',
   refreshFromImageDisplay: 'Vernieuwen vanaf Image Display',
-  notConnectedToHub: 'Niet verbonden met de Hub-hub',
+  notConnectedToHub: 'Niet verbonden',
   worklistNoOpenStudy: 'Worklist antwoordde zonder open studie',
 };
 
@@ -529,7 +529,7 @@ const el: ReportingChrome = {
   noMeasurements:
     'Δεν υπάρχουν ακόμη μετρήσεις. Χρησιμοποιήστε το + σε μια τμηματοποίηση για προσθήκη, ή λάβετε SR TID1500.',
   refreshFromImageDisplay: 'Ανανέωση από Image Display',
-  notConnectedToHub: 'Χωρίς σύνδεση στο Slicer hub',
+  notConnectedToHub: 'Χωρίς σύνδεση',
   worklistNoOpenStudy: 'Η λίστα εργασίας απάντησε χωρίς ανοιχτή μελέτη',
 };
 
@@ -567,7 +567,7 @@ const lv: ReportingChrome = {
   noMeasurements:
     'Vēl nav mērījumu. Izmantojiet + pie segmentācijas, lai pievienotu, vai saņemiet TID1500 SR.',
   refreshFromImageDisplay: 'Atsvaidzināt no Image Display',
-  notConnectedToHub: 'Nav savienojuma ar Slicer hub',
+  notConnectedToHub: 'Nav savienojuma',
   worklistNoOpenStudy: 'Darba saraksts atbildēja bez atvērta pētījuma',
 };
 
@@ -605,7 +605,7 @@ const hu: ReportingChrome = {
   noMeasurements:
     'Még nincs mérés. Használja a + jelet egy szegmentációnál a hozzáadáshoz, vagy fogadjon TID1500 SR-t.',
   refreshFromImageDisplay: 'Frissítés az Image Display-ről',
-  notConnectedToHub: 'Nincs kapcsolat a Hub hubbal',
+  notConnectedToHub: 'Nincs kapcsolat',
   worklistNoOpenStudy: 'A munkalista nyitott vizsgálat nélkül válaszolt',
 };
 
@@ -643,7 +643,7 @@ const lt: ReportingChrome = {
   noMeasurements:
     'Dar nėra matavimų. Naudokite + prie segmentacijos, kad pridėtumėte, arba gaukite TID1500 SR.',
   refreshFromImageDisplay: 'Atnaujinti iš Image Display',
-  notConnectedToHub: 'Nėra ryšio su Slicer hub',
+  notConnectedToHub: 'Nėra ryšio',
   worklistNoOpenStudy: 'Darbų sąrašas atsakė be atviro tyrimo',
 };
 
@@ -681,7 +681,7 @@ const ro: ReportingChrome = {
   noMeasurements:
     'Încă nu există măsurători. Folosiți + pe o segmentare pentru a adăuga una, sau primiți un SR TID1500.',
   refreshFromImageDisplay: 'Reîmprospătează din Image Display',
-  notConnectedToHub: 'Neconectat la hub-ul Hub',
+  notConnectedToHub: 'Neconectat',
   worklistNoOpenStudy: 'Lista de lucru a răspuns fără studiu deschis',
 };
 
@@ -719,7 +719,7 @@ const noRp: ReportingChrome = {
   noMeasurements:
     'Ingen målinger ennå. Bruk + på en segmentering for å legge til, eller motta en TID1500-SR.',
   refreshFromImageDisplay: 'Oppdater fra Image Display',
-  notConnectedToHub: 'Ikke tilkoblet Hub-huben',
+  notConnectedToHub: 'Ikke tilkoblet',
   worklistNoOpenStudy: 'Worklisten svarte uten åpen studie',
 };
 
@@ -757,7 +757,7 @@ const ar: ReportingChrome = {
   noMeasurements:
     'لا قياسات بعد. استخدم + على تجزئة لإضافة قياس، أو استلم TID1500 SR.',
   refreshFromImageDisplay: 'تحديث من Image Display',
-  notConnectedToHub: 'غير متصل بمركز Hub',
+  notConnectedToHub: 'غير متصل',
   worklistNoOpenStudy: 'استجابت قائمة العمل بدون دراسة مفتوحة',
 };
 

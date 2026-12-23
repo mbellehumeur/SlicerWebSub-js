@@ -4876,7 +4876,7 @@ var en4 = {
   noSegmentations: "No segmentations from Image Display yet. Refresh to load the SEG catalog.",
   noMeasurements: "No measurements yet. Use + on a segmentation to add one, or receive a TID1500 SR.",
   refreshFromImageDisplay: "Refresh from Image Display",
-  notConnectedToHub: "Not connected to Slicer hub",
+  notConnectedToHub: "Not connected",
   worklistNoOpenStudy: "Worklist responded with no open study"
 };
 var de4 = {
@@ -4911,7 +4911,7 @@ var de4 = {
   noSegmentations: "Noch keine Segmentierungen vom Image Display. Aktualisieren, um den SEG-Katalog zu laden.",
   noMeasurements: "Noch keine Messungen. Mit + an einer Segmentierung eine hinzuf\xFCgen oder einen TID1500-SR empfangen.",
   refreshFromImageDisplay: "Vom Image Display aktualisieren",
-  notConnectedToHub: "Nicht mit dem Hub-Hub verbunden",
+  notConnectedToHub: "Nicht verbunden",
   worklistNoOpenStudy: "Die Worklist meldete keine offene Studie"
 };
 var fr4 = {
@@ -4946,7 +4946,7 @@ var fr4 = {
   noSegmentations: "Aucune segmentation depuis Image Display pour le moment. Actualisez pour charger le catalogue SEG.",
   noMeasurements: "Aucune mesure pour le moment. Utilisez + sur une segmentation pour en ajouter une, ou recevez un SR TID1500.",
   refreshFromImageDisplay: "Actualiser depuis Image Display",
-  notConnectedToHub: "Non connect\xE9 au hub Hub",
+  notConnectedToHub: "Non connect\xE9",
   worklistNoOpenStudy: "La liste de travail a r\xE9pondu sans \xE9tude ouverte"
 };
 var es4 = {
@@ -4981,7 +4981,7 @@ var es4 = {
   noSegmentations: "A\xFAn no hay segmentaciones desde Image Display. Actualiza para cargar el cat\xE1logo SEG.",
   noMeasurements: "A\xFAn no hay mediciones. Usa + en una segmentaci\xF3n para a\xF1adir una, o recibe un SR TID1500.",
   refreshFromImageDisplay: "Actualizar desde Image Display",
-  notConnectedToHub: "Sin conexi\xF3n al hub Hub",
+  notConnectedToHub: "Sin conexi\xF3n",
   worklistNoOpenStudy: "La lista de trabajo respondi\xF3 que no hay ning\xFAn estudio abierto"
 };
 var ca3 = {
@@ -5016,7 +5016,7 @@ var ca3 = {
   noSegmentations: "Encara no hi ha segmentacions des d\u2019Image Display. Actualitzeu per carregar el cat\xE0leg SEG.",
   noMeasurements: "Encara no hi ha mesures. Useu + en una segmentaci\xF3 per afegir-ne una, o rebeu un SR TID1500.",
   refreshFromImageDisplay: "Actualitzar des d\u2019Image Display",
-  notConnectedToHub: "No connectat al hub Hub",
+  notConnectedToHub: "No connectat",
   worklistNoOpenStudy: "La llista de treball ha respost sense estudi obert"
 };
 var it4 = {
@@ -5051,7 +5051,7 @@ var it4 = {
   noSegmentations: "Ancora nessuna segmentazione da Image Display. Aggiorna per caricare il catalogo SEG.",
   noMeasurements: "Ancora nessuna misurazione. Usa + su una segmentazione per aggiungerne una, oppure ricevi un SR TID1500.",
   refreshFromImageDisplay: "Aggiorna da Image Display",
-  notConnectedToHub: "Non connesso all\u2019hub Hub",
+  notConnectedToHub: "Non connesso",
   worklistNoOpenStudy: "La worklist ha risposto senza nessuno studio aperto"
 };
 var pt5 = {
@@ -5086,7 +5086,7 @@ var pt5 = {
   noSegmentations: "Ainda n\xE3o h\xE1 segmenta\xE7\xF5es do Image Display. Atualize para carregar o cat\xE1logo SEG.",
   noMeasurements: "Ainda n\xE3o h\xE1 medi\xE7\xF5es. Use + numa segmenta\xE7\xE3o para adicionar uma, ou receba um SR TID1500.",
   refreshFromImageDisplay: "Atualizar a partir do Image Display",
-  notConnectedToHub: "Sem liga\xE7\xE3o ao hub Hub",
+  notConnectedToHub: "Sem liga\xE7\xE3o",
   worklistNoOpenStudy: "A worklist respondeu sem nenhum estudo aberto"
 };
 var ko3 = {
@@ -5121,7 +5121,7 @@ var ko3 = {
   noSegmentations: "\uC544\uC9C1 Image Display\uC5D0\uC11C \uAC00\uC838\uC628 \uC138\uADF8\uBA58\uD14C\uC774\uC158\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC0C8\uB85C\uACE0\uCE68\uD558\uC5EC SEG \uCE74\uD0C8\uB85C\uADF8\uB97C \uBD88\uB7EC\uC624\uC138\uC694.",
   noMeasurements: "\uC544\uC9C1 \uCE21\uC815\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC138\uADF8\uBA58\uD14C\uC774\uC158\uC758 +\uB85C \uCD94\uAC00\uD558\uAC70\uB098 TID1500 SR\uC744 \uBC1B\uC73C\uC138\uC694.",
   refreshFromImageDisplay: "Image Display\uC5D0\uC11C \uC0C8\uB85C\uACE0\uCE68",
-  notConnectedToHub: "Hub \uD5C8\uBE0C\uC5D0 \uC5F0\uACB0\uB418\uC9C0 \uC54A\uC74C",
+  notConnectedToHub: "\uC5F0\uACB0\uB418\uC9C0 \uC54A\uC74C",
   worklistNoOpenStudy: "\uC6CC\uD06C\uB9AC\uC2A4\uD2B8\uAC00 \uC5F4\uB9B0 \uAC80\uC0AC \uC5C6\uC774 \uC751\uB2F5\uD588\uC2B5\uB2C8\uB2E4"
 };
 var pl3 = {
@@ -5156,7 +5156,7 @@ var pl3 = {
   noSegmentations: "Brak jeszcze segmentacji z Image Display. Od\u015Bwie\u017C, aby wczyta\u0107 katalog SEG.",
   noMeasurements: "Brak jeszcze pomiar\xF3w. U\u017Cyj + przy segmentacji, aby doda\u0107, albo odbierz SR TID1500.",
   refreshFromImageDisplay: "Od\u015Bwie\u017C z Image Display",
-  notConnectedToHub: "Brak po\u0142\u0105czenia z hubem Hub",
+  notConnectedToHub: "Brak po\u0142\u0105czenia",
   worklistNoOpenStudy: "Worklist odpowiedzia\u0142a bez otwartego badania"
 };
 var uk3 = {
@@ -5191,7 +5191,7 @@ var uk3 = {
   noSegmentations: "\u0429\u0435 \u043D\u0435\u043C\u0430\u0454 \u0441\u0435\u0433\u043C\u0435\u043D\u0442\u0430\u0446\u0456\u0439 \u0437 Image Display. \u041E\u043D\u043E\u0432\u0456\u0442\u044C, \u0449\u043E\u0431 \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0438\u0442\u0438 \u043A\u0430\u0442\u0430\u043B\u043E\u0433 SEG.",
   noMeasurements: "\u0429\u0435 \u043D\u0435\u043C\u0430\u0454 \u0432\u0438\u043C\u0456\u0440\u044E\u0432\u0430\u043D\u044C. \u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u0439\u0442\u0435 + \u043D\u0430 \u0441\u0435\u0433\u043C\u0435\u043D\u0442\u0430\u0446\u0456\u0457, \u0449\u043E\u0431 \u0434\u043E\u0434\u0430\u0442\u0438, \u0430\u0431\u043E \u043E\u0442\u0440\u0438\u043C\u0430\u0439\u0442\u0435 SR TID1500.",
   refreshFromImageDisplay: "\u041E\u043D\u043E\u0432\u0438\u0442\u0438 \u0437 Image Display",
-  notConnectedToHub: "\u041D\u0435\u043C\u0430\u0454 \u0437\u2019\u0454\u0434\u043D\u0430\u043D\u043D\u044F \u0437 Hub-\u0445\u0430\u0431\u043E\u043C",
+  notConnectedToHub: "\u041D\u0435\u043C\u0430\u0454 \u0437\u2019\u0454\u0434\u043D\u0430\u043D\u043D\u044F",
   worklistNoOpenStudy: "\u0420\u043E\u0431\u043E\u0447\u0438\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u0432\u0456\u0434\u043F\u043E\u0432\u0456\u0432 \u0431\u0435\u0437 \u0432\u0456\u0434\u043A\u0440\u0438\u0442\u043E\u0433\u043E \u0434\u043E\u0441\u043B\u0456\u0434\u0436\u0435\u043D\u043D\u044F"
 };
 var cs4 = {
@@ -5226,7 +5226,7 @@ var cs4 = {
   noSegmentations: "Zat\xEDm \u017E\xE1dn\xE9 segmentace z Image Display. Obnovte pro na\u010Dten\xED katalogu SEG.",
   noMeasurements: "Zat\xEDm \u017E\xE1dn\xE1 m\u011B\u0159en\xED. Pou\u017Eijte + u segmentace pro p\u0159id\xE1n\xED, nebo p\u0159ijm\u011Bte SR TID1500.",
   refreshFromImageDisplay: "Obnovit z Image Display",
-  notConnectedToHub: "Nep\u0159ipojeno k Hub hubu",
+  notConnectedToHub: "Nep\u0159ipojeno",
   worklistNoOpenStudy: "Worklist odpov\u011Bd\u011Bla bez otev\u0159en\xE9 studie"
 };
 var nl3 = {
@@ -5261,7 +5261,7 @@ var nl3 = {
   noSegmentations: "Nog geen segmentaties van Image Display. Vernieuw om de SEG-catalogus te laden.",
   noMeasurements: "Nog geen metingen. Gebruik + op een segmentatie om er een toe te voegen, of ontvang een TID1500-SR.",
   refreshFromImageDisplay: "Vernieuwen vanaf Image Display",
-  notConnectedToHub: "Niet verbonden met de Hub-hub",
+  notConnectedToHub: "Niet verbonden",
   worklistNoOpenStudy: "Worklist antwoordde zonder open studie"
 };
 var el3 = {
@@ -5296,7 +5296,7 @@ var el3 = {
   noSegmentations: "\u0394\u03B5\u03BD \u03C5\u03C0\u03AC\u03C1\u03C7\u03BF\u03C5\u03BD \u03B1\u03BA\u03CC\u03BC\u03B7 \u03C4\u03BC\u03B7\u03BC\u03B1\u03C4\u03BF\u03C0\u03BF\u03B9\u03AE\u03C3\u03B5\u03B9\u03C2 \u03B1\u03C0\u03CC \u03C4\u03BF Image Display. \u0391\u03BD\u03B1\u03BD\u03B5\u03CE\u03C3\u03C4\u03B5 \u03B3\u03B9\u03B1 \u03C6\u03CC\u03C1\u03C4\u03C9\u03C3\u03B7 \u03C4\u03BF\u03C5 \u03BA\u03B1\u03C4\u03B1\u03BB\u03CC\u03B3\u03BF\u03C5 SEG.",
   noMeasurements: "\u0394\u03B5\u03BD \u03C5\u03C0\u03AC\u03C1\u03C7\u03BF\u03C5\u03BD \u03B1\u03BA\u03CC\u03BC\u03B7 \u03BC\u03B5\u03C4\u03C1\u03AE\u03C3\u03B5\u03B9\u03C2. \u03A7\u03C1\u03B7\u03C3\u03B9\u03BC\u03BF\u03C0\u03BF\u03B9\u03AE\u03C3\u03C4\u03B5 \u03C4\u03BF + \u03C3\u03B5 \u03BC\u03B9\u03B1 \u03C4\u03BC\u03B7\u03BC\u03B1\u03C4\u03BF\u03C0\u03BF\u03AF\u03B7\u03C3\u03B7 \u03B3\u03B9\u03B1 \u03C0\u03C1\u03BF\u03C3\u03B8\u03AE\u03BA\u03B7, \u03AE \u03BB\u03AC\u03B2\u03B5\u03C4\u03B5 SR TID1500.",
   refreshFromImageDisplay: "\u0391\u03BD\u03B1\u03BD\u03AD\u03C9\u03C3\u03B7 \u03B1\u03C0\u03CC Image Display",
-  notConnectedToHub: "\u03A7\u03C9\u03C1\u03AF\u03C2 \u03C3\u03CD\u03BD\u03B4\u03B5\u03C3\u03B7 \u03C3\u03C4\u03BF Slicer hub",
+  notConnectedToHub: "\u03A7\u03C9\u03C1\u03AF\u03C2 \u03C3\u03CD\u03BD\u03B4\u03B5\u03C3\u03B7",
   worklistNoOpenStudy: "\u0397 \u03BB\u03AF\u03C3\u03C4\u03B1 \u03B5\u03C1\u03B3\u03B1\u03C3\u03AF\u03B1\u03C2 \u03B1\u03C0\u03AC\u03BD\u03C4\u03B7\u03C3\u03B5 \u03C7\u03C9\u03C1\u03AF\u03C2 \u03B1\u03BD\u03BF\u03B9\u03C7\u03C4\u03AE \u03BC\u03B5\u03BB\u03AD\u03C4\u03B7"
 };
 var lv3 = {
@@ -5331,7 +5331,7 @@ var lv3 = {
   noSegmentations: "V\u0113l nav segment\u0101ciju no Image Display. Atsvaidziniet, lai iel\u0101d\u0113tu SEG katalogu.",
   noMeasurements: "V\u0113l nav m\u0113r\u012Bjumu. Izmantojiet + pie segment\u0101cijas, lai pievienotu, vai sa\u0146emiet TID1500 SR.",
   refreshFromImageDisplay: "Atsvaidzin\u0101t no Image Display",
-  notConnectedToHub: "Nav savienojuma ar Slicer hub",
+  notConnectedToHub: "Nav savienojuma",
   worklistNoOpenStudy: "Darba saraksts atbild\u0113ja bez atv\u0113rta p\u0113t\u012Bjuma"
 };
 var hu3 = {
@@ -5366,7 +5366,7 @@ var hu3 = {
   noSegmentations: "M\xE9g nincs szegment\xE1ci\xF3 az Image Display-r\u0151l. Friss\xEDtsen a SEG-katal\xF3gus bet\xF6lt\xE9s\xE9hez.",
   noMeasurements: "M\xE9g nincs m\xE9r\xE9s. Haszn\xE1lja a + jelet egy szegment\xE1ci\xF3n\xE1l a hozz\xE1ad\xE1shoz, vagy fogadjon TID1500 SR-t.",
   refreshFromImageDisplay: "Friss\xEDt\xE9s az Image Display-r\u0151l",
-  notConnectedToHub: "Nincs kapcsolat a Hub hubbal",
+  notConnectedToHub: "Nincs kapcsolat",
   worklistNoOpenStudy: "A munkalista nyitott vizsg\xE1lat n\xE9lk\xFCl v\xE1laszolt"
 };
 var lt4 = {
@@ -5401,7 +5401,7 @@ var lt4 = {
   noSegmentations: "Dar n\u0117ra segmentacij\u0173 i\u0161 Image Display. Atnaujinkite, kad \u012Fkeltum\u0117te SEG katalog\u0105.",
   noMeasurements: "Dar n\u0117ra matavim\u0173. Naudokite + prie segmentacijos, kad prid\u0117tum\u0117te, arba gaukite TID1500 SR.",
   refreshFromImageDisplay: "Atnaujinti i\u0161 Image Display",
-  notConnectedToHub: "N\u0117ra ry\u0161io su Slicer hub",
+  notConnectedToHub: "N\u0117ra ry\u0161io",
   worklistNoOpenStudy: "Darb\u0173 s\u0105ra\u0161as atsak\u0117 be atviro tyrimo"
 };
 var ro3 = {
@@ -5436,7 +5436,7 @@ var ro3 = {
   noSegmentations: "\xCEnc\u0103 nu exist\u0103 segment\u0103ri din Image Display. Re\xEEmprosp\u0103ta\u021Bi pentru a \xEEnc\u0103rca catalogul SEG.",
   noMeasurements: "\xCEnc\u0103 nu exist\u0103 m\u0103sur\u0103tori. Folosi\u021Bi + pe o segmentare pentru a ad\u0103uga una, sau primi\u021Bi un SR TID1500.",
   refreshFromImageDisplay: "Re\xEEmprosp\u0103teaz\u0103 din Image Display",
-  notConnectedToHub: "Neconectat la hub-ul Hub",
+  notConnectedToHub: "Neconectat",
   worklistNoOpenStudy: "Lista de lucru a r\u0103spuns f\u0103r\u0103 studiu deschis"
 };
 var noRp = {
@@ -5471,7 +5471,7 @@ var noRp = {
   noSegmentations: "Ingen segmenteringer fra Image Display enn\xE5. Oppdater for \xE5 laste SEG-katalogen.",
   noMeasurements: "Ingen m\xE5linger enn\xE5. Bruk + p\xE5 en segmentering for \xE5 legge til, eller motta en TID1500-SR.",
   refreshFromImageDisplay: "Oppdater fra Image Display",
-  notConnectedToHub: "Ikke tilkoblet Hub-huben",
+  notConnectedToHub: "Ikke tilkoblet",
   worklistNoOpenStudy: "Worklisten svarte uten \xE5pen studie"
 };
 var ar4 = {
@@ -5506,7 +5506,7 @@ var ar4 = {
   noSegmentations: "\u0644\u0627 \u062A\u062C\u0632\u0626\u0627\u062A \u0645\u0646 Image Display \u0628\u0639\u062F. \u062D\u062F\u0651\u062B \u0644\u062A\u062D\u0645\u064A\u0644 \u0643\u062A\u0627\u0644\u0648\u062C SEG.",
   noMeasurements: "\u0644\u0627 \u0642\u064A\u0627\u0633\u0627\u062A \u0628\u0639\u062F. \u0627\u0633\u062A\u062E\u062F\u0645 + \u0639\u0644\u0649 \u062A\u062C\u0632\u0626\u0629 \u0644\u0625\u0636\u0627\u0641\u0629 \u0642\u064A\u0627\u0633\u060C \u0623\u0648 \u0627\u0633\u062A\u0644\u0645 TID1500 SR.",
   refreshFromImageDisplay: "\u062A\u062D\u062F\u064A\u062B \u0645\u0646 Image Display",
-  notConnectedToHub: "\u063A\u064A\u0631 \u0645\u062A\u0635\u0644 \u0628\u0645\u0631\u0643\u0632 Hub",
+  notConnectedToHub: "\u063A\u064A\u0631 \u0645\u062A\u0635\u0644",
   worklistNoOpenStudy: "\u0627\u0633\u062A\u062C\u0627\u0628\u062A \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0639\u0645\u0644 \u0628\u062F\u0648\u0646 \u062F\u0631\u0627\u0633\u0629 \u0645\u0641\u062A\u0648\u062D\u0629"
 };
 var REPORTING_BY_LOCALE = {

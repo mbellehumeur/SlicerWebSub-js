@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>openEHR — Report</title>
-  <link rel="stylesheet" href="themes.css?v=anomaly-composition">
+  <title>EU Imaging Report</title>
+  <link rel="stylesheet" href="themes.css?v=view-ihe-idr">
 </head>
 <body>
   <div id="app">
     <header class="rp-header">
       <div class="rp-header-start">
-        <span class="rp-brand">openEHR</span>
+        <span class="rp-brand">EU Imaging Report</span>
         <button
           type="button"
           id="openWorklistBtn"
           class="rp-viewer-btn"
           data-i18n-rp="worklist"
-          title="Subscribe to the hub first"
+          title="Subscribe first"
           disabled
         >
           Worklist
@@ -25,7 +25,7 @@
           type="button"
           id="openOhifBtn"
           class="rp-viewer-btn"
-          title="Subscribe to the hub first"
+          title="Subscribe first"
           disabled
         >
           OHIF
@@ -70,7 +70,7 @@
           id="startConferenceBtn"
           class="rp-icon-btn"
           aria-label="Conferencing"
-          title="Subscribe to the hub first"
+          title="Subscribe first"
           disabled
         ></button>
         <button
@@ -164,7 +164,11 @@
             <div class="rp-empty" data-i18n-rp="noReportSelected">No report selected</div>
           </div>
         </section>
-        <section class="rp-panel rp-split-right" aria-label="openEHR composition">
+        <section class="rp-panel rp-split-right" aria-label="Imaging Report">
+          <div class="rp-section-head rp-panel-title-head rp-split-right-title">
+            <h2 class="rp-section-title" id="imagingReportTitle">Imaging Report</h2>
+            <div id="imagingReportActions" class="rp-split-right-actions"></div>
+          </div>
           <div id="openehrComposition" class="rp-openehr-display">
             <div class="rp-empty">Loading openEHR composition…</div>
           </div>
@@ -193,7 +197,7 @@
       </div>
       <div class="rp-modal-body">
         <p>
-          Hub reporting client — measurements and links to segmentations on
+          openEHR reporting — measurements and links to segmentations on
           the Image Display (<code>REPORTING_CLIENT</code>). SEG voxels stay in IRA.
         </p>
         <p class="rp-muted">Uses <code>@slicer-hub/client</code>.</p>
@@ -201,6 +205,6 @@
     </div>
   </div>
 
-  <script type="module" src="reporting.js?v=no-stl"></script>
+  <script type="module" src="reporting.js?v=view-ihe-idr"></script>
 </body>
 </html>

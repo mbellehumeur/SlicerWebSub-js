@@ -19,6 +19,8 @@ import {
 } from './config';
 import type { ReportMeasurement, SegCatalog, SegCatalogSegment } from './seg-catalog';
 import { enrichTerminologyFromSegdb } from './segdb-lookup';
+import { extractSubjectFromContext } from './openehr';
+import { reportMetaFromContext } from './report-meta';
 
 function escapeHtml(value: unknown): string {
   return String(value ?? '')
@@ -144,6 +146,36 @@ export function studyContextLabel(study: StudyInfo | null): {
     .filter(Boolean)
     .join('\n');
   return { text, title };
+}
+
+/** DICOM Patient ID from STATUS reportMeta, then ImagingStudy.subject. */
+function patientIdFromState(state: AppState): string {
+  const ctx = state.lastImagingStudyOpenContext;
+  const fromMeta = String(reportMetaFromContext(ctx)?.patientId || '').trim();
+  if (fromMeta) return fromMeta;
+  if (Array.isArray(ctx)) {
+    for (const item of ctx) {
+      if (!item || typeof item !== 'object') continue;
+      const row = item as { key?: unknown; resource?: Record<string, unknown> };
+      if (String(row.key || '').toLowerCase() !== 'study' || !row.resource) {
+        continue;
+      }
+      const subject = row.resource.subject as
+        | { identifier?: unknown }
+        | undefined;
+      const identifiers = Array.isArray(subject?.identifier)
+        ? subject.identifier
+        : [];
+      const first = identifiers[0];
+      if (first && typeof first === 'object') {
+        const value = String(
+          (first as { value?: unknown }).value || ''
+        ).trim();
+        if (value) return value;
+      }
+    }
+  }
+  return String(extractSubjectFromContext(ctx)?.subjectId || '').trim();
 }
 
 /** Worklist-style Current context: label + value. */
@@ -687,6 +719,74 @@ function segsAllVisible(state: AppState): boolean {
   return !Object.values(state.segmentVisible).some((v) => v === false);
 }
 
+export function renderOpenehrTitleActions(
+  container: HTMLElement,
+  state: AppState
+): void {
+  const isDraft = !String(state.openehrReport?.compositionUid || '').trim();
+  const viewLabel = state.openehrView === 'ihe-idr' ? 'IHE IDR' : 'IHE IMR';
+  container.innerHTML = `
+    <div class="rp-openehr-actions">
+      <div class="rp-openehr-download">
+        <span class="rp-openehr-download-label">Download:</span>
+        <div class="rp-openehr-download-wrap">
+          <button
+            type="button"
+            class="rp-openehr-download-select"
+            data-openehr-download-toggle
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            ${state.openehrFhirDownloading ? 'disabled' : ''}
+            title="${isDraft ? 'Sync to openEHR first' : 'Download HL7 Europe Imaging Report'}"
+          >
+            ${state.openehrFhirDownloading ? 'Downloading…' : 'EEHRx'}
+          </button>
+          <div
+            class="rp-openehr-download-menu"
+            data-openehr-download-menu
+            role="listbox"
+            hidden
+          >
+            <button type="button" role="option" data-openehr-download-format="eehrx">EEHRx</button>
+            <button type="button" role="option" data-openehr-download-format="cda">CDA</button>
+            <button type="button" role="option" data-openehr-download-format="hl7v2">HL7v2</button>
+          </div>
+        </div>
+      </div>
+      <div class="rp-openehr-view">
+        <span class="rp-openehr-download-label">View:</span>
+        <div class="rp-openehr-download-wrap">
+          <button
+            type="button"
+            class="rp-openehr-download-select"
+            data-openehr-view-toggle
+            aria-haspopup="listbox"
+            aria-expanded="false"
+          >
+            ${viewLabel}
+          </button>
+          <div
+            class="rp-openehr-download-menu"
+            data-openehr-view-menu
+            role="listbox"
+            hidden
+          >
+            <button type="button" role="option" data-openehr-view="ihe-imr">IHE IMR</button>
+            <button type="button" role="option" data-openehr-view="ihe-idr">IHE IDR</button>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="rp-openehr-sync-btn" id="uploadXdsBtn">
+        Upload to XDS
+      </button>
+      <button type="button" class="rp-openehr-sync-btn" data-openehr-sync
+        ${state.openehrSyncing ? 'disabled' : ''}>
+        ${state.openehrSyncing ? 'Syncing…' : 'Sync to openEHR'}
+      </button>
+    </div>
+  `;
+}
+
 export function renderOpenehrComposition(
   container: HTMLElement,
   state: AppState
@@ -697,22 +797,14 @@ export function renderOpenehrComposition(
   }
   if (state.openehrLoadError && !state.openehrReport) {
     container.innerHTML = `
-      <h2 class="rp-openehr-title">Imaging examination result composition</h2>
       <div class="rp-openehr-error">${escapeHtml(state.openehrLoadError)}</div>
-      <div class="rp-openehr-actions">
-        <button type="button" class="rp-openehr-sync-btn" data-openehr-sync>Sync to openEHR</button>
-      </div>
     `;
     return;
   }
   const report = state.openehrReport;
   if (!report) {
     container.innerHTML = `
-      <h2 class="rp-openehr-title">Imaging examination result composition</h2>
       <div class="rp-empty">No openEHR composition loaded</div>
-      <div class="rp-openehr-actions">
-        <button type="button" class="rp-openehr-sync-btn" data-openehr-sync>Sync to openEHR</button>
-      </div>
     `;
     return;
   }
@@ -824,26 +916,9 @@ export function renderOpenehrComposition(
   };
 
   container.innerHTML = `
-    <div class="rp-openehr-head">
-      <h2 class="rp-openehr-title">Imaging report EU${
-        isDraft ? ' <span class="rp-openehr-draft-badge">Draft</span>' : ''
-      }</h2>
-      <div class="rp-openehr-actions">
-        <button type="button" class="rp-openehr-sync-btn" data-openehr-fhir-download
-          ${isDraft || state.openehrFhirDownloading ? 'disabled' : ''}
-          title="${isDraft ? 'Sync to openEHR first' : 'Download HL7 Europe Imaging Report (EEHRxF) document Bundle'}">
-          ${state.openehrFhirDownloading ? 'Downloading…' : 'Download EEHRxF Bundle'}
-        </button>
-        <button type="button" class="rp-openehr-sync-btn" data-openehr-sync
-          ${state.openehrSyncing ? 'disabled' : ''}>
-          ${state.openehrSyncing ? 'Syncing…' : 'Sync to openEHR'}
-        </button>
-      </div>
-    </div>
-
     <section class="rp-openehr-section">
       <h3 class="rp-openehr-h">History</h3>
-      <div class="rp-openehr-form">
+      <div class="rp-openehr-form rp-openehr-form--history">
         ${field('bodyWeightKg', 'Body weight (kg)', report.bodyWeightKg || '', { size: 'short' })}
         ${field('heightCm', 'Height (cm)', report.heightCm || '', { size: 'short' })}
         ${field('gender', 'Gender', report.gender || '', { size: 'short' })}
@@ -859,6 +934,7 @@ export function renderOpenehrComposition(
         ${field('modality', 'Modality', report.modality || '', { size: 'short' })}
         ${field('targetBodySite', 'Body site', report.targetBodySite || '', { size: 'short' })}
         ${field('studyDate', 'Study date', report.studyDate || '', { size: 'short' })}
+        ${ro('Patient ID', patientIdFromState(state), 'short')}
         ${field('accession', 'Accession', report.accession || '', { size: 'short' })}
         ${field('clinicalIndication', 'Clinical indication', report.clinicalIndication || '', { multiline: true, size: 'full' })}
         ${field('findings', 'Imaging findings', report.findings || '', { multiline: true, size: 'full' })}
@@ -917,6 +993,11 @@ export function renderOpenehrComposition(
     ${
       state.openehrSyncDetail
         ? `<div class="rp-openehr-sync-detail">${escapeHtml(state.openehrSyncDetail)}</div>`
+        : ''
+    }
+    ${
+      isDraft
+        ? '<div class="rp-openehr-status"><span class="rp-openehr-draft-badge">Draft</span></div>'
         : ''
     }
   `;
