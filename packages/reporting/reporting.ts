@@ -78,11 +78,15 @@ import {
 import { loadDemoCdaReport, syncAppStateToCda } from './cda';
 import {
   createDraftOpenehrReport,
-  downloadFhirDocumentBundle,
   loadDemoOpenehrReport,
+  previewLocalEeHRxBundle,
+  previewLocalIheIdrReport,
+  prettyFhirJson,
   refreshDraftFromOpenStudy,
   resolveCompositionTarget,
+  saveFhirJsonFile,
   syncAppStateToOpenehr,
+  type FhirJsonPayload,
 } from './openehr';
 import {
   setViewerButtonsEnabled,
@@ -143,8 +147,6 @@ const OPENEHR_EDIT_FIELDS = new Set([
   'findings',
   'comparisonFindings',
   'impression',
-  'imagingDiagnosis',
-  'examRecommendation',
   'clinicalSummary',
   'accession',
   'contrastNote',
@@ -163,6 +165,45 @@ function applyOpenehrFieldEdit(
   Object.assign(state.openehrReport, { [key]: value });
 }
 
+let fhirJsonPreview: FhirJsonPayload | null = null;
+
+function closeFhirJsonModal(): void {
+  const modal = document.getElementById('fhirJsonModal');
+  if (modal) modal.hidden = true;
+}
+
+function openFhirJsonModal(title: string, payload: FhirJsonPayload): void {
+  fhirJsonPreview = payload;
+  const modal = document.getElementById('fhirJsonModal');
+  const titleEl = document.getElementById('fhirJsonTitle');
+  const bodyEl = document.getElementById('fhirJsonBody');
+  if (titleEl) titleEl.textContent = title;
+  if (bodyEl) bodyEl.textContent = prettyFhirJson(payload.text);
+  if (modal) modal.hidden = false;
+}
+
+function wireFhirJsonModal(): void {
+  const modal = document.getElementById('fhirJsonModal');
+  if (!modal || modal.dataset.wired === '1') return;
+  modal.dataset.wired = '1';
+  modal.addEventListener('click', (ev) => {
+    if (ev.target === modal) closeFhirJsonModal();
+  });
+  modal.querySelectorAll('[data-close-fhir-json]').forEach((el) => {
+    el.addEventListener('click', () => closeFhirJsonModal());
+  });
+  document.getElementById('fhirJsonSaveBtn')?.addEventListener('click', () => {
+    if (!fhirJsonPreview) return;
+    saveFhirJsonFile(
+      fhirJsonPreview.filename,
+      prettyFhirJson(fhirJsonPreview.text)
+    );
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && modal && !modal.hidden) closeFhirJsonModal();
+  });
+}
+
 function wireOpenehrPanel(state: AppState): void {
   const panel = document.querySelector('.rp-split-right') as HTMLElement | null;
   const el = document.getElementById('openehrComposition');
@@ -178,56 +219,24 @@ function wireOpenehrPanel(state: AppState): void {
     if (state.reportFormat !== 'openehr') return;
     applyOpenehrFieldEdit(state, fieldEl.dataset.openehrField, fieldEl.value);
   });
-  const closeDownloadMenu = () => {
-    const menu = panel.querySelector(
-      '[data-openehr-download-menu]'
-    ) as HTMLElement | null;
-    const toggle = panel.querySelector(
-      '[data-openehr-download-toggle]'
-    ) as HTMLButtonElement | null;
-    if (menu) menu.hidden = true;
-    if (toggle) toggle.setAttribute('aria-expanded', 'false');
-  };
-  const closeViewMenu = () => {
-    const menu = panel.querySelector(
-      '[data-openehr-view-menu]'
-    ) as HTMLElement | null;
-    const toggle = panel.querySelector(
-      '[data-openehr-view-toggle]'
-    ) as HTMLButtonElement | null;
-    if (menu) menu.hidden = true;
-    if (toggle) toggle.setAttribute('aria-expanded', 'false');
-  };
-  const startEehrxDownload = () => {
-    const uid = String(state.openehrReport?.compositionUid || '').trim();
-    if (!uid) {
-      state.openehrSyncDetail = 'Sync to openEHR first';
+  const openLocalFhirJson = (
+    title: string,
+    builder: (appState: AppState) => FhirJsonPayload
+  ) => {
+    try {
+      const payload = builder(state);
+      state.openehrFhirDownloading = false;
+      state.openehrSyncDetail = `${title} ${payload.objectUid}`;
       remountRightPanel(state);
-      return;
+      openFhirJsonModal(title, payload);
+    } catch (err) {
+      state.openehrFhirDownloading = false;
+      state.openehrSyncDetail =
+        err instanceof Error ? err.message : String(err);
+      remountRightPanel(state);
+      console.error('[@slicer-hub/reporting] FHIR preview failed', err);
     }
-    if (state.openehrFhirDownloading) return;
-    state.openehrFhirDownloading = true;
-    state.openehrSyncDetail = '';
-    remountRightPanel(state);
-    void downloadFhirDocumentBundle(uid)
-      .then((objectUid) => {
-        state.openehrFhirDownloading = false;
-        state.openehrSyncDetail = `Downloaded EEHRxF document Bundle ${objectUid}`;
-        remountRightPanel(state);
-      })
-      .catch((err) => {
-        state.openehrFhirDownloading = false;
-        state.openehrSyncDetail =
-          err instanceof Error ? err.message : String(err);
-        remountRightPanel(state);
-        console.error('[@slicer-hub/reporting] FHIR download failed', err);
-      });
   };
-  document.addEventListener('click', (ev) => {
-    const t = ev.target as HTMLElement | null;
-    if (!t?.closest('.rp-openehr-download')) closeDownloadMenu();
-    if (!t?.closest('.rp-openehr-view')) closeViewMenu();
-  });
   panel.addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement | null;
     const removeAnomalyBtn = t?.closest(
@@ -240,48 +249,18 @@ function wireOpenehrPanel(state: AppState): void {
       return;
     }
     if (state.reportFormat !== 'openehr') return;
-    const downloadToggle = t?.closest(
-      '[data-openehr-download-toggle]'
-    ) as HTMLButtonElement | null;
-    if (downloadToggle) {
-      const menu = panel.querySelector(
-        '[data-openehr-download-menu]'
-      ) as HTMLElement | null;
-      if (!menu || downloadToggle.disabled) return;
-      closeViewMenu();
-      const open = menu.hidden;
-      menu.hidden = !open;
-      downloadToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      return;
-    }
     const downloadChoice = t?.closest(
       '[data-openehr-download-format]'
     ) as HTMLElement | null;
     if (downloadChoice?.dataset.openehrDownloadFormat) {
-      closeDownloadMenu();
       if (downloadChoice.dataset.openehrDownloadFormat === 'eehrx') {
-        startEehrxDownload();
+        openLocalFhirJson('HL7 Europe Imaging Report', previewLocalEeHRxBundle);
       }
       return;
     }
-    const viewToggle = t?.closest(
-      '[data-openehr-view-toggle]'
-    ) as HTMLButtonElement | null;
-    if (viewToggle) {
-      const menu = panel.querySelector(
-        '[data-openehr-view-menu]'
-      ) as HTMLElement | null;
-      if (!menu || viewToggle.disabled) return;
-      closeDownloadMenu();
-      const open = menu.hidden;
-      menu.hidden = !open;
-      viewToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      return;
-    }
     const viewChoice = t?.closest('[data-openehr-view]') as HTMLElement | null;
-    if (viewChoice?.dataset.openehrView === 'ihe-imr' || viewChoice?.dataset.openehrView === 'ihe-idr') {
-      state.openehrView = viewChoice.dataset.openehrView;
-      remountRightPanel(state);
+    if (viewChoice?.dataset.openehrView === 'ihe-idr') {
+      openLocalFhirJson('IHE IRA', previewLocalIheIdrReport);
       return;
     }
     if (!t?.closest('[data-openehr-sync]')) return;
@@ -782,6 +761,7 @@ function boot(): void {
         console.error('[@slicer-hub/reporting] CDA load failed', err);
       });
   } else {
+    wireFhirJsonModal();
     wireOpenehrPanel(state);
     const deepLink = resolveCompositionTarget(window.location);
     if (deepLink) {

@@ -12,7 +12,8 @@ import type {
 } from './openehr';
 import type { ReportMeasurement } from './seg-catalog';
 
-export const EU_TEMPLATE_ID = 'Imaging report EU';
+export const EU_TEMPLATE_ID = 'Imaging report EU 2';
+export const EU_TEMPLATE_ID_V1 = 'Imaging report EU';
 
 const FAKE_DICOMWEB_ROOT = 'https://imaging-openehr.fly.dev/fake-dicomweb';
 
@@ -508,7 +509,8 @@ function flatGetSuffix(
 export function mapEuFlatComposition(
   data: Record<string, unknown>,
   ehrId: string,
-  compositionUid: string
+  compositionUid: string,
+  templateId: string = EU_TEMPLATE_ID
 ): OpenEhrReport & OpenEhrEuFields {
   const studyUid =
     flatGetExact(
@@ -573,7 +575,12 @@ export function mapEuFlatComposition(
   return withEuDefaults({
     compositionUid,
     ehrId,
-    templateId: EU_TEMPLATE_ID,
+    templateId: String(
+      data['_template_id'] ||
+        data['ctx/template_id'] ||
+        templateId ||
+        EU_TEMPLATE_ID
+    ).trim() || EU_TEMPLATE_ID,
     composer: flatGetExact(data, `${ROOT}/composer|name`),
     studyName: flatGetExact(data, `${EV}/study_name`),
     studyDate: flatGetExact(data, `${EV}/study_date`),
@@ -619,14 +626,12 @@ export function mapEuFlatComposition(
         data,
         `${EXAM}/contrast_administration:0/medication_item`
       ),
-    impressionDiagnosis: flatGetExact(
-      data,
-      `${IMP}/imaging_diagnosis:0/problem_diagnosis_name`
-    ),
-    recommendationText: flatGetExact(
-      data,
-      `${REC}/recommendation:0/recommendation:0`
-    ),
+    impressionDiagnosis:
+      flatGetExact(data, `${IMP}/imaging_diagnosis:0/problem_diagnosis_name`) ||
+      flatGetExact(data, `${EV}/imaging_diagnosis:0`),
+    recommendationText:
+      flatGetExact(data, `${REC}/recommendation:0/recommendation:0`) ||
+      flatGetExact(data, `${EV}/recommendation:0`),
     followUpRequest:
       flatGetExact(data, `${REC}/follow-up_request:0/narrative`) ||
       flatGetExact(
@@ -750,8 +755,6 @@ export function buildEuFlatFromAppState(
   setIf(data, `${EV}/imaging_findings`, findings);
   setIf(data, `${EV}/comparison_findings`, report.comparisonFindings);
   setIf(data, `${EV}/overall_impression`, report.impression);
-  setIf(data, `${EV}/imaging_diagnosis:0`, report.imagingDiagnosis);
-  setIf(data, `${EV}/recommendation:0`, report.examRecommendation);
   setIf(
     data,
     `${EV}/comment:0`,
@@ -874,7 +877,12 @@ export function buildEuFlatFromAppState(
 
 export function isEuTemplateId(templateId: string | undefined | null): boolean {
   const t = String(templateId || '').trim();
-  return !t || t === EU_TEMPLATE_ID || /imaging report eu/i.test(t);
+  return (
+    !t ||
+    t === EU_TEMPLATE_ID ||
+    t === EU_TEMPLATE_ID_V1 ||
+    /imaging report eu/i.test(t)
+  );
 }
 
 /** Preserve EU editor fields when refreshing study DICOM onto a draft. */

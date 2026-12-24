@@ -369,12 +369,117 @@ export function renderSlicerWorklistTable(state: AppState): void {
   }
 }
 
+let fhirPopoverEl: HTMLElement | null = null;
+let fhirPopoverSampleId = '';
+
+function hideFhirResourcePopover(): void {
+  fhirPopoverSampleId = '';
+  if (fhirPopoverEl) fhirPopoverEl.hidden = true;
+}
+
+function ensureFhirResourcePopover(): HTMLElement {
+  if (fhirPopoverEl) return fhirPopoverEl;
+  const el = document.createElement('div');
+  el.id = 'fhirResourcePopover';
+  el.className = 'wl-fhir-popover';
+  el.hidden = true;
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', 'FHIR ServiceRequest');
+  el.innerHTML = `
+    <div class="wl-fhir-popover-header">
+      <div class="wl-fhir-popover-title">ServiceRequest</div>
+      <button type="button" class="wl-fhir-popover-close" aria-label="Close order info">×</button>
+    </div>
+    <pre class="wl-fhir-popover-json"></pre>
+  `;
+  el.querySelector('.wl-fhir-popover-close')?.addEventListener('click', () => {
+    hideFhirResourcePopover();
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') hideFhirResourcePopover();
+  });
+  document.addEventListener('click', (ev) => {
+    if (!fhirPopoverEl || fhirPopoverEl.hidden) return;
+    const target = ev.target as Node | null;
+    if (target && fhirPopoverEl.contains(target)) return;
+    if (
+      target instanceof Element &&
+      target.closest('.wl-fhir-study')
+    ) {
+      return;
+    }
+    hideFhirResourcePopover();
+  });
+  document.body.append(el);
+  fhirPopoverEl = el;
+  return el;
+}
+
+function showFhirResourcePopover(
+  sample: WorklistSample,
+  anchor: HTMLElement
+): void {
+  if (!sample.fhirResource) return;
+  const popover = ensureFhirResourcePopover();
+  const pre = popover.querySelector('.wl-fhir-popover-json');
+  if (pre) pre.textContent = JSON.stringify(sample.fhirResource, null, 2);
+  popover.hidden = false;
+  fhirPopoverSampleId = sample.id;
+  const rect = anchor.getBoundingClientRect();
+  const width = Math.min(560, window.innerWidth - 24);
+  popover.style.width = `${width}px`;
+  let left = rect.left;
+  if (left + width > window.innerWidth - 12) {
+    left = Math.max(12, window.innerWidth - width - 12);
+  }
+  const height = popover.offsetHeight || 240;
+  const below = rect.bottom + 6;
+  const above = rect.top - height - 6;
+  let top = below;
+  if (below + height > window.innerHeight - 12) {
+    top = above >= 12 ? above : Math.max(12, window.innerHeight - height - 12);
+  }
+  popover.style.left = `${left}px`;
+  popover.style.top = `${top}px`;
+}
+
+function wireFhirResourceClick(
+  tr: HTMLTableRowElement,
+  sample: WorklistSample
+): void {
+  if (!sample.fhirResource) return;
+  const studyCell = tr.querySelector('td');
+  if (!studyCell) return;
+  studyCell.classList.add('wl-fhir-study');
+  studyCell.tabIndex = 0;
+  studyCell.setAttribute('role', 'button');
+  studyCell.setAttribute('aria-label', `Show order info for ${sample.name || sample.id}`);
+  const toggle = (ev: Event) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (
+      fhirPopoverEl &&
+      !fhirPopoverEl.hidden &&
+      fhirPopoverSampleId === sample.id
+    ) {
+      hideFhirResourcePopover();
+      return;
+    }
+    showFhirResourcePopover(sample, studyCell);
+  };
+  studyCell.addEventListener('click', toggle);
+  studyCell.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' || ev.key === ' ') toggle(ev);
+  });
+}
+
 export function renderWorklistTable(
   tableBody: HTMLElement,
   emptyRow: HTMLElement,
   state: AppState,
   organization: string
 ): void {
+  hideFhirResourcePopover();
   syncSlicerWorklistModeUi(state);
   if (isSlicerWorklistMode(state)) {
     renderSlicerWorklistTable(state);
@@ -565,6 +670,7 @@ function buildWorklistRow(
     );
   });
 
+  wireFhirResourceClick(tr, sample);
   return tr;
 }
 

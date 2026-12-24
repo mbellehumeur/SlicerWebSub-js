@@ -34,6 +34,7 @@ export const PATIENT_REFERENCE =
 export const WORKLIST_ORG_MINE = 'mine';
 export const WORKLIST_ORG_XDSI_B = 'xds-i.b';
 export const WORKLIST_ORG_OPENEHR = 'openehr';
+export const WORKLIST_ORG_FHIR_SR = 'fhir-servicerequest';
 export const WORKLIST_ORG_IDC_SEG = 'idc-segmentations';
 export const WORKLIST_ORG_IDC_WSI = 'idc-wsi';
 export const WORKLIST_ORG_SLICER_SCENES = 'slicer-scenes';

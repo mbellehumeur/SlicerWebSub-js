@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Verify Imaging report EU web template + FLAT round-trip + AQL on demo EHRbase.
+# Verify Imaging report EU 2 web template + FLAT round-trip + AQL on demo EHRbase.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OPENEHR_DIR="$(cd "$SCRIPT_DIR/../../openehr" && pwd)"
 HELPERS="$SCRIPT_DIR/_seed_helpers.py"
-TEMPLATE_ID="Imaging report EU"
+TEMPLATE_ID="Imaging report EU 2"
 
 if [[ -f "$SCRIPT_DIR/.env" ]]; then
   # shellcheck disable=SC1091
@@ -118,6 +118,24 @@ flat = {
   "imaging_report/examination:0/imaging_examination_result:0/any_event:0/modality:0": "CT",
   "imaging_report/examination:0/imaging_examination_result:0/any_event:0/imaging_findings": "Verification findings",
   "imaging_report/examination:0/imaging_examination_result:0/any_event:0/overall_impression": "Verification impression",
+  "imaging_report/impression:0/imaging_diagnosis:0/problem_diagnosis_name": "Verification diagnosis",
+  "imaging_report/impression:0/imaging_diagnosis:0/language|code": "en",
+  "imaging_report/impression:0/imaging_diagnosis:0/language|terminology": "ISO_639-1",
+  "imaging_report/impression:0/imaging_diagnosis:0/encoding|code": "UTF-8",
+  "imaging_report/impression:0/imaging_diagnosis:0/encoding|terminology": "IANA_character-sets",
+  "imaging_report/impression:0/imaging_diagnosis:0/subject|id": "verify-eu",
+  "imaging_report/impression:0/imaging_diagnosis:0/subject|id_scheme": "id",
+  "imaging_report/impression:0/imaging_diagnosis:0/subject|id_namespace": "verify-eu",
+  "imaging_report/impression:0/imaging_diagnosis:0/last_updated": now,
+  "imaging_report/recommendation:0/recommendation:0/recommendation:0": "Verification recommendation",
+  "imaging_report/recommendation:0/recommendation:0/language|code": "en",
+  "imaging_report/recommendation:0/recommendation:0/language|terminology": "ISO_639-1",
+  "imaging_report/recommendation:0/recommendation:0/encoding|code": "UTF-8",
+  "imaging_report/recommendation:0/recommendation:0/encoding|terminology": "IANA_character-sets",
+  "imaging_report/recommendation:0/recommendation:0/subject|id": "verify-eu",
+  "imaging_report/recommendation:0/recommendation:0/subject|id_scheme": "id",
+  "imaging_report/recommendation:0/recommendation:0/subject|id_namespace": "verify-eu",
+  "imaging_report/recommendation:0/recommendation:0/last_updated": now,
   "imaging_report/examination:0/imaging_examination_result:0/study_instance_identifier/identifier_value|id": "1.2.840.10008.1.2.3.verify",
   "imaging_report/examination:0/imaging_examination_result:0/study_end_point/text_value": "https://example.test/dicomweb/studies/1.2.840.10008.1.2.3.verify",
   "imaging_report/examination:0/imaging_examination_result:0/key_image:0/content_name": "verify-snapshot.png",
@@ -232,10 +250,19 @@ required = [
   'imaging_report/examination:0/imaging_examination_result:0/lesion_anomaly:0/label',
   'imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/anchor_identifier',
   'imaging_report/examination:0/imaging_examination_result:0/imaging_selection:0/measurement:0/measurement_name',
+  'imaging_report/impression:0/imaging_diagnosis:0/problem_diagnosis_name',
+  'imaging_report/recommendation:0/recommendation:0/recommendation:0',
 ]
 missing=[p for p in required if p not in data]
 if missing:
   raise SystemExit('Missing FLAT paths:\n  ' + '\n  '.join(missing))
+blocked = [
+  'imaging_report/examination:0/imaging_examination_result:0/any_event:0/imaging_diagnosis:0',
+  'imaging_report/examination:0/imaging_examination_result:0/any_event:0/recommendation:0',
+]
+present=[p for p in blocked if p in data]
+if present:
+  raise SystemExit('Exam duplicate paths should be absent:\n  ' + '\n  '.join(present))
 print('  Asserted', len(required), 'FLAT paths OK')
 print('  study_name=', data.get(required[0]))
 PY

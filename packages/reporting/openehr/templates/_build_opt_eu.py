@@ -17,10 +17,21 @@ from pyehr.core.its.adl14 import decode_adl14
 
 HERE = Path(__file__).resolve().parent
 ARCH_DIR = HERE.parent / "archetypes"
-OET = HERE / "Imaging_report_EU.oet"
-OUT = HERE / "Imaging_report_EU.opt"
-TEMPLATE_ID = "Imaging report EU"
 OET_NS = {"t": "openEHR/v1/Template"}
+TEMPLATES = (
+    {
+        "oet": HERE / "Imaging_report_EU.oet",
+        "out": HERE / "Imaging_report_EU.opt",
+        "template_id": "Imaging report EU",
+        "constrain_exam_duplicates": False,
+    },
+    {
+        "oet": HERE / "Imaging_report_EU2.oet",
+        "out": HERE / "Imaging_report_EU2.opt",
+        "template_id": "Imaging report EU 2",
+        "constrain_exam_duplicates": True,
+    },
+)
 XSI_TYPE = "xsi:type"
 PATH_STEP = re.compile(r"/([A-Za-z_]+)(?:\[([^\]]+)\])?")
 
@@ -300,7 +311,64 @@ def fill_use(parent_root: ET.Element, path: str, nested: ET.Element) -> None:
     attr.insert(idx, nested)
 
 
-def compile_oet_node(elem: ET.Element, archetypes: dict, *, is_root: bool = False) -> ET.Element:
+def constrain_occurrences_zero(obj: ET.Element) -> None:
+    occ = obj.find("occurrences")
+    if occ is None:
+        occ = ET.Element("occurrences")
+        obj.insert(1, occ)
+    for child in list(occ):
+        occ.remove(child)
+    ET.SubElement(occ, "lower_included").text = "true"
+    ET.SubElement(occ, "upper_included").text = "true"
+    ET.SubElement(occ, "lower_unbounded").text = "false"
+    ET.SubElement(occ, "upper_unbounded").text = "false"
+    ET.SubElement(occ, "lower").text = "0"
+    ET.SubElement(occ, "upper").text = "0"
+
+
+def constrain_exam_duplicates_off(definition: ET.Element) -> None:
+    """Drop exam imaging diagnosis / recommendation; EU sections own those fields."""
+    for node in definition.iter():
+        if local(node.tag) != "children":
+            continue
+        arch = node.find("archetype_id")
+        if arch is None:
+            continue
+        value = (arch.findtext("value") or "").strip()
+        if value != "openEHR-EHR-OBSERVATION.imaging_exam_result.v1":
+            continue
+        data_attr = attr_named(node, "data")
+        history = child_named(data_attr, "at0001") if data_attr is not None else None
+        events_attr = attr_named(history, "events") if history is not None else None
+        event = child_named(events_attr, "at0002") if events_attr is not None else None
+        event_data_attr = attr_named(event, "data") if event is not None else None
+        item_tree = (
+            child_named(event_data_attr, "at0003") if event_data_attr is not None else None
+        )
+        items_attr = attr_named(item_tree, "items") if item_tree is not None else None
+        if items_attr is None:
+            raise SystemExit("imaging_exam_result event data items not found")
+        found = set()
+        for el in children(items_attr, "children"):
+            node_id = (el.findtext("node_id") or "").strip()
+            if node_id in {"at0020", "at0059"}:
+                constrain_occurrences_zero(el)
+                found.add(node_id)
+        if found != {"at0020", "at0059"}:
+            raise SystemExit(
+                f"Could not constrain exam duplicates; found {sorted(found)}"
+            )
+        return
+    raise SystemExit("imaging_exam_result observation not found for constrain")
+
+
+def compile_oet_node(
+    elem: ET.Element,
+    archetypes: dict,
+    *,
+    template_id: str,
+    is_root: bool = False,
+) -> ET.Element:
     arch_id = elem.attrib["archetype_id"]
     arch = archetypes[arch_id]
     extra = None
@@ -309,25 +377,36 @@ def compile_oet_node(elem: ET.Element, archetypes: dict, *, is_root: bool = Fals
     name = elem.attrib.get("name")
     root = archetype_root_xml(
         arch,
-        template_id=TEMPLATE_ID if is_root else None,
+        template_id=template_id if is_root else None,
         name=name,
         extra_ontology=extra,
     )
     for child in list(elem):
         if local(child.tag) not in {"Content", "Items"}:
             continue
-        nested = compile_oet_node(child, archetypes, is_root=False)
+        nested = compile_oet_node(
+            child, archetypes, template_id=template_id, is_root=False
+        )
         fill_use(root, child.attrib["path"], nested)
     return root
 
 
-def build_template() -> ET.Element:
+def build_template(
+    oet_path: Path,
+    template_id: str,
+    *,
+    constrain_exam_duplicates: bool = False,
+) -> ET.Element:
     archetypes = load_archetypes()
-    oet = ET.parse(OET).getroot()
+    oet = ET.parse(oet_path).getroot()
     definition_src = oet.find("t:definition", OET_NS)
     if definition_src is None:
-        raise SystemExit("OET missing definition")
-    definition = compile_oet_node(definition_src, archetypes, is_root=True)
+        raise SystemExit(f"OET missing definition: {oet_path}")
+    definition = compile_oet_node(
+        definition_src, archetypes, template_id=template_id, is_root=True
+    )
+    if constrain_exam_duplicates:
+        constrain_exam_duplicates_off(definition)
     definition.tag = "definition"
     definition.set(XSI_TYPE, "C_ARCHETYPE_ROOT")
 
@@ -352,20 +431,29 @@ def build_template() -> ET.Element:
     uid = ET.SubElement(template, "uid")
     ET.SubElement(uid, "value").text = oet.findtext("t:id", default=str(uuid.uuid4()), namespaces=OET_NS)
     tid = ET.SubElement(template, "template_id")
-    ET.SubElement(tid, "value").text = TEMPLATE_ID
-    ET.SubElement(template, "concept").text = TEMPLATE_ID
+    ET.SubElement(tid, "value").text = template_id
+    ET.SubElement(template, "concept").text = template_id
     template.append(definition)
     ET.SubElement(template, "view")
     return template
 
 
-def main() -> None:
-    template = build_template()
+def write_opt(template: ET.Element, out: Path, template_id: str) -> None:
     ET.indent(template, space="  ")
     xml = ET.tostring(template, encoding="unicode")
-    OUT.write_text('<?xml version="1.0" encoding="utf-8"?>\n' + xml + "\n", encoding="utf-8")
-    ET.parse(OUT)
-    print(f"Wrote {OUT} ({OUT.stat().st_size} bytes) template_id={TEMPLATE_ID!r}")
+    out.write_text('<?xml version="1.0" encoding="utf-8"?>\n' + xml + "\n", encoding="utf-8")
+    ET.parse(out)
+    print(f"Wrote {out} ({out.stat().st_size} bytes) template_id={template_id!r}")
+
+
+def main() -> None:
+    for spec in TEMPLATES:
+        template = build_template(
+            spec["oet"],
+            spec["template_id"],
+            constrain_exam_duplicates=spec["constrain_exam_duplicates"],
+        )
+        write_opt(template, spec["out"], spec["template_id"])
 
 
 if __name__ == "__main__":

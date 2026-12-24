@@ -11,6 +11,7 @@ import {
   WORKLIST_ORG_IDC_WSI,
   WORKLIST_ORG_MINE,
   WORKLIST_ORG_OPENEHR,
+  WORKLIST_ORG_FHIR_SR,
   WORKLIST_ORG_SLICER_SCENES,
   WORKLIST_ORG_CBCT_DENTAL,
   WORKLIST_ORG_TXRV,
@@ -82,6 +83,8 @@ export type WorklistSample = {
   segBucket?: string;
   /** Raw SegRoulette catalog row, for hover details. */
   segroulette?: SegrouletteEntry;
+  /** Original FHIR ServiceRequest for hover JSON. */
+  fhirResource?: Record<string, unknown>;
 };
 
 const FORMAT_DICOM = 'DICOM';
@@ -89,6 +92,7 @@ const FORMAT_NIFTI = 'NifTI';
 const FORMAT_NRRD = 'Nrrd';
 const FORMAT_SLICERLIVE = 'SlicerLive';
 const FORMAT_LIVESCENE = 'LiveScene';
+const FORMAT_FHIR = 'FHIR';
 const LIVESCENE_MIME = 'application/vnd.slicerlive.scene+json';
 
 function idcBucketPrefixUrl(bucket: string, crdc: string): string {
@@ -457,6 +461,7 @@ function normalizeFormatLabel(value: unknown): string {
   if (lower === 'nrrd') return FORMAT_NRRD;
   if (lower === 'slicerlive' || lower === 'slicer live') return FORMAT_SLICERLIVE;
   if (lower === 'livescene' || lower === 'live scene') return FORMAT_LIVESCENE;
+  if (lower === 'fhir') return FORMAT_FHIR;
   return trimmed;
 }
 
@@ -882,6 +887,180 @@ export async function loadOpenehrStudies(): Promise<WorklistSample[]> {
       segBucket,
       dicomwebRoot: String(entry.dicomwebRoot || '').trim() || undefined,
       files,
+    });
+  }
+  return out;
+}
+
+export function isFhirServiceRequestSample(
+  sample: WorklistSample | undefined
+): boolean {
+  return sample?.organization === WORKLIST_ORG_FHIR_SR;
+}
+
+export function withoutFhirServiceRequestSamples(
+  studies: WorklistSample[]
+): WorklistSample[] {
+  return studies.filter((s) => !isFhirServiceRequestSample(s));
+}
+
+/** Replace all FHIR ServiceRequest rows with a fresh Bundle mapping. */
+export function replaceFhirServiceRequestStudies(
+  studies: WorklistSample[],
+  fhirSamples: WorklistSample[]
+): WorklistSample[] {
+  return [...withoutFhirServiceRequestSamples(studies), ...fhirSamples];
+}
+
+type FhirIdentifier = {
+  system?: string;
+  value?: string;
+  type?: { text?: string; coding?: Array<{ code?: string }> };
+};
+
+type FhirServiceRequest = {
+  resourceType?: string;
+  id?: string;
+  status?: string;
+  intent?: string;
+  code?: { text?: string };
+  subject?: { display?: string; reference?: string };
+  authoredOn?: string;
+  identifier?: FhirIdentifier[];
+  orderDetail?: Array<{ coding?: Array<{ code?: string }> }>;
+  extension?: Array<{ url?: string; valueString?: string }>;
+};
+
+type FhirBundle = {
+  resourceType?: string;
+  entry?: Array<{ resource?: FhirServiceRequest }>;
+};
+
+const FHIR_CRDC_SYSTEM =
+  'https://imaging.datacommons.cancer.gov/crdc-series-uuid';
+const FHIR_SIZE_EXT =
+  'https://slicer.org/fhir/StructureDefinition/worklist-size';
+
+function fhirIdentifierValue(
+  resource: FhirServiceRequest,
+  predicate: (id: FhirIdentifier) => boolean
+): string {
+  const rows = Array.isArray(resource.identifier) ? resource.identifier : [];
+  for (const id of rows) {
+    if (predicate(id)) return String(id.value || '').trim();
+  }
+  return '';
+}
+
+function fhirAccession(resource: FhirServiceRequest): string {
+  return fhirIdentifierValue(resource, (id) =>
+    Boolean(id.type?.coding?.some((c) => String(c.code || '') === 'ACSN'))
+  );
+}
+
+function fhirStudyInstanceUID(resource: FhirServiceRequest): string {
+  const raw = fhirIdentifierValue(
+    resource,
+    (id) => String(id.system || '') === 'urn:dicom:uid'
+  );
+  return raw.replace(/^urn:oid:/i, '');
+}
+
+function fhirCrdcIds(resource: FhirServiceRequest): {
+  ctCrdc: string;
+  segCrdc?: string;
+} {
+  const rows = Array.isArray(resource.identifier) ? resource.identifier : [];
+  let ctCrdc = '';
+  let segCrdc = '';
+  for (const id of rows) {
+    if (String(id.system || '') !== FHIR_CRDC_SYSTEM) continue;
+    const value = String(id.value || '').trim();
+    const label = String(id.type?.text || '').toUpperCase();
+    if (!value) continue;
+    if (label.includes('SEG')) segCrdc = value;
+    else if (!ctCrdc) ctCrdc = value;
+  }
+  return { ctCrdc, segCrdc: segCrdc || undefined };
+}
+
+function fhirModalities(resource: FhirServiceRequest): string[] {
+  const out: string[] = [];
+  const details = Array.isArray(resource.orderDetail) ? resource.orderDetail : [];
+  for (const detail of details) {
+    const code = String(detail.coding?.[0]?.code || '')
+      .trim()
+      .toUpperCase();
+    if (code && !out.includes(code)) out.push(code);
+  }
+  return out.length ? out : ['CT', 'SEG'];
+}
+
+function fhirSize(resource: FhirServiceRequest): string | undefined {
+  const ext = Array.isArray(resource.extension) ? resource.extension : [];
+  const hit = ext.find((row) => String(row.url || '') === FHIR_SIZE_EXT);
+  const size = String(hit?.valueString || '').trim();
+  return size || undefined;
+}
+
+/** Load builtin FHIR ServiceRequest demo orders (org: fhir-servicerequest). */
+export async function loadFhirServiceRequestStudies(): Promise<WorklistSample[]> {
+  const res = await fetch('./fhir-servicerequest-worklist.json');
+  if (!res.ok) {
+    throw new Error(`Failed to load FHIR ServiceRequest worklist (${res.status})`);
+  }
+  const data = (await res.json()) as FhirBundle;
+  const entries = Array.isArray(data.entry) ? data.entry : [];
+  const out: WorklistSample[] = [];
+  for (const entry of entries) {
+    const resource = entry?.resource;
+    if (!resource || String(resource.resourceType || '') !== 'ServiceRequest') {
+      continue;
+    }
+    const id = String(resource.id || '').trim();
+    const { ctCrdc, segCrdc } = fhirCrdcIds(resource);
+    if (!id || !ctCrdc) continue;
+    const accession = fhirAccession(resource);
+    const procedure = String(resource.code?.text || '').trim() || 'Imaging order';
+    const status = String(resource.status || '').trim();
+    const patient =
+      String(resource.subject?.display || '').trim() ||
+      String(resource.subject?.reference || '')
+        .replace(/^Patient\//, '')
+        .trim();
+    const bucket = 'idc-open-data';
+    const files: WorklistSample['files'] = [
+      {
+        url: idcBucketPrefixUrl(bucket, ctCrdc),
+        fileName: `${ctCrdc}/`,
+        role: 'volume',
+      },
+    ];
+    if (segCrdc) {
+      files.push({
+        url: idcBucketPrefixUrl(bucket, segCrdc),
+        fileName: `${segCrdc}/`,
+        role: 'seg',
+      });
+    }
+    out.push({
+      id,
+      name: patient || procedure,
+      description: [procedure, status, accession].filter(Boolean).join(' · '),
+      size: fhirSize(resource),
+      format: FORMAT_FHIR,
+      organization: WORKLIST_ORG_FHIR_SR,
+      modalities: fhirModalities(resource),
+      patientID: patient || undefined,
+      studyDate: String(resource.authoredOn || '').trim() || undefined,
+      studyInstanceUID: fhirStudyInstanceUID(resource) || undefined,
+      openMode: HUB_OPEN_MODE_IDC,
+      ctCrdc,
+      segCrdc,
+      bucket,
+      segBucket: bucket,
+      files,
+      fhirResource: resource as Record<string, unknown>,
     });
   }
   return out;

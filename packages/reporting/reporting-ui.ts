@@ -723,66 +723,42 @@ export function renderOpenehrTitleActions(
   container: HTMLElement,
   state: AppState
 ): void {
-  const isDraft = !String(state.openehrReport?.compositionUid || '').trim();
-  const viewLabel = state.openehrView === 'ihe-idr' ? 'IHE IDR' : 'IHE IMR';
+  const titleDetail = String(state.openehrSyncDetail || '').trim();
   container.innerHTML = `
     <div class="rp-openehr-actions">
       <div class="rp-openehr-download">
-        <span class="rp-openehr-download-label">Download:</span>
-        <div class="rp-openehr-download-wrap">
-          <button
-            type="button"
-            class="rp-openehr-download-select"
-            data-openehr-download-toggle
-            aria-haspopup="listbox"
-            aria-expanded="false"
-            ${state.openehrFhirDownloading ? 'disabled' : ''}
-            title="${isDraft ? 'Sync to openEHR first' : 'Download HL7 Europe Imaging Report'}"
-          >
-            ${state.openehrFhirDownloading ? 'Downloading…' : 'EEHRx'}
-          </button>
-          <div
-            class="rp-openehr-download-menu"
-            data-openehr-download-menu
-            role="listbox"
-            hidden
-          >
-            <button type="button" role="option" data-openehr-download-format="eehrx">EEHRx</button>
-            <button type="button" role="option" data-openehr-download-format="cda">CDA</button>
-            <button type="button" role="option" data-openehr-download-format="hl7v2">HL7v2</button>
-          </div>
-        </div>
+        <span class="rp-openehr-download-label">Preview:</span>
+        <button
+          type="button"
+          class="rp-openehr-sync-btn"
+          data-openehr-download-format="eehrx"
+          title="Preview HL7 Europe Imaging Report"
+        >
+          EEHRx
+        </button>
+        <button
+          type="button"
+          class="rp-openehr-sync-btn"
+          data-openehr-view="ihe-idr"
+          title="Preview IHE IRA"
+        >IHE IRA</button>
+        <button type="button" class="rp-openehr-sync-btn" data-openehr-download-format="cda">CDA</button>
+        <button type="button" class="rp-openehr-sync-btn" data-openehr-download-format="hl7v2">HL7v2</button>
       </div>
-      <div class="rp-openehr-view">
-        <span class="rp-openehr-download-label">View:</span>
-        <div class="rp-openehr-download-wrap">
-          <button
-            type="button"
-            class="rp-openehr-download-select"
-            data-openehr-view-toggle
-            aria-haspopup="listbox"
-            aria-expanded="false"
-          >
-            ${viewLabel}
-          </button>
-          <div
-            class="rp-openehr-download-menu"
-            data-openehr-view-menu
-            role="listbox"
-            hidden
-          >
-            <button type="button" role="option" data-openehr-view="ihe-imr">IHE IMR</button>
-            <button type="button" role="option" data-openehr-view="ihe-idr">IHE IDR</button>
-          </div>
-        </div>
+      <div class="rp-openehr-actions-end">
+        <button type="button" class="rp-openehr-sync-btn" id="uploadXdsBtn">
+          Upload to XDS
+        </button>
+        <button type="button" class="rp-openehr-sync-btn" data-openehr-sync
+          ${state.openehrSyncing ? 'disabled' : ''}>
+          ${state.openehrSyncing ? 'Syncing…' : 'Sync to openEHR'}
+        </button>
       </div>
-      <button type="button" class="rp-openehr-sync-btn" id="uploadXdsBtn">
-        Upload to XDS
-      </button>
-      <button type="button" class="rp-openehr-sync-btn" data-openehr-sync
-        ${state.openehrSyncing ? 'disabled' : ''}>
-        ${state.openehrSyncing ? 'Syncing…' : 'Sync to openEHR'}
-      </button>
+      ${
+        titleDetail
+          ? `<span class="rp-openehr-title-detail" role="status">${escapeHtml(titleDetail)}</span>`
+          : ''
+      }
     </div>
   `;
 }
@@ -940,24 +916,8 @@ export function renderOpenehrComposition(
         ${field('findings', 'Imaging findings', report.findings || '', { multiline: true, size: 'full' })}
         ${field('comparisonFindings', 'Comparison findings', report.comparisonFindings || '', { multiline: true, size: 'full' })}
         ${field('impression', 'Overall impression', report.impression || '', { multiline: true, size: 'full' })}
-        ${field('imagingDiagnosis', 'Imaging diagnosis (exam)', report.imagingDiagnosis || '', { multiline: true, size: 'full' })}
-        ${field('examRecommendation', 'Recommendation (exam)', report.examRecommendation || '', { multiline: true, size: 'full' })}
         ${field('clinicalSummary', 'Clinical summary', report.clinicalSummary || '', { multiline: true, size: 'full' })}
-        ${field('contrastNote', 'Contrast administration', report.contrastNote || '', { multiline: true, size: 'full' })}
-        ${field('studyDescription', 'Study description', report.studyDescription || '', { multiline: true, size: 'full' })}
-        ${ro('Study UID', report.studyUid, 'full')}
-        ${ro('Study end point', report.studyEndPoint, 'full')}
-        ${ro('Composer', String(state.userName || '').trim() || report.composer, 'short')}
       </div>
-      ${imageDetails ? `<ul class="rp-openehr-list"><li>Image details</li>${imageDetails}</ul>` : ''}
-      <h4 class="rp-openehr-h4">Series</h4>
-      ${seriesRows ? `<ul class="rp-openehr-list">${seriesRows}</ul>` : `<div class="rp-empty">No series</div>`}
-      <h4 class="rp-openehr-h4">Anomalies</h4>
-      ${anomalyRows ? `<ul class="rp-openehr-list rp-openehr-anomalies">${anomalyRows}</ul>` : `<div class="rp-empty">No anomalies</div>`}
-      <h4 class="rp-openehr-h4">Measurements</h4>
-      ${measRows ? `<ul class="rp-openehr-list">${measRows}</ul>` : `<div class="rp-empty">No measurements</div>`}
-      <h4 class="rp-openehr-h4">Key images</h4>
-      ${keyRows ? `<ul class="rp-openehr-list">${keyRows}</ul>` : `<div class="rp-empty">No key images</div>`}
     </section>
 
     <section class="rp-openehr-section">
@@ -973,6 +933,25 @@ export function renderOpenehrComposition(
         ${field('recommendationText', 'Recommendation', report.recommendationText || '', { multiline: true, size: 'full' })}
         ${field('followUpRequest', 'Follow-up request', report.followUpRequest || '', { multiline: true, size: 'full' })}
       </div>
+    </section>
+
+    <section class="rp-openehr-section">
+      <div class="rp-openehr-form">
+        ${field('contrastNote', 'Contrast administration', report.contrastNote || '', { multiline: true, size: 'full' })}
+        ${field('studyDescription', 'Study description', report.studyDescription || '', { multiline: true, size: 'full' })}
+        ${ro('Study UID', report.studyUid, 'full')}
+        ${ro('Study end point', report.studyEndPoint, 'full')}
+        ${ro('Composer', String(state.userName || '').trim() || report.composer, 'short')}
+      </div>
+      ${imageDetails ? `<ul class="rp-openehr-list"><li>Image details</li>${imageDetails}</ul>` : ''}
+      <h4 class="rp-openehr-h4">Series</h4>
+      ${seriesRows ? `<ul class="rp-openehr-list">${seriesRows}</ul>` : `<div class="rp-empty">No series</div>`}
+      <h4 class="rp-openehr-h4">Anomalies</h4>
+      ${anomalyRows ? `<ul class="rp-openehr-list rp-openehr-anomalies">${anomalyRows}</ul>` : `<div class="rp-empty">No anomalies</div>`}
+      <h4 class="rp-openehr-h4">Measurements</h4>
+      ${measRows ? `<ul class="rp-openehr-list">${measRows}</ul>` : `<div class="rp-empty">No measurements</div>`}
+      <h4 class="rp-openehr-h4">Key images</h4>
+      ${keyRows ? `<ul class="rp-openehr-list">${keyRows}</ul>` : `<div class="rp-empty">No key images</div>`}
     </section>
 
     <dl class="rp-openehr-dl rp-openehr-meta">

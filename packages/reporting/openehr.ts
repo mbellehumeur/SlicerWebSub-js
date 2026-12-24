@@ -1,6 +1,6 @@
 /**
  * Fetch/map openEHR FLAT compositions and Sync AppState → EHRbase.
- * Default Hub template: Imaging report EU (see openehr-eu.ts).
+ * Default Hub template: Imaging report EU 2 (see openehr-eu.ts).
  */
 import seedDemo from './deploy/ehrbase/seed-demo.example.json';
 import type { AppState, ReportSnapshot } from './hub';
@@ -24,6 +24,7 @@ import {
   type OpenEhrEuFields,
   withEuDefaults,
 } from './openehr-eu';
+import { mapEuFlatToFhir } from './map-eu-flat-to-fhir';
 
 export { EU_TEMPLATE_ID } from './openehr-eu';
 export type { OpenEhrEuFields } from './openehr-eu';
@@ -171,15 +172,16 @@ export function resolveFhirUrl(location: Location = window.location): string {
   return DEFAULT_FHIR_URL;
 }
 
-/** Download Composition/$document Bundle as a JSON file. */
-export async function downloadFhirDocumentBundle(
-  compositionUid: string,
-  location: Location = window.location
+export type FhirJsonPayload = {
+  objectUid: string;
+  filename: string;
+  text: string;
+};
+
+async function fetchFhirJson(
+  url: string,
+  label: string
 ): Promise<string> {
-  const objectUid = compositionObjectUid(compositionUid);
-  if (!objectUid) throw new Error('No composition UID to download');
-  const base = resolveFhirUrl(location);
-  const url = `${base}/Composition/${encodeURIComponent(objectUid)}/$document`;
   const res = await fetch(url, {
     method: 'GET',
     headers: { Accept: 'application/fhir+json, application/json' },
@@ -187,20 +189,123 @@ export async function downloadFhirDocumentBundle(
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     throw new Error(
-      `FHIR $document ${res.status}: ${body.slice(0, 240) || res.statusText}`
+      `${label} ${res.status}: ${body.slice(0, 240) || res.statusText}`
     );
   }
-  const text = await res.text();
+  return res.text();
+}
+
+export function prettyFhirJson(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text;
+  }
+}
+
+export function saveFhirJsonFile(filename: string, text: string): void {
   const blob = new Blob([text], { type: 'application/fhir+json' });
   const href = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = href;
-  a.download = `imaging-report-${objectUid}.json`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(href);
-  return objectUid;
+}
+
+function previewObjectUid(state: AppState): string {
+  return (
+    compositionObjectUid(String(state.openehrReport?.compositionUid || '')) ||
+    'draft'
+  );
+}
+
+function previewPatientContext(state: AppState): {
+  patientId: string;
+  patientName: string;
+} {
+  const meta = reportMetaFromContext(state.lastImagingStudyOpenContext);
+  return {
+    patientId: String(
+      meta?.patientId || state.openStudy?.sampleId || ''
+    ).trim(),
+    patientName: String(meta?.patientName || '').trim(),
+  };
+}
+
+function previewMappedFhir(state: AppState) {
+  const objectUid = previewObjectUid(state);
+  const patient = previewPatientContext(state);
+  return {
+    objectUid,
+    mapped: mapEuFlatToFhir(buildEuFlatFromAppState(state), objectUid, patient),
+  };
+}
+
+/** Local EEHRx document Bundle preview from the current form. */
+export function previewLocalEeHRxBundle(state: AppState): FhirJsonPayload {
+  const { objectUid, mapped } = previewMappedFhir(state);
+  return {
+    objectUid,
+    filename: `imaging-report-${objectUid}.json`,
+    text: JSON.stringify(mapped.bundle),
+  };
+}
+
+/** Local IHE IDR DiagnosticReport preview from the current form. */
+export function previewLocalIheIdrReport(state: AppState): FhirJsonPayload {
+  const { objectUid, mapped } = previewMappedFhir(state);
+  return {
+    objectUid,
+    filename: `imaging-diagnostic-report-${objectUid}.json`,
+    text: JSON.stringify(mapped.diagnosticReport),
+  };
+}
+
+/** Fetch Composition/$document Bundle JSON. */
+export async function fetchFhirDocumentBundle(
+  compositionUid: string,
+  location: Location = window.location
+): Promise<FhirJsonPayload> {
+  const objectUid = compositionObjectUid(compositionUid);
+  if (!objectUid) throw new Error('No composition UID to download');
+  const base = resolveFhirUrl(location);
+  const url = `${base}/Composition/${encodeURIComponent(objectUid)}/$document`;
+  const text = await fetchFhirJson(url, 'FHIR $document');
+  return {
+    objectUid,
+    filename: `imaging-report-${objectUid}.json`,
+    text,
+  };
+}
+
+/** Fetch IHE IDR DiagnosticReport JSON. */
+export async function fetchFhirDiagnosticReport(
+  compositionUid: string,
+  location: Location = window.location
+): Promise<FhirJsonPayload> {
+  const objectUid = compositionObjectUid(compositionUid);
+  if (!objectUid) throw new Error('No composition UID to download');
+  const base = resolveFhirUrl(location);
+  const url = `${base}/DiagnosticReport/${encodeURIComponent(objectUid)}`;
+  const text = await fetchFhirJson(url, 'FHIR DiagnosticReport');
+  return {
+    objectUid,
+    filename: `imaging-diagnostic-report-${objectUid}.json`,
+    text,
+  };
+}
+
+/** Download Composition/$document Bundle as a JSON file. */
+export async function downloadFhirDocumentBundle(
+  compositionUid: string,
+  location: Location = window.location
+): Promise<string> {
+  const payload = await fetchFhirDocumentBundle(compositionUid, location);
+  saveFhirJsonFile(payload.filename, payload.text);
+  return payload.objectUid;
 }
 
 /**
@@ -415,7 +520,8 @@ export function mapFlatComposition(
     return mapEuFlatComposition(
       data,
       ehrId,
-      compositionVersionUid(data, compositionUid)
+      compositionVersionUid(data, compositionUid),
+      templateId
     );
   }
   const media = parseJsonField<OpenEhrMediaFile[]>(

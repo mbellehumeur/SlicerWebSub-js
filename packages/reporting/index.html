@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EU Imaging Report</title>
-  <link rel="stylesheet" href="themes.css?v=evidence-creators">
+  <link rel="stylesheet" href="themes.css?v=local-preview">
 </head>
 <body>
   <div id="app">
@@ -224,8 +224,23 @@
     </div>
   </div>
 
+  <div id="fhirJsonModal" class="rp-modal-backdrop" hidden>
+    <div class="rp-modal rp-fhir-json-modal" role="dialog" aria-labelledby="fhirJsonTitle" aria-modal="true">
+      <div class="rp-modal-header">
+        <h2 id="fhirJsonTitle">FHIR JSON</h2>
+        <button type="button" class="rp-modal-close" data-close-fhir-json aria-label="Close">×</button>
+      </div>
+      <div class="rp-modal-body">
+        <pre id="fhirJsonBody" class="rp-fhir-json-body"></pre>
+      </div>
+      <div class="rp-fhir-json-footer">
+        <button type="button" class="rp-openehr-sync-btn" id="fhirJsonSaveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
   <div id="evidenceCreatorsDialogRoot"></div>
 
-  <script type="module" src="reporting.js?v=eu-revised-7"></script>
+  <script type="module" src="reporting.js?v=local-preview"></script>
 </body>
 </html>

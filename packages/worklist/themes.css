@@ -1219,6 +1219,10 @@ button {
   letter-spacing: 0.02em;
 }
 
+.wl-panel-label[hidden] {
+  display: none !important;
+}
+
 .wl-org-select {
   background: var(--wl-surface-2);
   border: 1px solid var(--wl-border);
@@ -1521,6 +1525,77 @@ a.wl-viewer-btn[aria-disabled='true'] {
 
 .wl-study-name {
   font-weight: 600;
+}
+
+.wl-fhir-study {
+  cursor: pointer;
+}
+
+.wl-fhir-study:hover .wl-study-name,
+.wl-fhir-study:focus .wl-study-name {
+  color: var(--wl-accent-hover);
+}
+
+.wl-fhir-study:focus {
+  outline: 1px solid var(--wl-accent);
+  outline-offset: 2px;
+}
+
+.wl-fhir-popover {
+  position: fixed;
+  z-index: 80;
+  max-height: min(24rem, 70vh);
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--wl-border);
+  border-radius: var(--wl-radius);
+  background: var(--wl-surface);
+  box-shadow: var(--wl-shadow);
+  color: var(--wl-fg);
+}
+
+.wl-fhir-popover[hidden] {
+  display: none !important;
+}
+
+.wl-fhir-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.wl-fhir-popover-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--wl-fg-muted);
+}
+
+.wl-fhir-popover-close {
+  border: 0;
+  background: transparent;
+  color: var(--wl-fg-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.wl-fhir-popover-close:hover {
+  color: var(--wl-fg);
+}
+
+.wl-fhir-popover-json {
+  margin: 0;
+  font-family: var(--wl-font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: pre;
+  user-select: text;
 }
 
 .wl-study-desc {

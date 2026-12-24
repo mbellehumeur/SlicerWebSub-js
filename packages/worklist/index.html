@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Worklist</title>
   <link rel="icon" type="image/png" href="./3DSlicer-DesktopIcon.png">
-  <link rel="stylesheet" href="themes.css?v=show-idc-explore">
+  <link rel="stylesheet" href="themes.css?v=fhir-default">
 </head>
 <body>
   <div id="app">
@@ -236,7 +236,7 @@
       </section>
       <section class="wl-panel" aria-labelledby="worklistTitle">
         <div class="wl-panel-header">
-          <span class="wl-panel-label" data-i18n="chrome:exploreIdc">Explore the NCI Imaging Data Commons:</span>
+          <span class="wl-panel-label" data-i18n="chrome:exploreIdc" hidden>Explore the NCI Imaging Data Commons:</span>
           <a
             href="https://portal.imaging.datacommons.cancer.gov/explore/"
             class="wl-viewer-btn"
@@ -245,6 +245,7 @@
             data-i18n="chrome:searchPortal"
             data-i18n-title="chrome:searchPortalTitle"
             title="Open the IDC search portal"
+            hidden
           >
             Search portal
           </a>
@@ -253,18 +254,20 @@
             id="openIdcAgentBtn"
             class="wl-viewer-btn"
             title="Search IDC via the public REST API (no AI)"
+            hidden
           >
             REST API
           </button>
-          <button
-            type="button"
-            id="openIdcNlBtn"
+          <a
+            href="https://idc.scigantic.com/"
             class="wl-viewer-btn"
-            title="IDC Claude search is temporarily unavailable"
-            disabled
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open Scigantic MCP for IDC"
+            hidden
           >
-            Claude
-          </button>
+            Scigantic MCP
+          </a>
           <div class="wl-panel-header-end">
             <h1 id="worklistTitle" data-i18n="chrome:worklist">Worklist:</h1>
             <button
@@ -307,13 +310,14 @@
               <option value="mine">My Worklist</option>
               <option value="xds-i.b">XDS-I.b</option>
               <option value="openehr">openEHR</option>
+              <option value="fhir-servicerequest" selected>FHIR · ServiceRequest</option>
               <option value="3d-slicer" hidden>3D Slicer</option>
               <option value="slicer-scenes">Slicer scenes</option>
               <option value="cbct-dental">CBCT Dental</option>
               <option value="torchxrayvision">TorchXRayVision</option>
               <option value="flexray">FleXray</option>
               <option value="vox2seglam">Vox2SegLAM</option>
-              <option value="idc-category:ABDOMEN:CT" selected>IDC · ABDOMEN · CT</option>
+              <option value="idc-category:ABDOMEN:CT">IDC · ABDOMEN · CT</option>
               <option value="idc-category:ABDOMEN:MR">IDC · ABDOMEN · MR</option>
               <option value="idc-category:ADRENAL">IDC · ADRENAL</option>
               <option value="idc-category:BRAIN">IDC · BRAIN</option>
@@ -689,6 +693,6 @@
     </div>
   </div>
 
-  <script type="module" src="worklist.js?v=show-idc-explore"></script>
+  <script type="module" src="worklist.js?v=fhir-default"></script>
 </body>
 </html>

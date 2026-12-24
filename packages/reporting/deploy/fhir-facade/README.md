@@ -6,7 +6,7 @@ Read-only **P1** HL7 Europe Imaging Report (R4) facade over demo EHRbase (`imagi
 |---|---|
 | FHIR base | https://imaging-fhir.fly.dev/fhir |
 | EHRbase | https://imaging-openehr.fly.dev/ehrbase |
-| Template | Imaging report EU |
+| Template | Imaging report EU 2 |
 
 ## Endpoints
 

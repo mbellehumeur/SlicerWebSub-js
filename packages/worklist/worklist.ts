@@ -31,6 +31,7 @@ import {
   dismissOpenStartHint,
   ensureCbctDentalLoaded,
   ensureOpenehrLoaded,
+  ensureFhirServiceRequestLoaded,
   ensureTxrvLoaded,
   ensureFlexrayLoaded,
   ensureVox2SegLamLoaded,
@@ -62,6 +63,7 @@ import {
   WORKLIST_ACTOR,
   WORKLIST_ORG_MINE,
   WORKLIST_ORG_OPENEHR,
+  WORKLIST_ORG_FHIR_SR,
   WORKLIST_ORG_TXRV,
   WORKLIST_ORG_FLEXRAY,
   WORKLIST_ORG_VOX2SEGLAM,
@@ -80,7 +82,6 @@ import {
   type ViewerKind,
 } from './config';
 import { openSegrouletteDialog } from './segroulette-dialog';
-import { openIdcNlDialog } from './idc-nl-dialog';
 import { openIdcSearchDialog } from './idc-search-dialog';
 import { wireInferenceInfoButtons } from './inference-info-dialog';
 import {
@@ -547,22 +548,6 @@ async function boot(): Promise<void> {
       });
   });
 
-  document.getElementById('openIdcNlBtn')?.addEventListener('click', () => {
-    const btn = document.getElementById('openIdcNlBtn') as HTMLButtonElement | null;
-    if (btn?.disabled) return;
-    openIdcNlDialog({
-      getState: () => state,
-      onStudiesChanged: () => refreshTable(),
-      setOrgFilter: (organization) => {
-        dismissOpenStartHint();
-        orgSelect.value = organization;
-        refreshOrgSelectWithCustomWorklists(orgSelect);
-        orgSelect.value = organization;
-        refreshTable();
-      },
-    });
-  });
-
   document.getElementById('openIdcAgentBtn')?.addEventListener('click', () => {
     openIdcSearchDialog({
       getState: () => state,
@@ -591,6 +576,15 @@ async function boot(): Promise<void> {
     }
     if (orgSelect.value === WORKLIST_ORG_OPENEHR) {
       void ensureOpenehrLoaded(state, setFooter)
+        .then(() => {
+          refreshTable();
+        })
+        .catch(() => {
+          refreshTable();
+        });
+    }
+    if (orgSelect.value === WORKLIST_ORG_FHIR_SR) {
+      void ensureFhirServiceRequestLoaded(state, setFooter)
         .then(() => {
           refreshTable();
         })
@@ -676,6 +670,14 @@ async function boot(): Promise<void> {
     });
 
   void ensureOpenehrLoaded(state, setFooter)
+    .then(() => {
+      refreshTable();
+    })
+    .catch(() => {
+      refreshTable();
+    });
+
+  void ensureFhirServiceRequestLoaded(state, setFooter)
     .then(() => {
       refreshTable();
     })

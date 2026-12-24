@@ -83,6 +83,7 @@ import {
   WORKLIST_ORG_IDC_WSI,
   WORKLIST_ORG_MINE,
   WORKLIST_ORG_OPENEHR,
+  WORKLIST_ORG_FHIR_SR,
   WORKLIST_ORG_SLICER_SCENES,
   WORKLIST_ORG_CBCT_DENTAL,
   WORKLIST_ORG_TXRV,
@@ -109,6 +110,7 @@ import {
   liveSceneDocFromSample,
   loadCbctDentalStudies,
   loadOpenehrStudies,
+  loadFhirServiceRequestStudies,
   loadTxrvStudies,
   loadFlexrayStudies,
   loadVox2SegLamStudies,
@@ -117,6 +119,7 @@ import {
   loadSlicerSceneStudies,
   replaceCbctDentalStudies,
   replaceOpenehrStudies,
+  replaceFhirServiceRequestStudies,
   replaceTxrvStudies,
   replaceFlexrayStudies,
   replaceVox2SegLamStudies,
@@ -624,7 +627,7 @@ function selectThreeDSlicerOrg(): void {
 }
 
 function defaultWorklistOrgFilter(): string {
-  return 'idc-category:ABDOMEN:CT';
+  return WORKLIST_ORG_FHIR_SR;
 }
 
 export function selectDefaultWorklistOrg(): void {
@@ -2617,6 +2620,47 @@ export async function ensureOpenehrLoaded(
     }
   })();
   return openehrLoadPromise;
+}
+
+let fhirServiceRequestLoadPromise: Promise<void> | null = null;
+let fhirServiceRequestLoaded = false;
+
+/** Load builtin FHIR ServiceRequest demo orders once (org: fhir-servicerequest). */
+export async function ensureFhirServiceRequestLoaded(
+  state: AppState,
+  onStatus?: (msg: string) => void
+): Promise<void> {
+  if (fhirServiceRequestLoaded) return;
+  if (fhirServiceRequestLoadPromise) return fhirServiceRequestLoadPromise;
+  fhirServiceRequestLoadPromise = (async () => {
+    onStatus?.('Loading FHIR ServiceRequest…');
+    try {
+      const samples = await loadFhirServiceRequestStudies();
+      state.allStudies = replaceFhirServiceRequestStudies(
+        state.allStudies,
+        samples
+      );
+      fhirServiceRequestLoaded = true;
+      notifyWorklist(state);
+      onStatus?.(
+        `FHIR · ServiceRequest · ${samples.length.toLocaleString()} orders`
+      );
+      console.info(
+        `${LOG_PREFIX} loaded FHIR ServiceRequest`,
+        samples.length,
+        WORKLIST_ORG_FHIR_SR
+      );
+    } catch (err) {
+      fhirServiceRequestLoadPromise = null;
+      onStatus?.(
+        err instanceof Error
+          ? err.message
+          : 'Failed to load FHIR ServiceRequest'
+      );
+      throw err;
+    }
+  })();
+  return fhirServiceRequestLoadPromise;
 }
 
 let txrvLoadPromise: Promise<void> | null = null;

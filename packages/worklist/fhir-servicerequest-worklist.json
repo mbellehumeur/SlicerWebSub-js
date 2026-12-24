@@ -1,0 +1,552 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "id": "fhir-servicerequest-worklist",
+  "entry": [
+    {
+      "fullUrl": "ServiceRequest/sr-adrenal-038",
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "sr-adrenal-038",
+        "status": "active",
+        "intent": "order",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "363679005",
+                "display": "Imaging"
+              }
+            ],
+            "text": "Imaging"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "79103-8",
+              "display": "CT Abdomen and Pelvis W contrast IV"
+            }
+          ],
+          "text": "CT adrenal protocol"
+        },
+        "orderDetail": [
+          {
+            "coding": [
+              {
+                "system": "http://dicom.nema.org/resources/ontology/DCM",
+                "code": "CT",
+                "display": "Computed Tomography"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://dicom.nema.org/resources/ontology/DCM",
+                "code": "SEG",
+                "display": "Segmentation"
+              }
+            ]
+          }
+        ],
+        "subject": {
+          "reference": "Patient/Adrenal_Ki67_Seg_038",
+          "display": "Adrenal_Ki67_Seg_038"
+        },
+        "authoredOn": "2026-12-01T08:15:00Z",
+        "requester": {
+          "display": "Dr. Elena Voss"
+        },
+        "reasonCode": [
+          {
+            "text": "Adrenal mass; Ki-67 workup"
+          }
+        ],
+        "bodySite": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "23451007",
+                "display": "Adrenal structure"
+              }
+            ],
+            "text": "Adrenal"
+          }
+        ],
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "ACSN"
+                }
+              ]
+            },
+            "value": "ACC-ADR-038"
+          },
+          {
+            "system": "urn:dicom:uid",
+            "value": "urn:oid:1.3.6.1.4.1.14519.5.2.1.177393506180859360152927477027757102235"
+          },
+          {
+            "system": "https://imaging.datacommons.cancer.gov/crdc-series-uuid",
+            "type": { "text": "IDC CT CRDC series UUID" },
+            "value": "b293a00e-1fa1-4a15-aac7-c3fb70172be9"
+          },
+          {
+            "system": "https://imaging.datacommons.cancer.gov/crdc-series-uuid",
+            "type": { "text": "IDC SEG CRDC series UUID" },
+            "value": "315010f7-1669-4825-bffa-746ba3d4f8f2"
+          }
+        ],
+        "extension": [
+          {
+            "url": "https://slicer.org/fhir/StructureDefinition/worklist-size",
+            "valueString": "28 MB"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "ServiceRequest/sr-adrenal-023",
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "sr-adrenal-023",
+        "status": "active",
+        "intent": "order",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "363679005",
+                "display": "Imaging"
+              }
+            ],
+            "text": "Imaging"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "79103-8",
+              "display": "CT Abdomen and Pelvis W contrast IV"
+            }
+          ],
+          "text": "CT adrenal protocol"
+        },
+        "orderDetail": [
+          {
+            "coding": [
+              {
+                "system": "http://dicom.nema.org/resources/ontology/DCM",
+                "code": "CT",
+                "display": "Computed Tomography"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://dicom.nema.org/resources/ontology/DCM",
+                "code": "SEG",
+                "display": "Segmentation"
+              }
+            ]
+          }
+        ],
+        "subject": {
+          "reference": "Patient/Adrenal_Ki67_Seg_023",
+          "display": "Adrenal_Ki67_Seg_023"
+        },
+        "authoredOn": "2026-12-02T09:40:00Z",
+        "requester": {
+          "display": "Dr. Marcus Hale"
+        },
+        "reasonCode": [
+          {
+            "text": "Incidental adrenal nodule"
+          }
+        ],
+        "bodySite": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "23451007",
+                "display": "Adrenal structure"
+              }
+            ],
+            "text": "Adrenal"
+          }
+        ],
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "ACSN"
+                }
+              ]
+            },
+            "value": "ACC-ADR-023"
+          },
+          {
+            "system": "urn:dicom:uid",
+            "value": "urn:oid:1.3.6.1.4.1.14519.5.2.1.223346481810356641737458872193926973150"
+          },
+          {
+            "system": "https://imaging.datacommons.cancer.gov/crdc-series-uuid",
+            "type": { "text": "IDC CT CRDC series UUID" },
+            "value": "87040cd1-da73-4d21-ae31-5b5d329c9fce"
+          },
+          {
+            "system": "https://imaging.datacommons.cancer.gov/crdc-series-uuid",
+            "type": { "text": "IDC SEG CRDC series UUID" },
+            "value": "6c9af2be-1570-4f5e-8580-e9ad95f3407c"
+          }
+        ],
+        "extension": [
+          {
+            "url": "https://slicer.org/fhir/StructureDefinition/worklist-size",
+            "valueString": "31 MB"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "ServiceRequest/sr-adrenal-002",
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "sr-adrenal-002",
+        "status": "active",
+        "intent": "order",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "363679005",
+                "display": "Imaging"
+              }
+            ],
+            "text": "Imaging"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "79103-8",
+              "display": "CT Abdomen and Pelvis W contrast IV"
+            }
+          ],
+          "text": "CT adrenal protocol"
+        },
+        "orderDetail": [
+          {
+            "coding": [
+              {
+                "system": "http://dicom.nema.org/resources/ontology/DCM",
+                "code": "CT",
+                "display": "Computed Tomography"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://dicom.nema.org/resources/ontology/DCM",
+                "code": "SEG",
+                "display": "Segmentation"
+              }
+            ]
+          }
+        ],
+        "subject": {
+          "reference": "Patient/Adrenal_Ki67_Seg_002",
+          "display": "Adrenal_Ki67_Seg_002"
+        },
+        "authoredOn": "2026-12-03T11:05:00Z",
+        "requester": {
+          "display": "Dr. Priya Shah"
+        },
+        "reasonCode": [
+          {
+            "text": "Suspected adrenocortical carcinoma"
+          }
+        ],
+        "bodySite": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "23451007",
+                "display": "Adrenal structure"
+              }
+            ],
+            "text": "Adrenal"
+          }
+        ],
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "ACSN"
+                }
+              ]
+            },
+            "value": "ACC-ADR-002"
+          },
+          {
+            "system": "urn:dicom:uid",
+            "value": "urn:oid:1.3.6.1.4.1.14519.5.2.1.305325883567200266208362634462271985015"
+          },
+          {
+            "system": "https://imaging.datacommons.cancer.gov/crdc-series-uuid",
+            "type": { "text": "IDC CT CRDC series UUID" },
+            "value": "c5143b57-a2b7-489c-a68a-93ea985c36fc"
+          },
+          {
+            "system": "https://imaging.datacommons.cancer.gov/crdc-series-uuid",
+            "type": { "text": "IDC SEG CRDC series UUID" },
+            "value": "2ec6efcb-eece-4071-8b13-252333d2558d"
+          }
+        ],
+        "extension": [
+          {
+            "url": "https://slicer.org/fhir/StructureDefinition/worklist-size",
+            "valueString": "32 MB"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "ServiceRequest/sr-adrenal-039",
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "sr-adrenal-039",
+        "status": "active",
+        "intent": "order",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "363679005",
+                "display": "Imaging"
+              }
+            ],
+            "text": "Imaging"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "79103-8",
+              "display": "CT Abdomen and Pelvis W contrast IV"
+            }
+          ],
+          "text": "CT adrenal protocol"
+        },
+        "orderDetail": [
+          {
+            "coding": [
+              {
+                "system": "http://dicom.nema.org/resources/ontology/DCM",
+                "code": "CT",
+                "display": "Computed Tomography"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://dicom.nema.org/resources/ontology/DCM",
+                "code": "SEG",
+                "display": "Segmentation"
+              }
+            ]
+          }
+        ],
+        "subject": {
+          "reference": "Patient/Adrenal_Ki67_Seg_039",
+          "display": "Adrenal_Ki67_Seg_039"
+        },
+        "authoredOn": "2026-12-04T13:20:00Z",
+        "requester": {
+          "display": "Dr. Elena Voss"
+        },
+        "reasonCode": [
+          {
+            "text": "Follow-up adrenal CT"
+          }
+        ],
+        "bodySite": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "23451007",
+                "display": "Adrenal structure"
+              }
+            ],
+            "text": "Adrenal"
+          }
+        ],
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "ACSN"
+                }
+              ]
+            },
+            "value": "ACC-ADR-039"
+          },
+          {
+            "system": "urn:dicom:uid",
+            "value": "urn:oid:1.3.6.1.4.1.14519.5.2.1.243662564114675060200651222093706918373"
+          },
+          {
+            "system": "https://imaging.datacommons.cancer.gov/crdc-series-uuid",
+            "type": { "text": "IDC CT CRDC series UUID" },
+            "value": "b7d4f167-a7a1-4ffb-9377-9d3612292400"
+          },
+          {
+            "system": "https://imaging.datacommons.cancer.gov/crdc-series-uuid",
+            "type": { "text": "IDC SEG CRDC series UUID" },
+            "value": "32c42d2c-d17a-4759-b893-08e65c815ff1"
+          }
+        ],
+        "extension": [
+          {
+            "url": "https://slicer.org/fhir/StructureDefinition/worklist-size",
+            "valueString": "32 MB"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "ServiceRequest/sr-adrenal-014",
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "sr-adrenal-014",
+        "status": "active",
+        "intent": "order",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "363679005",
+                "display": "Imaging"
+              }
+            ],
+            "text": "Imaging"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "79103-8",
+              "display": "CT Abdomen and Pelvis W contrast IV"
+            }
+          ],
+          "text": "CT adrenal protocol"
+        },
+        "orderDetail": [
+          {
+            "coding": [
+              {
+                "system": "http://dicom.nema.org/resources/ontology/DCM",
+                "code": "CT",
+                "display": "Computed Tomography"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://dicom.nema.org/resources/ontology/DCM",
+                "code": "SEG",
+                "display": "Segmentation"
+              }
+            ]
+          }
+        ],
+        "subject": {
+          "reference": "Patient/Adrenal_Ki67_Seg_014",
+          "display": "Adrenal_Ki67_Seg_014"
+        },
+        "authoredOn": "2026-12-05T15:50:00Z",
+        "requester": {
+          "display": "Dr. James Okonkwo"
+        },
+        "reasonCode": [
+          {
+            "text": "Preoperative adrenal staging"
+          }
+        ],
+        "bodySite": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "23451007",
+                "display": "Adrenal structure"
+              }
+            ],
+            "text": "Adrenal"
+          }
+        ],
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "ACSN"
+                }
+              ]
+            },
+            "value": "ACC-ADR-014"
+          },
+          {
+            "system": "urn:dicom:uid",
+            "value": "urn:oid:1.3.6.1.4.1.14519.5.2.1.9257121316621257299503772245824867659"
+          },
+          {
+            "system": "https://imaging.datacommons.cancer.gov/crdc-series-uuid",
+            "type": { "text": "IDC CT CRDC series UUID" },
+            "value": "18822471-1b61-4a63-a274-3fad8ec8f86a"
+          },
+          {
+            "system": "https://imaging.datacommons.cancer.gov/crdc-series-uuid",
+            "type": { "text": "IDC SEG CRDC series UUID" },
+            "value": "e9477112-a8ff-4e10-8765-5bbdcf8b1713"
+          }
+        ],
+        "extension": [
+          {
+            "url": "https://slicer.org/fhir/StructureDefinition/worklist-size",
+            "valueString": "33 MB"
+          }
+        ]
+      }
+    }
+  ]
+}
