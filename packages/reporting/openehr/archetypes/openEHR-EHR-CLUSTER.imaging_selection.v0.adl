@@ -7,7 +7,7 @@ language
 	original_language = <[ISO_639-1::en]>
 description
 	original_author = <
-		["name"] = <"Imaging openEHR project">
+		["name"] = <"Martin Bellehumeur">
 		["date"] = <"2026-12-23">
 	>
 	details = <
@@ -16,14 +16,8 @@ description
 			purpose = <"To record a reference to specific DICOM instances, frames, segments, structured report content items, regions of interest or image regions within one imaging study and series, with optional measurements, so that report findings can link to the images they pertain to.">
 			use = <"Use within OBSERVATION.imaging_exam_result (Extension slot) or other imaging archetypes to record key images, finding evidence and measured regions for an interactive multimedia report.
 
-One instance of this archetype covers at most one DICOM study and series. Use one instance per series, and the Focus element to relate selections to each other.
-
-For each selected instance, record at most one kind of subset: frame numbers, structured report content item identifiers, segment numbers, region of interest numbers or waveform channels. A 2D image region is recorded per instance; a 3D image region is recorded for the whole selection together with the frame of reference UID. Do not record 2D and 3D regions in the same selection.
-
-Each selection has an anchor identifier that is unique within the composition. Findings and impression text link to it with a markdown link to '#<anchor>'.
-
 The images themselves are not stored: they are referenced by DICOM UIDs and retrieved from the image archive, for example via DICOMweb.">
-			keywords = <"DICOM", "ImagingSelection", "key image", "region of interest", "segmentation", "structured report", "measurement", "IMR", "IRA", "FHIRcast", "multimedia report", "MRSON", "3D scene">
+			keywords = <"DICOM", "ImagingSelection", "key image", "region of interest", "segmentation", "structured report", "measurement", "IMR", "IDR", "IRA", "FHIRcast", "multimedia report", "MRSON", "3D scene",'WebSub">
 			misuse = <"Not to be used to store image pixel data. Use CLUSTER.media_file for embedded images or screenshots. Not to be used to describe a whole imaging study: use the study details in OBSERVATION.imaging_exam_result.">
 			copyright = <"">
 		>

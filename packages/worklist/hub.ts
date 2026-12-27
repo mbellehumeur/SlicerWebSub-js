@@ -444,7 +444,7 @@ const CONNECTED_PRODUCT_BUTTONS: Array<{
     match: (p) => matchesHubProduct(p, 'slicerMirror'),
   },
   {
-    // UI label is "DICOM SR"
+    // UI label is "EU Imaging Report"
     id: 'openReportingBtn',
     match: (p) => matchesHubProduct(p, 'reporting'),
   },
@@ -1562,10 +1562,10 @@ function openReportingViewer(state: AppState): void {
   );
   if (!win) {
     console.warn(
-      `${LOG_PREFIX} EU Imaging Report window.open blocked (popup blocker or no user gesture)`
+      `${LOG_PREFIX} Reporting window.open blocked (popup blocker or no user gesture)`
     );
     showHubInfoToast(
-      'Browser blocked opening EU Imaging Report — click EU Imaging Report or allow popups'
+      'Browser blocked opening Reporting — click Reporting or allow popups'
     );
     return;
   }
@@ -2262,6 +2262,13 @@ export function setViewerButtonsEnabled(
       btn.removeAttribute('disabled');
     }
     btn.title = enabled ? title : VIEWER_OPEN_TITLE_DISABLED;
+  }
+  if (!enabled) {
+    const reportCreatorMenu = document.getElementById('reportCreatorMenu');
+    if (reportCreatorMenu) reportCreatorMenu.hidden = true;
+    document
+      .getElementById('openReportingBtn')
+      ?.setAttribute('aria-expanded', 'false');
   }
   if (state) updateConnectedAppButtons(state);
 }

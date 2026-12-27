@@ -3,27 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Worklist</title>
+  <title>Reporting Interoperability Workbench</title>
   <link rel="icon" type="image/png" href="./3DSlicer-DesktopIcon.png">
-  <link rel="stylesheet" href="themes.css?v=fhir-default">
+  <link rel="stylesheet" href="themes.css?v=report-creator-menu">
 </head>
 <body>
   <div id="app">
     <header class="wl-header">
       <div class="wl-header-start">
-        <div class="wl-brand">Worklist</div>
-        <a
-          id="openSt444Btn"
-          class="wl-viewer-btn"
-          href="#"
-          data-i18n="chrome:anatomicalPlanes"
-          data-i18n-title="chrome:anatomicalPlanes"
-          title="Classroom"
-          aria-disabled="true"
-          tabindex="-1"
-        >
-          Classroom
-        </a>
+        <div class="wl-brand">
+          <span class="wl-brand-text">Reporting Interoperability Workbench</span>
+        </div>
       </div>
       <div class="wl-header-center">
         <section class="wl-panel wl-panel-compact wl-capsule" aria-labelledby="worklistContext">
@@ -47,6 +37,18 @@
         </section>
       </div>
       <div class="wl-header-actions">
+        <a
+          id="openSt444Btn"
+          class="wl-viewer-btn"
+          href="#"
+          data-i18n="chrome:anatomicalPlanes"
+          data-i18n-title="chrome:anatomicalPlanes"
+          title="Classroom"
+          aria-disabled="true"
+          tabindex="-1"
+        >
+          Classroom
+        </a>
         <button
           type="button"
           id="openEvidenceCreatorsIconBtn"
@@ -199,6 +201,7 @@
             class="wl-viewer-btn"
             title="Subscribe to the hub first"
             disabled
+            hidden
           >
             SlicerMirror
           </button>
@@ -212,15 +215,36 @@
             WebXR
           </button>
           <span class="wl-viewer-label" data-i18n="chrome:reportingClients">Report Creators:</span>
-          <button
-            type="button"
-            id="openReportingBtn"
-            class="wl-viewer-btn"
-            title="Subscribe to the hub first"
-            disabled
-          >
-            EU Imaging Report
-          </button>
+          <div class="wl-menu-wrap wl-report-creator-wrap">
+            <button
+              type="button"
+              id="openReportingBtn"
+              class="wl-viewer-btn wl-report-creator-select"
+              aria-label="Report Creators"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="reportCreatorMenu"
+              title="Subscribe to the hub first"
+              disabled
+            >
+              EU Imaging Report
+            </button>
+            <div
+              id="reportCreatorMenu"
+              class="wl-menu wl-report-creator-menu"
+              role="menu"
+              hidden
+            >
+              <button
+                type="button"
+                class="wl-menu-item"
+                role="menuitem"
+                data-report-creator="openehr"
+              >
+                EU Imaging Report
+              </button>
+            </div>
+          </div>
           <span class="wl-viewer-label" data-i18n="chrome:qualityNoteCreators" hidden>Quality Note Creators:</span>
           <button
             type="button"
@@ -232,43 +256,7 @@
           >
             EUCAIM
           </button>
-        </div>
-      </section>
-      <section class="wl-panel" aria-labelledby="worklistTitle">
-        <div class="wl-panel-header">
-          <span class="wl-panel-label" data-i18n="chrome:exploreIdc" hidden>Explore the NCI Imaging Data Commons:</span>
-          <a
-            href="https://portal.imaging.datacommons.cancer.gov/explore/"
-            class="wl-viewer-btn"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-i18n="chrome:searchPortal"
-            data-i18n-title="chrome:searchPortalTitle"
-            title="Open the IDC search portal"
-            hidden
-          >
-            Search portal
-          </a>
-          <button
-            type="button"
-            id="openIdcAgentBtn"
-            class="wl-viewer-btn"
-            title="Search IDC via the public REST API (no AI)"
-            hidden
-          >
-            REST API
-          </button>
-          <a
-            href="https://idc.scigantic.com/"
-            class="wl-viewer-btn"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Open Scigantic MCP for IDC"
-            hidden
-          >
-            Scigantic MCP
-          </a>
-          <div class="wl-panel-header-end">
+          <div class="wl-worklist-controls">
             <h1 id="worklistTitle" data-i18n="chrome:worklist">Worklist:</h1>
             <button
               type="button"
@@ -339,7 +327,41 @@
               <option value="idc-wsi">IDC - Whole Slide Imaging</option>
             </select>
           </div>
+          <span class="wl-panel-label" data-i18n="chrome:exploreIdc" hidden>Explore the NCI Imaging Data Commons:</span>
+          <a
+            href="https://portal.imaging.datacommons.cancer.gov/explore/"
+            class="wl-viewer-btn"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="chrome:searchPortal"
+            data-i18n-title="chrome:searchPortalTitle"
+            title="Open the IDC search portal"
+            hidden
+          >
+            Search portal
+          </a>
+          <button
+            type="button"
+            id="openIdcAgentBtn"
+            class="wl-viewer-btn"
+            title="Search IDC via the public REST API (no AI)"
+            hidden
+          >
+            REST API
+          </button>
+          <a
+            href="https://idc.scigantic.com/"
+            class="wl-viewer-btn"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open Scigantic MCP for IDC"
+            hidden
+          >
+            Scigantic MCP
+          </a>
         </div>
+      </section>
+      <section class="wl-panel" aria-labelledby="worklistTitle">
         <div id="worklistNormalPanel" class="wl-table-wrap">
           <table class="wl-table">
             <thead>
@@ -693,6 +715,6 @@
     </div>
   </div>
 
-  <script type="module" src="worklist.js?v=fhir-default"></script>
+  <script type="module" src="worklist.js?v=report-creator-menu"></script>
 </body>
 </html>

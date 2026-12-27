@@ -4,13 +4,58 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EU Imaging Report</title>
-  <link rel="stylesheet" href="themes.css?v=local-preview">
+  <link rel="stylesheet" href="themes.css?v=split-drag">
 </head>
 <body>
   <div id="app">
     <header class="rp-header">
       <div class="rp-header-start">
-        <span class="rp-brand">EU Imaging Report</span>
+        <span class="rp-brand">
+          <svg class="rp-brand-eu-flag" viewBox="0 0 36 24" width="30" height="20" aria-hidden="true" focusable="false">
+            <rect width="36" height="24" rx="1.5" fill="#003399"/>
+            <g fill="#FFCC00">
+              <polygon points="18.00,2.65 18.31,3.58 19.28,3.58 18.49,4.16 18.79,5.09 18.00,4.52 17.21,5.09 17.51,4.16 16.72,3.58 17.69,3.58" />
+              <polygon points="22.00,3.72 22.31,4.65 23.28,4.65 22.49,5.23 22.79,6.16 22.00,5.59 21.21,6.16 21.51,5.23 20.72,4.65 21.69,4.65" />
+              <polygon points="24.93,6.65 25.23,7.58 26.21,7.58 25.42,8.16 25.72,9.09 24.93,8.52 24.13,9.09 24.43,8.16 23.64,7.58 24.62,7.58" />
+              <polygon points="26.00,10.65 26.31,11.58 27.28,11.58 26.49,12.16 26.79,13.09 26.00,12.52 25.21,13.09 25.51,12.16 24.72,11.58 25.69,11.58" />
+              <polygon points="24.93,14.65 25.23,15.58 26.21,15.58 25.42,16.16 25.72,17.09 24.93,16.52 24.13,17.09 24.43,16.16 23.64,15.58 24.62,15.58" />
+              <polygon points="22.00,17.58 22.31,18.51 23.28,18.51 22.49,19.09 22.79,20.02 22.00,19.45 21.21,20.02 21.51,19.09 20.72,18.51 21.69,18.51" />
+              <polygon points="18.00,18.65 18.31,19.58 19.28,19.58 18.49,20.16 18.79,21.09 18.00,20.52 17.21,21.09 17.51,20.16 16.72,19.58 17.69,19.58" />
+              <polygon points="14.00,17.58 14.31,18.51 15.28,18.51 14.49,19.09 14.79,20.02 14.00,19.45 13.21,20.02 13.51,19.09 12.72,18.51 13.69,18.51" />
+              <polygon points="11.07,14.65 11.38,15.58 12.36,15.58 11.57,16.16 11.87,17.09 11.07,16.52 10.28,17.09 10.58,16.16 9.79,15.58 10.77,15.58" />
+              <polygon points="10.00,10.65 10.31,11.58 11.28,11.58 10.49,12.16 10.79,13.09 10.00,12.52 9.21,13.09 9.51,12.16 8.72,11.58 9.69,11.58" />
+              <polygon points="11.07,6.65 11.38,7.58 12.36,7.58 11.57,8.16 11.87,9.09 11.07,8.52 10.28,9.09 10.58,8.16 9.79,7.58 10.77,7.58" />
+              <polygon points="14.00,3.72 14.31,4.65 15.28,4.65 14.49,5.23 14.79,6.16 14.00,5.59 13.21,6.16 13.51,5.23 12.72,4.65 13.69,4.65" />
+            </g>
+          </svg>
+          <span class="rp-brand-label">EU Imaging Report</span>
+        </span>
+      </div>
+      <div class="rp-header-center">
+        <section class="rp-panel rp-panel-compact rp-capsule" aria-labelledby="reportContext">
+          <div class="rp-panel-header">
+            <h1 id="reportContext" aria-live="polite">
+              <span class="rp-context-label">Current context:</span>
+              <span class="rp-context-value">none</span>
+            </h1>
+            <div class="rp-panel-header-end">
+              <button
+                type="button"
+                id="closeContextBtn"
+                class="rp-viewer-btn"
+                data-i18n-rp="close"
+                data-i18n-rp-title="closeContext"
+                title="Close current context"
+                hidden
+                disabled
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="rp-header-actions">
         <button
           type="button"
           id="openWorklistBtn"
@@ -39,32 +84,16 @@
         >
           OsiriX
         </button>
-      </div>
-      <div class="rp-header-center">
-        <section class="rp-panel rp-panel-compact rp-capsule" aria-labelledby="reportContext">
-          <div class="rp-panel-header">
-            <h1 id="reportContext" aria-live="polite">
-              <span class="rp-context-label">Current context:</span>
-              <span class="rp-context-value">none</span>
-            </h1>
-            <div class="rp-panel-header-end">
-              <button
-                type="button"
-                id="closeContextBtn"
-                class="rp-viewer-btn"
-                data-i18n-rp="close"
-                data-i18n-rp-title="closeContext"
-                title="Close current context"
-                hidden
-                disabled
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </section>
-      </div>
-      <div class="rp-header-actions">
+        <button
+          type="button"
+          id="rpColumnOrderSwitch"
+          class="rp-switch"
+          data-column-order-switch
+          role="switch"
+          aria-checked="false"
+          title="Column order"
+          aria-label="Controls first column order"
+        ><span class="rp-switch-thumb" aria-hidden="true"></span></button>
         <button
           type="button"
           id="openEvidenceCreatorsIconBtn"
@@ -177,15 +206,26 @@
     </header>
 
     <main class="rp-main">
-      <div class="rp-split">
+      <div class="rp-split" id="rpSplit">
         <section class="rp-panel rp-split-left" aria-label="Measurements" data-i18n-rp-aria="measurements">
           <div id="reportDisplay" class="rp-report-display">
             <div class="rp-empty" data-i18n-rp="noReportSelected">No report selected</div>
           </div>
         </section>
-        <section class="rp-panel rp-split-right" aria-label="Imaging Report">
+        <div
+          class="rp-split-handle"
+          id="rpSplitHandle"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize panels"
+          aria-valuemin="20"
+          aria-valuemax="80"
+          aria-valuenow="43"
+          tabindex="0"
+        ></div>
+        <section class="rp-panel rp-split-right" aria-label="openEHR Composition">
           <div class="rp-section-head rp-panel-title-head rp-split-right-title">
-            <h2 class="rp-section-title" id="imagingReportTitle">Imaging Report</h2>
+            <h2 class="rp-section-title" id="imagingReportTitle">openEHR Composition</h2>
             <div id="imagingReportActions" class="rp-split-right-actions"></div>
           </div>
           <div id="openehrComposition" class="rp-openehr-display">
@@ -228,19 +268,20 @@
     <div class="rp-modal rp-fhir-json-modal" role="dialog" aria-labelledby="fhirJsonTitle" aria-modal="true">
       <div class="rp-modal-header">
         <h2 id="fhirJsonTitle">FHIR JSON</h2>
-        <button type="button" class="rp-modal-close" data-close-fhir-json aria-label="Close">×</button>
+        <div class="rp-fhir-json-header-actions">
+          <button type="button" class="rp-openehr-sync-btn" id="fhirJsonSaveBtn">Download EEHRx Document Bundle</button>
+          <button type="button" class="rp-modal-close" data-close-fhir-json aria-label="Close">×</button>
+        </div>
       </div>
       <div class="rp-modal-body">
+        <div id="fhirEhdsBody" class="rp-ehds-body" hidden></div>
         <pre id="fhirJsonBody" class="rp-fhir-json-body"></pre>
-      </div>
-      <div class="rp-fhir-json-footer">
-        <button type="button" class="rp-openehr-sync-btn" id="fhirJsonSaveBtn">Save</button>
       </div>
     </div>
   </div>
 
   <div id="evidenceCreatorsDialogRoot"></div>
 
-  <script type="module" src="reporting.js?v=local-preview"></script>
+  <script type="module" src="reporting.js?v=hide-snomed-voxels"></script>
 </body>
 </html>

@@ -36,6 +36,8 @@ import HubClient, {
   SKIP_STUDY_RELOAD_TOAST,
   parseStatusUpdateMessage,
   totalSegmentatorAvailableFromStatusResponses,
+  messageSubscriberName,
+  SUBSCRIPTION_REMOVED,
   type CastConferenceView,
   type CastPublishEnvelopeFields,
 } from '@slicer-hub/client';
@@ -99,6 +101,10 @@ import {
 } from '../../hub/imaging-study-handler';
 import { waitForHubRouter } from '../../hub/hub-navigate';
 import {
+  unwrapPanelServiceKeepRightPanelClosed,
+  wrapPanelServiceKeepRightPanelClosed,
+} from '../../hub/keep-right-panel-closed';
+import {
   handleDicomSendMessage,
   handleNiftiSendMessage,
 } from '../../hub/dicom-send-handler';
@@ -141,6 +147,13 @@ import {
   hubHeaderStatusEqual,
   type HubHeaderStatusState,
 } from '../../hub/hub-header-status';
+import {
+  applyReportingFromStatusResponses,
+  clearReportingSubscribers,
+  markReportingFromMessage,
+  removeReportingSubscriber,
+  reportingOnlineFromSubscribers,
+} from '../../hub/reporting-presence';
 import {
   showImagingStudyOpenLoadingNotification,
   shouldShowImagingStudyOpenLoadingNotification,
@@ -188,7 +201,7 @@ function ensureIdActor(actors?: string[]): string[] {
 const PNG_FULLSIZE_REQUEST = requestEventFor('PNGFULLSIZE');
 const PNG_THUMBNAIL_REQUEST = requestEventFor('PNGTHUMBNAIL');
 
-/** Ensure OHIF receives scene, conference, and PNG GET events when listing explicitly. */
+/** Ensure OHIF receives scene, conference, PNG GET, and presence events when listing explicitly. */
 function ensureOhifHubSubscribeExtras(events: string[]): string[] {
   if (!events?.length) {
     return [
@@ -196,6 +209,7 @@ function ensureOhifHubSubscribeExtras(events: string[]): string[] {
       CONFERENCE_LEAD,
       PNG_FULLSIZE_REQUEST,
       PNG_THUMBNAIL_REQUEST,
+      SUBSCRIPTION_REMOVED,
     ];
   }
   if (events.some(entry => String(entry).trim() === '*')) {
@@ -216,6 +230,9 @@ function ensureOhifHubSubscribeExtras(events: string[]): string[] {
   }
   if (PNG_THUMBNAIL_REQUEST && !normalized.has(PNG_THUMBNAIL_REQUEST)) {
     extras.push(PNG_THUMBNAIL_REQUEST);
+  }
+  if (!normalized.has(SUBSCRIPTION_REMOVED)) {
+    extras.push(SUBSCRIPTION_REMOVED);
   }
   return extras.length ? [...events, ...extras] : [...events];
 }
@@ -311,6 +328,8 @@ export default class HubService extends PubSubService {
   private _conferenceView: CastConferenceView | null = null;
   private _conferenceFollowHost = false;
   private _conferenceFollowChoice: boolean | null = null;
+  /** Reporting peers keyed by subscriber.name (STATUS / inbound status-request). */
+  private _reportingSubscribers = new Set<string>();
   private _lastBroadcastHubHeaderStatus: HubHeaderStatusState | null = null;
   private _statusRequestedForSession = false;
   private _unwireSegmentLabelI18n: (() => void) | null = null;
@@ -386,6 +405,8 @@ export default class HubService extends PubSubService {
       extensionManager: extensionManager as OhifHubExtensionManagerLike,
     });
 
+    wrapPanelServiceKeepRightPanelClosed(this._servicesManager.services.panelService);
+
     this._imagingStudyHandler = new ImagingStudyHandler(
       {
         scheduleHubDicomSendLayer: meta => this._scheduleHubDicomSendLayer(meta),
@@ -450,6 +471,10 @@ export default class HubService extends PubSubService {
               clearNeuroSegAvailability: true,
               targetActor: WORKLIST_CLIENT_ACTOR_KEYWORD,
             });
+            void this._requestStatus({
+              loadWorklistStudy: false,
+              targetActor: HUB_ENVELOPE_ANY,
+            });
           });
         }
         void this.syncConferenceView();
@@ -461,6 +486,7 @@ export default class HubService extends PubSubService {
         this._lungScreeningJobStatus = '';
         this._neuroSegAvailable = false;
         this._neuroSegJobStatus = '';
+        this._clearReportingPresence();
         this._applyConferenceView(null);
       }
     });
@@ -469,6 +495,7 @@ export default class HubService extends PubSubService {
   }
 
   public destroy(): void {
+    unwrapPanelServiceKeepRightPanelClosed();
     revokeRetainedNiftiBlobUrls();
     if (this._unwireSegmentLabelI18n) {
       this._unwireSegmentLabelI18n();
@@ -551,7 +578,8 @@ export default class HubService extends PubSubService {
       this._conferenceParticipants,
       this._conferenceFollowHost,
       this._conferenceView?.selfRole ?? '',
-      Boolean(this._conferenceView?.isConferenceOwner)
+      Boolean(this._conferenceView?.isConferenceOwner),
+      reportingOnlineFromSubscribers(this._reportingSubscribers)
     );
   }
 
@@ -1205,6 +1233,10 @@ export default class HubService extends PubSubService {
         void this._handleBinaryEvent(message, 'nifti-send');
         return;
       }
+      if (hubEvent === SUBSCRIPTION_REMOVED) {
+        this._handleReportingSubscriptionRemoved(message);
+        return;
+      }
       if (hubEvent === 'status-update') {
         const parsed = parseStatusUpdateMessage(message);
         const raw = parsed?.message?.trimEnd() || '';
@@ -1420,7 +1452,7 @@ export default class HubService extends PubSubService {
       isStatusRequestDataType(context.dataType) ||
       isStatusRequestDataType(requestedDataType)
     ) {
-      await this._handleStatusRequest(correlationId, event);
+      await this._handleStatusRequest(correlationId, event, message);
       return;
     }
 
@@ -1489,10 +1521,42 @@ export default class HubService extends PubSubService {
    * Answer STATUS. When Surfaces are loaded (MESH_SOURCE=ohif), attach Snapshot
    * meta and republish HubBlobs→Snapshot so late WebXR can download LiveScene.
    */
+  private _reportingOnline(): boolean {
+    return reportingOnlineFromSubscribers(this._reportingSubscribers);
+  }
+
+  private _clearReportingPresence(): void {
+    clearReportingSubscribers(this._reportingSubscribers);
+  }
+
+  private _noteReportingPresenceChanged(changed: boolean): void {
+    if (changed) {
+      this._broadcastHubStatus();
+    }
+  }
+
+  private _handleReportingSubscriptionRemoved(message: CastMessage): void {
+    const subscriber = messageSubscriberName(message);
+    if (!subscriber) {
+      return;
+    }
+    this._noteReportingPresenceChanged(
+      removeReportingSubscriber(this._reportingSubscribers, subscriber)
+    );
+  }
+
+  /**
+   * Answer STATUS. When Surfaces are loaded (MESH_SOURCE=ohif), attach Snapshot
+   * meta and republish HubBlobs→Snapshot so late WebXR can download LiveScene.
+   */
   private async _handleStatusRequest(
     correlationId: string,
-    event: NonNullable<CastMessage['event']>
+    event: NonNullable<CastMessage['event']>,
+    message: CastMessage
   ): Promise<void> {
+    this._noteReportingPresenceChanged(
+      markReportingFromMessage(this._reportingSubscribers, message)
+    );
     const topic =
       (typeof event['hub.topic'] === 'string' ? event['hub.topic'] : '') ||
       this._client.getSessionConfig().topic?.trim() ||
@@ -1665,6 +1729,7 @@ export default class HubService extends PubSubService {
         responses,
         options?.targetProductName
       );
+      applyReportingFromStatusResponses(this._reportingSubscribers, responses);
       this._broadcastHubStatus();
 
       if (!loadWorklistStudy) {

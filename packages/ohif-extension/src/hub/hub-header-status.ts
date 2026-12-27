@@ -16,6 +16,7 @@ export interface HubHeaderStatusState {
   conferenceFollowHost: boolean;
   conferenceSelfRole: 'leading' | 'following' | '';
   isConferenceOwner: boolean;
+  reportingOnline: boolean;
 }
 
 export function hubStatusTextForWsState(wsState?: string): string {
@@ -46,7 +47,8 @@ export function buildHubHeaderStatus(
   conferenceParticipants: string[] = [],
   conferenceFollowHost = false,
   conferenceSelfRole: 'leading' | 'following' | '' = '',
-  isConferenceOwner = false
+  isConferenceOwner = false,
+  reportingOnline = false
 ): HubHeaderStatusState {
   const trimmedTopic = topic.trim();
   const label = hubLabel.trim() || 'Hub';
@@ -74,6 +76,7 @@ export function buildHubHeaderStatus(
     conferenceFollowHost: conferenceActive ? Boolean(conferenceFollowHost) : false,
     conferenceSelfRole: conferenceActive ? conferenceSelfRole : '',
     isConferenceOwner: conferenceActive ? Boolean(isConferenceOwner) : false,
+    reportingOnline: wsState === 'connected' ? Boolean(reportingOnline) : false,
   };
 }
 
@@ -120,6 +123,7 @@ export function hubHeaderStatusEqual(
     a.conferenceParticipants.join('\0') === b.conferenceParticipants.join('\0') &&
     a.conferenceFollowHost === b.conferenceFollowHost &&
     a.conferenceSelfRole === b.conferenceSelfRole &&
-    a.isConferenceOwner === b.isConferenceOwner
+    a.isConferenceOwner === b.isConferenceOwner &&
+    a.reportingOnline === b.reportingOnline
   );
 }

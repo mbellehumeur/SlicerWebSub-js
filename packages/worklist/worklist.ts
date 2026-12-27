@@ -156,9 +156,56 @@ function wireMenus(): void {
   });
 }
 
+function setReportCreatorMenuOpen(open: boolean): void {
+  const btn = document.getElementById(
+    'openReportingBtn'
+  ) as HTMLButtonElement | null;
+  const menu = document.getElementById(
+    'reportCreatorMenu'
+  ) as HTMLElement | null;
+  if (!btn || !menu) return;
+  const next = Boolean(open) && !btn.disabled;
+  menu.hidden = !next;
+  btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+}
+
+function wireReportCreatorSelect(state: AppState): void {
+  const btn = document.getElementById(
+    'openReportingBtn'
+  ) as HTMLButtonElement | null;
+  const menu = document.getElementById(
+    'reportCreatorMenu'
+  ) as HTMLElement | null;
+  if (!btn || !menu) return;
+
+  btn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (btn.disabled) return;
+    setReportCreatorMenuOpen(menu.hidden);
+  });
+
+  menu.addEventListener('click', (ev) => {
+    const item = (ev.target as HTMLElement | null)?.closest(
+      '[data-report-creator]'
+    ) as HTMLButtonElement | null;
+    if (!item || btn.disabled) return;
+    ev.stopPropagation();
+    setReportCreatorMenuOpen(false);
+    if (item.dataset.reportCreator === 'openehr') {
+      openHubViewer(state, 'reporting');
+    }
+  });
+
+  document.addEventListener('click', () => {
+    setReportCreatorMenuOpen(false);
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') setReportCreatorMenuOpen(false);
+  });
+}
+
 function wireViewerButtons(state: AppState, onWorklistChanged: () => void): void {
   const map: Array<{ id: string; kind: ViewerKind }> = [
-    { id: 'openReportingBtn', kind: 'reporting' },
     { id: 'openAiraBtn', kind: 'aira' },
     { id: 'openIraBtn', kind: 'ira' },
     { id: 'openOhifBtn', kind: 'ohif' },
@@ -169,6 +216,7 @@ function wireViewerButtons(state: AppState, onWorklistChanged: () => void): void
       openHubViewer(state, kind);
     });
   }
+  wireReportCreatorSelect(state);
   document.getElementById('openSt444Btn')?.addEventListener('click', (ev) => {
     handleClassroomOpenClick(state, ev);
   });

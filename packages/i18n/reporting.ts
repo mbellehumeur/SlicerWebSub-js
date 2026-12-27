@@ -34,6 +34,7 @@ export type ReportingChrome = {
   noSnapshots: string;
   noSegmentations: string;
   noMeasurements: string;
+  noAiResults: string;
   refreshFromImageDisplay: string;
   notConnectedToHub: string;
   worklistNoOpenStudy: string;
@@ -70,9 +71,10 @@ const en: ReportingChrome = {
   noReportSelected: 'No report selected',
   noSnapshots: 'No snapshots',
   noSegmentations:
-    'No segmentations from Image Display yet. Refresh to load the SEG catalog.',
+    'No segmentations',
   noMeasurements:
-    'No measurements yet. Use + on a segmentation to add one, or receive a TID1500 SR.',
+    'No measurements',
+  noAiResults: 'No AI results',
   refreshFromImageDisplay: 'Refresh from Image Display',
   notConnectedToHub: 'Not connected',
   worklistNoOpenStudy: 'Worklist responded with no open study',
@@ -109,9 +111,10 @@ const de: ReportingChrome = {
   noReportSelected: 'Kein Bericht ausgewählt',
   noSnapshots: 'Keine Snapshots',
   noSegmentations:
-    'Noch keine Segmentierungen vom Image Display. Aktualisieren, um den SEG-Katalog zu laden.',
+    'Keine Segmentierungen',
   noMeasurements:
-    'Noch keine Messungen. Mit + an einer Segmentierung eine hinzufügen oder einen TID1500-SR empfangen.',
+    'Keine Messungen',
+  noAiResults: 'Keine KI-Ergebnisse',
   refreshFromImageDisplay: 'Vom Image Display aktualisieren',
   notConnectedToHub: 'Nicht verbunden',
   worklistNoOpenStudy: 'Die Worklist meldete keine offene Studie',
@@ -148,9 +151,10 @@ const fr: ReportingChrome = {
   noReportSelected: 'Aucun rapport sélectionné',
   noSnapshots: 'Aucun instantané',
   noSegmentations:
-    'Aucune segmentation depuis Image Display pour le moment. Actualisez pour charger le catalogue SEG.',
+    'Aucune segmentation',
   noMeasurements:
-    'Aucune mesure pour le moment. Utilisez + sur une segmentation pour en ajouter une, ou recevez un SR TID1500.',
+    'Aucune mesure',
+  noAiResults: 'Aucun résultat IA',
   refreshFromImageDisplay: 'Actualiser depuis Image Display',
   notConnectedToHub: 'Non connecté',
   worklistNoOpenStudy: 'La liste de travail a répondu sans étude ouverte',
@@ -187,9 +191,10 @@ const es: ReportingChrome = {
   noReportSelected: 'Ningún informe seleccionado',
   noSnapshots: 'No hay capturas',
   noSegmentations:
-    'Aún no hay segmentaciones desde Image Display. Actualiza para cargar el catálogo SEG.',
+    'No hay segmentaciones',
   noMeasurements:
-    'Aún no hay mediciones. Usa + en una segmentación para añadir una, o recibe un SR TID1500.',
+    'No hay mediciones',
+  noAiResults: 'No hay resultados de IA',
   refreshFromImageDisplay: 'Actualizar desde Image Display',
   notConnectedToHub: 'Sin conexión',
   worklistNoOpenStudy:
@@ -227,9 +232,10 @@ const ca: ReportingChrome = {
   noReportSelected: 'Cap informe seleccionat',
   noSnapshots: 'No hi ha captures',
   noSegmentations:
-    'Encara no hi ha segmentacions des d’Image Display. Actualitzeu per carregar el catàleg SEG.',
+    'No hi ha segmentacions',
   noMeasurements:
-    'Encara no hi ha mesures. Useu + en una segmentació per afegir-ne una, o rebeu un SR TID1500.',
+    'No hi ha mesures',
+  noAiResults: 'No hi ha resultats d’IA',
   refreshFromImageDisplay: 'Actualitzar des d’Image Display',
   notConnectedToHub: 'No connectat',
   worklistNoOpenStudy: 'La llista de treball ha respost sense estudi obert',
@@ -266,9 +272,10 @@ const it: ReportingChrome = {
   noReportSelected: 'Nessun referto selezionato',
   noSnapshots: 'Nessuna istantanea',
   noSegmentations:
-    'Ancora nessuna segmentazione da Image Display. Aggiorna per caricare il catalogo SEG.',
+    'Nessuna segmentazione',
   noMeasurements:
-    'Ancora nessuna misurazione. Usa + su una segmentazione per aggiungerne una, oppure ricevi un SR TID1500.',
+    'Nessuna misurazione',
+  noAiResults: 'Nessun risultato IA',
   refreshFromImageDisplay: 'Aggiorna da Image Display',
   notConnectedToHub: 'Non connesso',
   worklistNoOpenStudy: 'La worklist ha risposto senza nessuno studio aperto',
@@ -305,9 +312,10 @@ const pt: ReportingChrome = {
   noReportSelected: 'Nenhum relatório selecionado',
   noSnapshots: 'Sem instantâneos',
   noSegmentations:
-    'Ainda não há segmentações do Image Display. Atualize para carregar o catálogo SEG.',
+    'Sem segmentações',
   noMeasurements:
-    'Ainda não há medições. Use + numa segmentação para adicionar uma, ou receba um SR TID1500.',
+    'Sem medições',
+  noAiResults: 'Sem resultados de IA',
   refreshFromImageDisplay: 'Atualizar a partir do Image Display',
   notConnectedToHub: 'Sem ligação',
   worklistNoOpenStudy: 'A worklist respondeu sem nenhum estudo aberto',
@@ -344,9 +352,10 @@ const ko: ReportingChrome = {
   noReportSelected: '선택한 보고서 없음',
   noSnapshots: '스냅샷 없음',
   noSegmentations:
-    '아직 Image Display에서 가져온 세그멘테이션이 없습니다. 새로고침하여 SEG 카탈로그를 불러오세요.',
+    '세그멘테이션 없음',
   noMeasurements:
-    '아직 측정이 없습니다. 세그멘테이션의 +로 추가하거나 TID1500 SR을 받으세요.',
+    '측정 없음',
+  noAiResults: 'AI 결과 없음',
   refreshFromImageDisplay: 'Image Display에서 새로고침',
   notConnectedToHub: '연결되지 않음',
   worklistNoOpenStudy: '워크리스트가 열린 검사 없이 응답했습니다',
@@ -383,9 +392,10 @@ const pl: ReportingChrome = {
   noReportSelected: 'Nie wybrano raportu',
   noSnapshots: 'Brak migawek',
   noSegmentations:
-    'Brak jeszcze segmentacji z Image Display. Odśwież, aby wczytać katalog SEG.',
+    'Brak segmentacji',
   noMeasurements:
-    'Brak jeszcze pomiarów. Użyj + przy segmentacji, aby dodać, albo odbierz SR TID1500.',
+    'Brak pomiarów',
+  noAiResults: 'Brak wyników AI',
   refreshFromImageDisplay: 'Odśwież z Image Display',
   notConnectedToHub: 'Brak połączenia',
   worklistNoOpenStudy: 'Worklist odpowiedziała bez otwartego badania',
@@ -422,9 +432,10 @@ const uk: ReportingChrome = {
   noReportSelected: 'Звіт не вибрано',
   noSnapshots: 'Немає знімків',
   noSegmentations:
-    'Ще немає сегментацій з Image Display. Оновіть, щоб завантажити каталог SEG.',
+    'Немає сегментацій',
   noMeasurements:
-    'Ще немає вимірювань. Використайте + на сегментації, щоб додати, або отримайте SR TID1500.',
+    'Немає вимірювань',
+  noAiResults: 'Немає результатів ШІ',
   refreshFromImageDisplay: 'Оновити з Image Display',
   notConnectedToHub: 'Немає з’єднання',
   worklistNoOpenStudy: 'Робочий список відповів без відкритого дослідження',
@@ -461,9 +472,10 @@ const cs: ReportingChrome = {
   noReportSelected: 'Není vybrána žádná zpráva',
   noSnapshots: 'Žádné snímky',
   noSegmentations:
-    'Zatím žádné segmentace z Image Display. Obnovte pro načtení katalogu SEG.',
+    'Žádné segmentace',
   noMeasurements:
-    'Zatím žádná měření. Použijte + u segmentace pro přidání, nebo přijměte SR TID1500.',
+    'Žádná měření',
+  noAiResults: 'Žádné výsledky AI',
   refreshFromImageDisplay: 'Obnovit z Image Display',
   notConnectedToHub: 'Nepřipojeno',
   worklistNoOpenStudy: 'Worklist odpověděla bez otevřené studie',
@@ -500,9 +512,10 @@ const nl: ReportingChrome = {
   noReportSelected: 'Geen rapport geselecteerd',
   noSnapshots: 'Geen snapshots',
   noSegmentations:
-    'Nog geen segmentaties van Image Display. Vernieuw om de SEG-catalogus te laden.',
+    'Geen segmentaties',
   noMeasurements:
-    'Nog geen metingen. Gebruik + op een segmentatie om er een toe te voegen, of ontvang een TID1500-SR.',
+    'Geen metingen',
+  noAiResults: 'Geen AI-resultaten',
   refreshFromImageDisplay: 'Vernieuwen vanaf Image Display',
   notConnectedToHub: 'Niet verbonden',
   worklistNoOpenStudy: 'Worklist antwoordde zonder open studie',
@@ -539,9 +552,10 @@ const el: ReportingChrome = {
   noReportSelected: 'Δεν επιλέχθηκε αναφορά',
   noSnapshots: 'Χωρίς στιγμιότυπα',
   noSegmentations:
-    'Δεν υπάρχουν ακόμη τμηματοποιήσεις από το Image Display. Ανανεώστε για φόρτωση του καταλόγου SEG.',
+    'Χωρίς τμηματοποιήσεις',
   noMeasurements:
-    'Δεν υπάρχουν ακόμη μετρήσεις. Χρησιμοποιήστε το + σε μια τμηματοποίηση για προσθήκη, ή λάβετε SR TID1500.',
+    'Δεν υπάρχουν μετρήσεις',
+  noAiResults: 'Δεν υπάρχουν αποτελέσματα AI',
   refreshFromImageDisplay: 'Ανανέωση από Image Display',
   notConnectedToHub: 'Χωρίς σύνδεση',
   worklistNoOpenStudy: 'Η λίστα εργασίας απάντησε χωρίς ανοιχτή μελέτη',
@@ -578,9 +592,10 @@ const lv: ReportingChrome = {
   noReportSelected: 'Nav atlasīts ziņojums',
   noSnapshots: 'Nav momentuzņēmumu',
   noSegmentations:
-    'Vēl nav segmentāciju no Image Display. Atsvaidziniet, lai ielādētu SEG katalogu.',
+    'Nav segmentāciju',
   noMeasurements:
-    'Vēl nav mērījumu. Izmantojiet + pie segmentācijas, lai pievienotu, vai saņemiet TID1500 SR.',
+    'Nav mērījumu',
+  noAiResults: 'Nav AI rezultātu',
   refreshFromImageDisplay: 'Atsvaidzināt no Image Display',
   notConnectedToHub: 'Nav savienojuma',
   worklistNoOpenStudy: 'Darba saraksts atbildēja bez atvērta pētījuma',
@@ -617,9 +632,10 @@ const hu: ReportingChrome = {
   noReportSelected: 'Nincs kiválasztott jelentés',
   noSnapshots: 'Nincs pillanatkép',
   noSegmentations:
-    'Még nincs szegmentáció az Image Display-ről. Frissítsen a SEG-katalógus betöltéséhez.',
+    'Nincs szegmentáció',
   noMeasurements:
-    'Még nincs mérés. Használja a + jelet egy szegmentációnál a hozzáadáshoz, vagy fogadjon TID1500 SR-t.',
+    'Nincs mérés',
+  noAiResults: 'Nincs AI-eredmény',
   refreshFromImageDisplay: 'Frissítés az Image Display-ről',
   notConnectedToHub: 'Nincs kapcsolat',
   worklistNoOpenStudy: 'A munkalista nyitott vizsgálat nélkül válaszolt',
@@ -656,9 +672,10 @@ const lt: ReportingChrome = {
   noReportSelected: 'Nepasirinkta ataskaita',
   noSnapshots: 'Nėra momentinių nuotraukų',
   noSegmentations:
-    'Dar nėra segmentacijų iš Image Display. Atnaujinkite, kad įkeltumėte SEG katalogą.',
+    'Nėra segmentacijų',
   noMeasurements:
-    'Dar nėra matavimų. Naudokite + prie segmentacijos, kad pridėtumėte, arba gaukite TID1500 SR.',
+    'Nėra matavimų',
+  noAiResults: 'Nėra DI rezultatų',
   refreshFromImageDisplay: 'Atnaujinti iš Image Display',
   notConnectedToHub: 'Nėra ryšio',
   worklistNoOpenStudy: 'Darbų sąrašas atsakė be atviro tyrimo',
@@ -695,9 +712,10 @@ const ro: ReportingChrome = {
   noReportSelected: 'Niciun raport selectat',
   noSnapshots: 'Nicio captură',
   noSegmentations:
-    'Încă nu există segmentări din Image Display. Reîmprospătați pentru a încărca catalogul SEG.',
+    'Nicio segmentare',
   noMeasurements:
-    'Încă nu există măsurători. Folosiți + pe o segmentare pentru a adăuga una, sau primiți un SR TID1500.',
+    'Nu există măsurători',
+  noAiResults: 'Niciun rezultat AI',
   refreshFromImageDisplay: 'Reîmprospătează din Image Display',
   notConnectedToHub: 'Neconectat',
   worklistNoOpenStudy: 'Lista de lucru a răspuns fără studiu deschis',
@@ -734,9 +752,10 @@ const noRp: ReportingChrome = {
   noReportSelected: 'Ingen rapport valgt',
   noSnapshots: 'Ingen øyeblikksbilder',
   noSegmentations:
-    'Ingen segmenteringer fra Image Display ennå. Oppdater for å laste SEG-katalogen.',
+    'Ingen segmenteringer',
   noMeasurements:
-    'Ingen målinger ennå. Bruk + på en segmentering for å legge til, eller motta en TID1500-SR.',
+    'Ingen målinger',
+  noAiResults: 'Ingen AI-resultater',
   refreshFromImageDisplay: 'Oppdater fra Image Display',
   notConnectedToHub: 'Ikke tilkoblet',
   worklistNoOpenStudy: 'Worklisten svarte uten åpen studie',
@@ -773,9 +792,10 @@ const ar: ReportingChrome = {
   noReportSelected: 'لم يتم اختيار تقرير',
   noSnapshots: 'لا لقطات',
   noSegmentations:
-    'لا تجزئات من Image Display بعد. حدّث لتحميل كتالوج SEG.',
+    'لا تجزئات',
   noMeasurements:
-    'لا قياسات بعد. استخدم + على تجزئة لإضافة قياس، أو استلم TID1500 SR.',
+    'لا قياسات',
+  noAiResults: 'لا نتائج للذكاء الاصطناعي',
   refreshFromImageDisplay: 'تحديث من Image Display',
   notConnectedToHub: 'غير متصل',
   worklistNoOpenStudy: 'استجابت قائمة العمل بدون دراسة مفتوحة',

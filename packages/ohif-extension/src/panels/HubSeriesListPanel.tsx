@@ -23,6 +23,16 @@ function resolveStockSeriesListId(): string {
   return TRACKED_SERIES_LIST;
 }
 
+function urlHasStudyInstanceUIDs(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  const params = new URLSearchParams(window.location.search);
+  return [...params.getAll('StudyInstanceUIDs'), ...params.getAll('studyInstanceUIDs')].some(
+    uid => uid.trim().length > 0
+  );
+}
+
 /**
  * Hub left study browser: empty after imagingstudy-close; otherwise delegates
  * to the stock default/tracked seriesList and remounts on each Hub study session.
@@ -58,7 +68,7 @@ export default function HubSeriesListPanel(props: Record<string, unknown>) {
     };
   }, [hubService]);
 
-  if (cleared) {
+  if (cleared || !urlHasStudyInstanceUIDs()) {
     return (
       <div
         className="flex h-full items-center justify-center p-4 text-center text-sm text-muted-foreground"

@@ -176,6 +176,7 @@ export type FhirJsonPayload = {
   objectUid: string;
   filename: string;
   text: string;
+  htmlContext?: string;
 };
 
 async function fetchFhirJson(
@@ -261,6 +262,7 @@ export function previewLocalIheIdrReport(state: AppState): FhirJsonPayload {
     objectUid,
     filename: `imaging-diagnostic-report-${objectUid}.json`,
     text: JSON.stringify(mapped.diagnosticReport),
+    htmlContext: JSON.stringify(mapped.bundle),
   };
 }
 

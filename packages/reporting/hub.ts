@@ -141,6 +141,8 @@ export type AppState = {
   worklistOnline: boolean;
   /** True when a general STATUS probe found SlicerLive/IRA (SLICERLIVE-IRA). */
   iraOnline: boolean;
+  /** True when a general STATUS probe found an OHIF Image Display. */
+  ohifOnline: boolean;
   /** Peers from STATUS / cleared on subscription-removed; keyed by subscriber.name. */
   connectedApps: Map<string, ConnectedAppInfo>;
   /** Right-panel format: openEHR (default) or CDA (`?format=cda`). */
@@ -259,6 +261,7 @@ export function createInitialState(): AppState {
     conferenceFollowChoice: null,
     worklistOnline: false,
     iraOnline: false,
+    ohifOnline: false,
     connectedApps: new Map(),
     reportFormat,
     productName,
@@ -613,15 +616,34 @@ function isWorklistPeer(productName: string, actor: string): boolean {
   );
 }
 
+function isOhifPeer(productName: string): boolean {
+  return matchesHubProduct(productName, 'ohif');
+}
+
+function isPresencePeer(
+  productName: string,
+  actor: string,
+  subscriber = ''
+): boolean {
+  return (
+    isIraPeer(productName, actor, subscriber) ||
+    isWorklistPeer(productName, actor) ||
+    isOhifPeer(productName)
+  );
+}
+
 function syncPresenceFlags(state: AppState): void {
   let iraOnline = false;
   let worklistOnline = false;
+  let ohifOnline = false;
   for (const [subscriber, info] of state.connectedApps) {
     if (isIraPeer(info.productName, info.actor, subscriber)) iraOnline = true;
     if (isWorklistPeer(info.productName, info.actor)) worklistOnline = true;
+    if (isOhifPeer(info.productName)) ohifOnline = true;
   }
   state.iraOnline = iraOnline;
   state.worklistOnline = worklistOnline;
+  state.ohifOnline = ohifOnline;
 }
 
 /** Record inbound STATUS requesters that should light viewer presence buttons. */
@@ -633,10 +655,7 @@ function markConnectedAppFromMessage(
   if (!subscriber) return;
   const productName = messageProductName(message);
   const actor = messageActor(message);
-  if (
-    !isIraPeer(productName, actor, subscriber) &&
-    !isWorklistPeer(productName, actor)
-  ) {
+  if (!isPresencePeer(productName, actor, subscriber)) {
     return;
   }
   upsertConnectedApp(state, { subscriber, productName, actor });
@@ -678,11 +697,8 @@ function applyConnectedAppsFromStatusResponses(
     if (!subscriber) continue;
     const productName = statusRowProduct(row);
     const actor = statusRowActor(row);
-    // Keep IRA / worklist peers from outbound probe (same products worklist lights).
-    if (
-      !isIraPeer(productName, actor, subscriber) &&
-      !isWorklistPeer(productName, actor)
-    ) {
+    // Keep IRA / worklist / OHIF peers from outbound probe (same products worklist lights).
+    if (!isPresencePeer(productName, actor, subscriber)) {
       continue;
     }
     upsertConnectedApp(state, { subscriber, productName, actor });
@@ -694,11 +710,13 @@ function clearConnectedApps(state: AppState): void {
   if (state.connectedApps.size === 0) {
     state.worklistOnline = false;
     state.iraOnline = false;
+    state.ohifOnline = false;
     return;
   }
   state.connectedApps.clear();
   state.worklistOnline = false;
   state.iraOnline = false;
+  state.ohifOnline = false;
 }
 
 function handleSubscriptionRemoved(
@@ -1054,7 +1072,7 @@ function adoptImagingStudyContext(
 /**
  * Refresh study context + SEG catalog from one general Hub STATUS (`target.actor=*`).
  * Prefers Image Display for catalog/scene; falls back to worklist ImagingStudy.
- * Marks worklistOnline / iraOnline from matching peers (presence highlights).
+ * Marks worklistOnline / iraOnline / ohifOnline from matching peers (presence highlights).
  */
 export async function refreshReportContextFromStatus(
   state: AppState

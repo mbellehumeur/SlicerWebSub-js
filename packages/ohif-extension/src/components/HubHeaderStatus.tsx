@@ -244,21 +244,30 @@ function openReportingFromHub(hubService: HubService): void {
 
 function OpenEhrButton({
   wsState,
+  reportingOnline,
   onClick,
 }: {
   wsState: string;
+  reportingOnline: boolean;
   onClick: () => void;
 }) {
   const connected = wsState === 'connected';
   const connecting = wsState === 'connecting';
+  const online = connected && reportingOnline;
   const colorClass = !connected
     ? connecting
       ? 'text-yellow-400'
       : 'text-muted-foreground opacity-80'
-    : 'text-foreground';
-  const tooltip = connected
-    ? 'openEHR — report'
-    : 'openEHR (connect first)';
+    : online
+      ? 'text-white'
+      : 'text-foreground';
+  const borderClass = online ? 'border-white' : 'border-primary/60';
+  const weightClass = online ? 'font-bold' : 'font-medium';
+  const tooltip = !connected
+    ? 'Reporting (connect first)'
+    : online
+      ? 'Reporting is connected'
+      : 'Reporting';
 
   return (
     <Tooltip>
@@ -266,16 +275,17 @@ function OpenEhrButton({
         <span className="inline-flex">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             disabled={!connected}
-            className={`hover:bg-muted px-2 ${colorClass} ${
+            className={`h-7 rounded border bg-transparent px-3 text-xs hover:bg-muted ${weightClass} ${borderClass} ${colorClass} ${
               connecting ? 'animate-pulse' : ''
             }`}
-            aria-label="openEHR"
+            aria-label="Reporting"
+            aria-pressed={online}
             onClick={onClick}
           >
-            openEHR
+            Reporting
           </Button>
         </span>
       </TooltipTrigger>
@@ -427,18 +437,19 @@ function HubHeaderStatus() {
   return (
     <>
       <div className="mr-1 inline-flex max-w-[min(100vw,42rem)] flex-wrap items-center gap-1">
-        <HandsHoverButton
-          wsState={status.wsState}
-          onClick={() => openHandsHoverFromHub(hubService)}
-        />
         <OpenEhrButton
           wsState={status.wsState}
+          reportingOnline={status.reportingOnline}
           onClick={() => openReportingFromHub(hubService)}
         />
         <EvidenceCreatorsButton
           wsState={status.wsState}
           anyOnline={anyOnline}
           onClick={() => setDialogOpen(true)}
+        />
+        <HandsHoverButton
+          wsState={status.wsState}
+          onClick={() => openHandsHoverFromHub(hubService)}
         />
         <ConferencingButton
           wsState={status.wsState}

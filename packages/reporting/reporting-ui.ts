@@ -18,7 +18,6 @@ import {
   type TableColumnOrder,
 } from './config';
 import type { ReportMeasurement, SegCatalog, SegCatalogSegment } from './seg-catalog';
-import { enrichTerminologyFromSegdb } from './segdb-lookup';
 import { extractSubjectFromContext } from './openehr';
 import { reportMetaFromContext } from './report-meta';
 
@@ -432,24 +431,26 @@ function snapshotsTableHtml(state: AppState): string {
     </table>`;
 }
 
-function loadStatusHtml(state: AppState): string {
+function segLoadDetailText(state: AppState): string {
   const rp = reportingChromeFor();
-  const detail =
+  return (
     state.segLoadDetail?.trim() ||
     (state.connection === 'connected'
       ? rp.refreshFromImageDisplay
-      : rp.notConnectedToHub);
+      : rp.notConnectedToHub)
+  );
+}
+
+function refreshFromImageDisplayBtnHtml(): string {
+  const rp = reportingChromeFor();
   return `
-    <div class="rp-load-status">
-      <p class="rp-load-detail">${escapeHtml(detail)}</p>
-      <button
-        type="button"
-        id="rpRefreshIdBtn"
-        class="rp-refresh-btn"
-        title="${escapeHtml(rp.refreshFromImageDisplay)}"
-        aria-label="${escapeHtml(rp.refreshFromImageDisplay)}"
-      >${REFRESH_ICON}</button>
-    </div>
+    <button
+      type="button"
+      id="rpRefreshIdBtn"
+      class="rp-refresh-btn rp-section-title-btn"
+      title="${escapeHtml(rp.refreshFromImageDisplay)}"
+      aria-label="${escapeHtml(rp.refreshFromImageDisplay)}"
+    >${REFRESH_ICON}</button>
   `;
 }
 
@@ -465,41 +466,11 @@ function orderedCells(
   return cells.join('');
 }
 
-function columnOrderSwitchHtml(id: string): string {
+export function syncColumnOrderSwitch(): void {
+  const sw = document.getElementById('rpColumnOrderSwitch');
+  if (!sw) return;
   const controlsFirst = getStoredTableColumnOrder() === 'controls-first';
-  return `
-    <div class="rp-section-controls">
-      <span class="rp-column-order-label">Controls first</span>
-      <button
-        type="button"
-        id="${escapeHtml(id)}"
-        class="rp-switch"
-        data-column-order-switch
-        role="switch"
-        aria-checked="${controlsFirst ? 'true' : 'false'}"
-        title="Column order"
-        aria-label="Controls first column order"
-      ><span class="rp-switch-thumb" aria-hidden="true"></span></button>
-    </div>
-  `;
-}
-
-function formatSnomed(
-  terminology: SegCatalogSegment['terminology'] | undefined,
-  label?: string
-): { text: string; title: string } {
-  const filled = enrichTerminologyFromSegdb(label, terminology) || terminology;
-  const coded = filled?.type || filled?.category || null;
-  if (!coded?.value) {
-    return { text: '—', title: '' };
-  }
-  const meaning = String(coded.meaning || '').trim();
-  const scheme = String(coded.scheme || '').trim();
-  const text = meaning ? `${coded.value} · ${meaning}` : String(coded.value);
-  const title = [scheme && `Scheme: ${scheme}`, `Code: ${coded.value}`, meaning && `Meaning: ${meaning}`]
-    .filter(Boolean)
-    .join('\n');
-  return { text, title };
+  sw.setAttribute('aria-checked', controlsFirst ? 'true' : 'false');
 }
 
 /** Segmentations table: identity + visibility (QR Segment Editor analogue). */
@@ -528,7 +499,6 @@ function segmentationsTableHtml(
       const swatch = `rgb(${Math.round((seg.color?.[0] ?? 1) * 255)}, ${Math.round(
         (seg.color?.[1] ?? 1) * 255
       )}, ${Math.round((seg.color?.[2] ?? 1) * 255)})`;
-      const snomed = formatSnomed(seg.terminology, seg.label);
       const displayLabel = segmentDisplayNameSync(
         String(seg.label || ''),
         seg.terminology
@@ -548,10 +518,6 @@ function segmentationsTableHtml(
               seg.label || ''
             )}">${escapeHtml(displayLabel)}</span>
           </td>`,
-        `<td class="rp-mono" title="${escapeHtml(snomed.title)}">${escapeHtml(
-          snomed.text
-        )}</td>`,
-        `<td class="rp-num">${escapeHtml(seg.voxelCount)}</td>`,
         `<td class="rp-vis-cell">
             <button
               type="button"
@@ -615,8 +581,6 @@ function segmentationsTableHtml(
               aria-label="${labelsVisible ? 'Hide 3D segment label cards' : 'Show 3D segment label cards'}"
             >${labelsVisible ? LABEL_CARD_ON_ICON : LABEL_CARD_OFF_ICON}</button>
           </th>`,
-    `<th>${escapeHtml(rp.colSnomed)}</th>`,
-    `<th class="rp-num">${escapeHtml(rp.colVoxels)}</th>`,
     `<th class="rp-vis-col">
             <button
               type="button"
@@ -727,29 +691,28 @@ export function renderOpenehrTitleActions(
   container.innerHTML = `
     <div class="rp-openehr-actions">
       <div class="rp-openehr-download">
-        <span class="rp-openehr-download-label">Preview:</span>
         <button
           type="button"
-          class="rp-openehr-sync-btn"
+          class="rp-viewer-btn rp-openehr-sync-btn"
           data-openehr-download-format="eehrx"
-          title="Preview HL7 Europe Imaging Report"
+          title="Preview EHDS Imaging Report"
         >
           EEHRx
         </button>
         <button
           type="button"
-          class="rp-openehr-sync-btn"
+          class="rp-viewer-btn rp-openehr-sync-btn"
           data-openehr-view="ihe-idr"
-          title="Preview IHE IRA"
+          title="Preview IHE IRA report"
         >IHE IRA</button>
-        <button type="button" class="rp-openehr-sync-btn" data-openehr-download-format="cda">CDA</button>
-        <button type="button" class="rp-openehr-sync-btn" data-openehr-download-format="hl7v2">HL7v2</button>
+        <button type="button" class="rp-viewer-btn rp-openehr-sync-btn" data-openehr-download-format="cda">CDA</button>
+        <button type="button" class="rp-viewer-btn rp-openehr-sync-btn" data-openehr-download-format="hl7v2">HL7v2</button>
       </div>
       <div class="rp-openehr-actions-end">
-        <button type="button" class="rp-openehr-sync-btn" id="uploadXdsBtn">
+        <button type="button" class="rp-viewer-btn rp-openehr-sync-btn" id="uploadXdsBtn">
           Upload to XDS
         </button>
-        <button type="button" class="rp-openehr-sync-btn" data-openehr-sync
+        <button type="button" class="rp-viewer-btn rp-openehr-sync-btn" data-openehr-sync
           ${state.openehrSyncing ? 'disabled' : ''}>
           ${state.openehrSyncing ? 'Syncing…' : 'Sync to openEHR'}
         </button>
@@ -1099,7 +1062,7 @@ export function renderReportDisplay(container: HTMLElement, state: AppState): vo
   container.innerHTML = `
     <div class="rp-section-head rp-panel-title-head">
       <h2 class="rp-section-title">DICOM and AI results</h2>
-      ${columnOrderSwitchHtml('rpColumnOrderSwitch')}
+      ${refreshFromImageDisplayBtnHtml()}
     </div>
     <div class="rp-section">
       <div class="rp-section-head">
@@ -1117,8 +1080,7 @@ export function renderReportDisplay(container: HTMLElement, state: AppState): vo
     </div>
     <div class="rp-section">
       <div class="rp-section-head">
-        <h2 class="rp-section-title">${escapeHtml(rp.segmentations)}</h2>
-        ${loadStatusHtml(state)}
+        <h2 class="rp-section-title" title="${escapeHtml(segLoadDetailText(state))}">${escapeHtml(rp.segmentations)}</h2>
       </div>
       ${segmentationsTableHtml(
         state.segCatalog,
@@ -1141,6 +1103,7 @@ export function renderReportDisplay(container: HTMLElement, state: AppState): vo
       <div class="rp-section-head">
         <h2 class="rp-section-title">${escapeHtml(rp.aiPredictionsAndComments)}</h2>
       </div>
+      <p class="rp-muted">${escapeHtml(rp.noAiResults)}</p>
     </div>
   `;
   void refreshSegmentLabelTranslations(container, state);

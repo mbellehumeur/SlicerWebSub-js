@@ -52,11 +52,13 @@ import {
 } from './hub';
 import {
   getSpaSource,
+  getStoredSplitLeftPct,
   getStoredTableColumnOrder,
   getStoredTheme,
   normalizeSpaSource,
   REPORTING_ACTOR,
   setSpaSource,
+  setStoredSplitLeftPct,
   setStoredTableColumnOrder,
   setStoredTheme,
   THEME_OHIF,
@@ -73,6 +75,7 @@ import {
   renderCdaDocument,
   renderConferenceRoster,
   setSessionStatusControl,
+  syncColumnOrderSwitch,
   updateConnectionStatusUi,
 } from './reporting-ui';
 import { loadDemoCdaReport, syncAppStateToCda } from './cda';
@@ -88,6 +91,8 @@ import {
   syncAppStateToOpenehr,
   type FhirJsonPayload,
 } from './openehr';
+import { renderEhdsImagingReportHtml } from './ehds-imaging-report-view';
+import { renderIheIraReportHtml } from './ihe-ira-report-view';
 import {
   setViewerButtonsEnabled,
   updateViewerPresenceButtons,
@@ -111,13 +116,128 @@ function applyReportFormatChrome(state: AppState): void {
   const isCda = state.reportFormat === 'cda';
   document.title = isCda ? 'CDA — Report' : 'EU Imaging Report';
   const brand = document.querySelector('.rp-brand');
-  if (brand) brand.textContent = isCda ? 'CDA' : 'EU Imaging Report';
+  if (brand) {
+    const flag = brand.querySelector<HTMLElement>('.rp-brand-eu-flag');
+    const label = brand.querySelector('.rp-brand-label');
+    if (flag) flag.hidden = isCda;
+    if (label) label.textContent = isCda ? 'CDA' : 'EU Imaging Report';
+    else brand.textContent = isCda ? 'CDA' : 'EU Imaging Report';
+  }
   const panel = document.querySelector('.rp-split-right');
   if (panel) {
-    panel.setAttribute('aria-label', 'Imaging Report');
+    panel.setAttribute('aria-label', 'openEHR Composition');
   }
   const title = document.getElementById('imagingReportTitle');
-  if (title) title.textContent = 'Imaging Report';
+  if (title) title.textContent = 'openEHR Composition';
+}
+
+const SPLIT_DEFAULT_LEFT_PCT = 42.5;
+const SPLIT_MIN_PX = 260;
+const SPLIT_HANDLE_PX = 6;
+const SPLIT_STACK_MQ = '(max-width: 900px)';
+const SPLIT_KEY_STEP_PCT = 2;
+
+function clampSplitLeftPct(split: HTMLElement, pct: number): number {
+  const width = split.getBoundingClientRect().width;
+  if (width <= SPLIT_HANDLE_PX + SPLIT_MIN_PX * 2) return 50;
+  const minPct = (SPLIT_MIN_PX / width) * 100;
+  const maxPct = ((width - SPLIT_HANDLE_PX - SPLIT_MIN_PX) / width) * 100;
+  return Math.min(maxPct, Math.max(minPct, pct));
+}
+
+function applySplitLeftPct(
+  split: HTMLElement,
+  handle: HTMLElement,
+  pct: number
+): number {
+  const next = clampSplitLeftPct(split, pct);
+  split.style.setProperty('--rp-split-left', `${next}%`);
+  handle.setAttribute('aria-valuenow', String(Math.round(next)));
+  handle.setAttribute(
+    'aria-valuemin',
+    String(Math.round(clampSplitLeftPct(split, 0)))
+  );
+  handle.setAttribute(
+    'aria-valuemax',
+    String(Math.round(clampSplitLeftPct(split, 100)))
+  );
+  return next;
+}
+
+function wireSplitHandle(): void {
+  const split = document.getElementById('rpSplit');
+  const handle = document.getElementById('rpSplitHandle');
+  if (!split || !handle) return;
+
+  let currentPct = getStoredSplitLeftPct() ?? SPLIT_DEFAULT_LEFT_PCT;
+  const stacked = window.matchMedia(SPLIT_STACK_MQ);
+
+  const sync = (persist: boolean) => {
+    if (stacked.matches) {
+      handle.tabIndex = -1;
+      return;
+    }
+    handle.tabIndex = 0;
+    currentPct = applySplitLeftPct(split, handle, currentPct);
+    if (persist) setStoredSplitLeftPct(currentPct);
+  };
+
+  sync(false);
+
+  const pctFromClientX = (clientX: number): number => {
+    const rect = split.getBoundingClientRect();
+    if (rect.width <= 0) return currentPct;
+    return ((clientX - rect.left) / rect.width) * 100;
+  };
+
+  handle.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 0 || stacked.matches) return;
+    ev.preventDefault();
+    handle.setPointerCapture(ev.pointerId);
+    split.classList.add('is-resizing');
+    currentPct = applySplitLeftPct(split, handle, pctFromClientX(ev.clientX));
+
+    const onMove = (moveEv: PointerEvent) => {
+      currentPct = applySplitLeftPct(
+        split,
+        handle,
+        pctFromClientX(moveEv.clientX)
+      );
+    };
+    const onUp = (upEv: PointerEvent) => {
+      handle.releasePointerCapture(upEv.pointerId);
+      handle.removeEventListener('pointermove', onMove);
+      handle.removeEventListener('pointerup', onUp);
+      handle.removeEventListener('pointercancel', onUp);
+      split.classList.remove('is-resizing');
+      setStoredSplitLeftPct(currentPct);
+    };
+    handle.addEventListener('pointermove', onMove);
+    handle.addEventListener('pointerup', onUp);
+    handle.addEventListener('pointercancel', onUp);
+  });
+
+  handle.addEventListener('dblclick', () => {
+    if (stacked.matches) return;
+    currentPct = applySplitLeftPct(split, handle, SPLIT_DEFAULT_LEFT_PCT);
+    setStoredSplitLeftPct(currentPct);
+  });
+
+  handle.addEventListener('keydown', (ev) => {
+    if (stacked.matches) return;
+    let next = currentPct;
+    if (ev.key === 'ArrowLeft') next -= SPLIT_KEY_STEP_PCT;
+    else if (ev.key === 'ArrowRight') next += SPLIT_KEY_STEP_PCT;
+    else if (ev.key === 'Home') next = 0;
+    else if (ev.key === 'End') next = 100;
+    else return;
+    ev.preventDefault();
+    currentPct = applySplitLeftPct(split, handle, next);
+    setStoredSplitLeftPct(currentPct);
+  });
+
+  window.addEventListener('resize', () => sync(false));
+  stacked.addEventListener('change', () => sync(false));
 }
 
 function remountRightPanel(state: AppState): void {
@@ -172,13 +292,44 @@ function closeFhirJsonModal(): void {
   if (modal) modal.hidden = true;
 }
 
-function openFhirJsonModal(title: string, payload: FhirJsonPayload): void {
+function openFhirJsonModal(
+  title: string,
+  payload: FhirJsonPayload,
+  view: 'json' | 'ehds' | 'ihe' = 'json'
+): void {
   fhirJsonPreview = payload;
   const modal = document.getElementById('fhirJsonModal');
   const titleEl = document.getElementById('fhirJsonTitle');
   const bodyEl = document.getElementById('fhirJsonBody');
+  const ehdsEl = document.getElementById('fhirEhdsBody');
+  const saveBtn = document.getElementById('fhirJsonSaveBtn');
   if (titleEl) titleEl.textContent = title;
-  if (bodyEl) bodyEl.textContent = prettyFhirJson(payload.text);
+  if (saveBtn) {
+    saveBtn.textContent =
+      view === 'ehds' ? 'Download EEHRx Document Bundle' : 'Save to JSON';
+  }
+  if (view === 'ehds' || view === 'ihe') {
+    if (ehdsEl) {
+      ehdsEl.hidden = false;
+      ehdsEl.innerHTML =
+        view === 'ehds'
+          ? renderEhdsImagingReportHtml(payload.text)
+          : renderIheIraReportHtml(payload.text, payload.htmlContext);
+    }
+    if (bodyEl) {
+      bodyEl.hidden = true;
+      bodyEl.textContent = '';
+    }
+  } else {
+    if (ehdsEl) {
+      ehdsEl.hidden = true;
+      ehdsEl.innerHTML = '';
+    }
+    if (bodyEl) {
+      bodyEl.hidden = false;
+      bodyEl.textContent = prettyFhirJson(payload.text);
+    }
+  }
   if (modal) modal.hidden = false;
 }
 
@@ -221,14 +372,15 @@ function wireOpenehrPanel(state: AppState): void {
   });
   const openLocalFhirJson = (
     title: string,
-    builder: (appState: AppState) => FhirJsonPayload
+    builder: (appState: AppState) => FhirJsonPayload,
+    view: 'json' | 'ehds' | 'ihe' = 'json'
   ) => {
     try {
       const payload = builder(state);
       state.openehrFhirDownloading = false;
       state.openehrSyncDetail = `${title} ${payload.objectUid}`;
       remountRightPanel(state);
-      openFhirJsonModal(title, payload);
+      openFhirJsonModal(title, payload, view);
     } catch (err) {
       state.openehrFhirDownloading = false;
       state.openehrSyncDetail =
@@ -254,13 +406,17 @@ function wireOpenehrPanel(state: AppState): void {
     ) as HTMLElement | null;
     if (downloadChoice?.dataset.openehrDownloadFormat) {
       if (downloadChoice.dataset.openehrDownloadFormat === 'eehrx') {
-        openLocalFhirJson('HL7 Europe Imaging Report', previewLocalEeHRxBundle);
+        openLocalFhirJson(
+          'EHDS Imaging Report',
+          previewLocalEeHRxBundle,
+          'ehds'
+        );
       }
       return;
     }
     const viewChoice = t?.closest('[data-openehr-view]') as HTMLElement | null;
     if (viewChoice?.dataset.openehrView === 'ihe-idr') {
-      openLocalFhirJson('IHE IRA', previewLocalIheIdrReport);
+      openLocalFhirJson('IHE IRA', previewLocalIheIdrReport, 'ihe');
       return;
     }
     if (!t?.closest('[data-openehr-sync]')) return;
@@ -349,6 +505,22 @@ function remountDisplay(state: AppState, reportDisplay: HTMLElement): void {
   );
 }
 
+function wireColumnOrderSwitch(state: AppState, reportDisplay: HTMLElement): void {
+  const sw = document.getElementById('rpColumnOrderSwitch');
+  if (!sw) return;
+  syncColumnOrderSwitch();
+  sw.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const next =
+      getStoredTableColumnOrder() === 'controls-first'
+        ? 'identity-first'
+        : 'controls-first';
+    setStoredTableColumnOrder(next);
+    syncColumnOrderSwitch();
+    remountDisplay(state, reportDisplay);
+  });
+}
+
 function wireReportDisplay(state: AppState, reportDisplay: HTMLElement): void {
   reportDisplay.addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement | null;
@@ -382,15 +554,6 @@ function wireReportDisplay(state: AppState, reportDisplay: HTMLElement): void {
     if (deleteSnap?.dataset.deleteSnapshot) {
       ev.stopPropagation();
       removeSnapshot(state, deleteSnap.dataset.deleteSnapshot);
-      return;
-    }
-    if (t?.closest('[data-column-order-switch]')) {
-      const next =
-        getStoredTableColumnOrder() === 'controls-first'
-          ? 'identity-first'
-          : 'controls-first';
-      setStoredTableColumnOrder(next);
-      remountDisplay(state, reportDisplay);
       return;
     }
     if (
@@ -723,6 +886,8 @@ function boot(): void {
   wireMenus(state);
   wireViewerButtons(state);
   wireInferenceInfoButtons(state);
+  wireColumnOrderSwitch(state, reportDisplay);
+  wireSplitHandle();
   wireReportDisplay(state, reportDisplay);
   updateConnectionStatusUi(statusWrap, state);
   setViewerButtonsEnabled(state.connection === 'connected', state);

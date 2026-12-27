@@ -2,10 +2,11 @@
  * Open Hub viewers from the reporting client (same deep-link pattern as worklist).
  *
  * Button enablement is local (not in @slicer-hub/client). Worklist owns the
- * full presence-aware rules; reporting only launches IRA/Slim when hub-connected.
- * SlicerDesktop / OHIF stay non-openable here (presence or N/A).
+ * full presence-aware rules; reporting launches IRA / OHIF / Slim when hub-connected.
+ * SlicerDesktop stays non-openable here (presence or N/A).
  */
 import { HUB_WORKLIST_WINDOW_NAME } from '@slicer-hub/client';
+import { showHubInfoToast } from '@slicer-hub/conference-ui';
 import {
   conferenceStringsFor,
   resolveStoredLocale,
@@ -26,6 +27,9 @@ const TITLE_SLICER = '3D Slicer Image Display (connect from Slicer)';
 const TITLE_IRA = 'Open SlicerLive';
 const TITLE_IRA_ONLINE = 'SlicerLive is connected on this topic';
 const TITLE_IRA_OFFLINE = 'Open SlicerLive (no IRA responded on this topic)';
+const TITLE_OHIF = 'Open OHIF';
+const TITLE_OHIF_ONLINE = 'OHIF is connected on this topic';
+const TITLE_OHIF_OFFLINE = 'Open OHIF (no OHIF responded on this topic)';
 const TITLE_WORKLIST = 'Open Worklist';
 const TITLE_WORKLIST_ONLINE = 'Worklist is connected on this topic';
 const TITLE_WORKLIST_OFFLINE =
@@ -34,6 +38,7 @@ const TITLE_WORKLIST_OFFLINE =
 const WORKLIST_WINDOW_NAME = HUB_WORKLIST_WINDOW_NAME;
 let worklistWindow: Window | null = null;
 let iraWindow: Window | null = null;
+let ohifWindow: Window | null = null;
 
 function sessionToken(state: AppState): string {
   try {
@@ -72,6 +77,11 @@ function popupFeatures(width: number, height: number): string {
 /** Same name as worklist’s IRA opener so both apps share one tab. */
 function iraWindowName(state: AppState): string {
   return `hubViewer-ira-${String(state.topic || 'anon').replace(/[^\w.-]+/g, '_')}`;
+}
+
+/** Same name as worklist’s OHIF opener so both apps share one tab. */
+function ohifWindowName(state: AppState): string {
+  return `hubViewer-ohif-${String(state.topic || 'anon').replace(/[^\w.-]+/g, '_')}`;
 }
 
 function openerHasName(expected: string): Window | null {
@@ -114,6 +124,15 @@ function focusExistingIraWindow(state: AppState): boolean {
   return focusHeldWindow(opener);
 }
 
+function focusExistingOhifWindow(state: AppState): boolean {
+  if (focusHeldWindow(ohifWindow)) return true;
+  ohifWindow = null;
+  const opener = openerHasName(ohifWindowName(state));
+  if (!opener) return false;
+  ohifWindow = opener;
+  return focusHeldWindow(opener);
+}
+
 export function openHubViewer(state: AppState, kind: ViewerKind): void {
   if (state.connection !== 'connected') {
     console.warn(`${LOG_PREFIX} open viewer skipped: not connected`);
@@ -126,6 +145,28 @@ export function openHubViewer(state: AppState, kind: ViewerKind): void {
     // Named tab open focuses existing IRA (opened by worklist) or creates one.
     const win = window.open(url.toString(), iraWindowName(state));
     if (win) iraWindow = win;
+    return;
+  }
+  if (kind === 'ohif') {
+    if (focusExistingOhifWindow(state)) return;
+    const url = new URL(resolveViewerUrls(undefined, spaResolveOpts(state)).ohif);
+    withSessionParams(url, state);
+    const win = window.open(url.toString(), ohifWindowName(state));
+    if (win) {
+      ohifWindow = win;
+      try {
+        win.focus();
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    console.warn(
+      `${LOG_PREFIX} OHIF window.open blocked (popup blocker or no user gesture)`
+    );
+    showHubInfoToast(
+      'Browser blocked opening OHIF — click OHIF or allow popups'
+    );
     return;
   }
   const url = new URL(resolveViewerUrls(undefined, spaResolveOpts(state))[kind]);
@@ -161,10 +202,10 @@ function setDisabled(
 }
 
 /**
- * Hub-connected → enable SlicerLive + Slim + Worklist.
+ * Hub-connected → enable SlicerLive + OHIF + Slim + Worklist.
  * SlicerMirror stays disabled (worklist enables it only when 3D Slicer ID is present;
  * reporting does not track connectedApps presence).
- * Presence highlights: IRA / worklist from STATUS probe.
+ * Presence highlights: IRA / OHIF / worklist from STATUS probe.
  */
 export function updateViewerPresenceButtons(state: AppState): void {
   const hubOn = state.connection === 'connected';
@@ -180,6 +221,20 @@ export function updateViewerPresenceButtons(state: AppState): void {
     );
     if (!ira.disabled) {
       ira.title = online ? TITLE_IRA_ONLINE : TITLE_IRA_OFFLINE;
+    }
+  }
+
+  const ohif = document.getElementById(
+    'openOhifBtn'
+  ) as HTMLButtonElement | null;
+  if (ohif) {
+    const online = Boolean(state.ohifOnline);
+    ohif.classList.toggle(
+      'rp-viewer-btn-connected',
+      hubOn && online && !ohif.disabled
+    );
+    if (!ohif.disabled) {
+      ohif.title = online ? TITLE_OHIF_ONLINE : TITLE_OHIF_OFFLINE;
     }
   }
 
@@ -220,12 +275,8 @@ export function setViewerButtonsEnabled(
 
   const ohif = byId('openOhifBtn');
   if (ohif) {
-    setDisabled(
-      ohif,
-      true,
-      enabled ? 'OHIF viewer is temporarily unavailable' : TITLE_DISABLED
-    );
-    ohif.classList.toggle('rp-viewer-btn-inert', enabled);
+    setDisabled(ohif, !enabled, enabled ? TITLE_OHIF : TITLE_DISABLED);
+    ohif.classList.remove('rp-viewer-btn-inert');
   }
 
   const slim = byId('openSlimBtn');
@@ -260,6 +311,7 @@ export function setViewerButtonsEnabled(
 export function wireViewerButtons(state: AppState): void {
   const map: Array<{ id: string; open: () => void }> = [
     { id: 'openIraBtn', open: () => openHubViewer(state, 'ira') },
+    { id: 'openOhifBtn', open: () => openHubViewer(state, 'ohif') },
     { id: 'openSlimBtn', open: () => openHubViewer(state, 'slim') },
     { id: 'openWorklistBtn', open: () => openWorklist(state) },
   ];

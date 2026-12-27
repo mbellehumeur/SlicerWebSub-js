@@ -3,6 +3,7 @@ import {
   runFlexrayOnGrayFloat,
   type FlexrayProgress,
 } from '@slicer-hub/flexray-web';
+import { allowRightPanelForceOpenDuring } from './keep-right-panel-closed';
 
 type ServicesManagerLike = {
   services: {
@@ -71,9 +72,11 @@ function openSegmentationRightPanel(servicesManager: ServicesManagerLike): void 
   if (!panelService?.activatePanel) {
     return;
   }
-  for (const panelId of FLEXRAY_SEGMENTATION_PANEL_IDS) {
-    panelService.activatePanel(panelId, true);
-  }
+  allowRightPanelForceOpenDuring(() => {
+    for (const panelId of FLEXRAY_SEGMENTATION_PANEL_IDS) {
+      panelService.activatePanel(panelId, true);
+    }
+  });
 }
 
 function parseHexColor(hex: string | null | undefined): number[] | undefined {

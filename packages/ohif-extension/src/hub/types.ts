@@ -251,5 +251,8 @@ export type ServicesManagerLike = {
     measurementService?: {
       clearMeasurements?: () => void;
     };
+    panelService?: {
+      activatePanel: (panelId: string, forceActive?: boolean) => void;
+    };
   };
 };

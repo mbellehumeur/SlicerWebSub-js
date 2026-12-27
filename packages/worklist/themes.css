@@ -120,7 +120,7 @@ button {
 /* ---- header ---- */
 .wl-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) max-content;
   align-items: center;
   gap: 14px;
   height: var(--wl-top-h);
@@ -141,7 +141,7 @@ button {
 .wl-header-center {
   justify-self: center;
   min-width: 0;
-  max-width: min(42rem, 52vw);
+  max-width: min(42rem, 100%);
 }
 
 .wl-header-center .wl-capsule,
@@ -174,9 +174,20 @@ button {
 }
 
 .wl-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font: 700 14px/1.4 var(--wl-font);
   letter-spacing: 0.02em;
   color: #fff;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.wl-brand-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -1181,9 +1192,25 @@ button {
   min-height: 0;
 }
 
-.wl-panel-header .wl-icon-btn {
+.wl-panel-header .wl-icon-btn,
+.wl-worklist-controls .wl-icon-btn {
   width: 28px;
   height: 28px;
+}
+
+.wl-worklist-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.wl-worklist-controls h1 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.02em;
 }
 
 .wl-icon-btn-labeled,
@@ -1268,6 +1295,22 @@ button {
 
 .wl-viewer-btn-end {
   margin-left: auto;
+}
+
+.wl-report-creator-wrap {
+  display: inline-flex;
+}
+
+.wl-report-creator-select {
+  min-width: 7.5rem;
+  width: max-content;
+  max-width: 12rem;
+}
+
+.wl-report-creator-menu {
+  left: 0;
+  right: auto;
+  min-width: 100%;
 }
 
 .wl-table th.wl-th-default-viewer {

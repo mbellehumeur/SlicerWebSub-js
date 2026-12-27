@@ -44,6 +44,9 @@ export const THEME_STORAGE_KEY = 'pw46.reporting.theme';
 export const THEME_SLICERLIVE = 'slicerlive';
 export const THEME_OHIF = 'ohif';
 
+/** Left panel share of the reporting split, in percent. */
+export const SPLIT_LEFT_STORAGE_KEY = 'pw46.reporting.splitLeftPct';
+
 /** Segmentations table column order preference. */
 export const COLUMN_ORDER_STORAGE_KEY = 'pw46.reporting.tableColumnOrder';
 export type TableColumnOrder = 'controls-first' | 'identity-first';
@@ -410,6 +413,26 @@ export function getStoredTableColumnOrder(): TableColumnOrder {
 export function setStoredTableColumnOrder(order: TableColumnOrder): void {
   try {
     localStorage.setItem(COLUMN_ORDER_STORAGE_KEY, order);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getStoredSplitLeftPct(): number | null {
+  try {
+    const raw = localStorage.getItem(SPLIT_LEFT_STORAGE_KEY)?.trim();
+    if (!raw) return null;
+    const value = Number(raw);
+    if (Number.isFinite(value) && value > 0 && value < 100) return value;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+export function setStoredSplitLeftPct(pct: number): void {
+  try {
+    localStorage.setItem(SPLIT_LEFT_STORAGE_KEY, String(pct));
   } catch {
     /* ignore */
   }
