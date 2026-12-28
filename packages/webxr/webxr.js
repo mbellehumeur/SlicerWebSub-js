@@ -29223,14 +29223,14 @@ function Kt(e) {
         const b = s[d];
         if (!b || typeof b != "object" || b.data != null)
           continue;
-        const g = de(b);
-        if (g.payloadIds.length)
-          for (let m = 0; m < g.payloadIds.length; m++)
+        const m = de(b);
+        if (m.payloadIds.length)
+          for (let g = 0; g < m.payloadIds.length; g++)
             o.push({
               fileIndex: d,
-              chunkIndex: m,
-              payloadId: g.payloadIds[m],
-              expectedLength: typeof g.chunkByteLengths[m] == "number" ? g.chunkByteLengths[m] : null
+              chunkIndex: g,
+              payloadId: m.payloadIds[g],
+              expectedLength: typeof m.chunkByteLengths[g] == "number" ? m.chunkByteLengths[g] : null
             });
       }
       if (!o.length)
@@ -29241,13 +29241,13 @@ function Kt(e) {
         R
       ), l = /* @__PURE__ */ new Map();
       for (let d = 0; d < o.length; d++) {
-        const { fileIndex: b, chunkIndex: g } = o[d];
-        let m = l.get(b);
-        m || (m = [], l.set(b, m)), m[g] = u[d];
+        const { fileIndex: b, chunkIndex: m } = o[d];
+        let g = l.get(b);
+        g || (g = [], l.set(b, g)), g[m] = u[d];
       }
       const f = qe(n);
       for (const [d, b] of l) {
-        const g = f.event.context.files[d], m = typeof g.byteLength == "number" ? g.byteLength : null, y = at(b, m);
+        const m = f.event.context.files[d], g = typeof m.byteLength == "number" ? m.byteLength : null, y = at(b, g);
         if (!Ge(f, d, y))
           throw new Error("HubClient.fetchAllPayloads: attach failed");
       }

@@ -126,13 +126,17 @@ export function wireSegCatalog(opts: WireSegCatalogOpts): WireSegCatalogHandle {
   };
 
   const refresh = (): void => {
-    const sm = opts.getServicesManager();
-    const catalog = buildSegCatalogFromOhif({
-      segmentationService: sm?.services?.segmentationService,
-      displaySetService: sm?.services?.displaySetService,
-      viewportGridService: sm?.services?.viewportGridService,
-    });
-    setCatalog(catalog, true);
+    try {
+      const sm = opts.getServicesManager();
+      const catalog = buildSegCatalogFromOhif({
+        segmentationService: sm?.services?.segmentationService,
+        displaySetService: sm?.services?.displaySetService,
+        viewportGridService: sm?.services?.viewportGridService,
+      });
+      setCatalog(catalog, true);
+    } catch (err) {
+      console.error(`${LOG_PREFIX} seg catalog refresh failed`, err);
+    }
   };
 
   const scheduleRefresh = (): void => {
@@ -154,6 +158,7 @@ export function wireSegCatalog(opts: WireSegCatalogOpts): WireSegCatalogHandle {
       segmentationService.EVENTS.SEGMENTATION_MODIFIED,
       segmentationService.EVENTS.SEGMENTATION_DATA_MODIFIED,
       segmentationService.EVENTS.SEGMENTATION_REMOVED,
+      segmentationService.EVENTS.SEGMENTATION_LOADING_COMPLETE,
     ].filter((e): e is string => Boolean(e));
 
     if (!events.length) return false;

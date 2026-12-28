@@ -78,7 +78,6 @@ import {
 } from '../../hub/constants';
 import {
   hasAnySurfaceData,
-  livesyncSnapshotContextItem,
   packSurfacesLivesyncFromService,
   publishPackedSurfacesLivesync,
   publishSegSurfacesLivesync,
@@ -1563,38 +1562,14 @@ export default class HubService extends PubSubService {
       '';
     const { segmentationService } = this._servicesManager.services || {};
 
-    let livesyncItem: { key: string; resource: unknown } | null = null;
-    let packedForRepublish: Awaited<
-      ReturnType<typeof packSurfacesLivesyncFromService>
-    > | null = null;
-
-    if (
-      MESH_SOURCE === 'ohif' &&
-      segmentationService &&
-      hasAnySurfaceData(segmentationService)
-    ) {
-      try {
-        const packed = await packSurfacesLivesyncFromService(
-          segmentationService
-        );
-        if (packed.meshCount > 0) {
-          livesyncItem = livesyncSnapshotContextItem(packed.nodes);
-          packedForRepublish = packed;
-        }
-      } catch (err) {
-        console.warn(
-          `${LOG_PREFIX} STATUS LiveSync pack failed`,
-          err instanceof Error ? err.message : err
-        );
-      }
-    }
+    this._segCatalogWire?.refreshNow();
 
     const statusPayload = buildStatusResponsePayload(
       this._productName,
       this._servicesManager,
       this._lastImagingStudyOpenContext,
       this._lastSegCatalog,
-      livesyncItem
+      null
     );
     this._client.sendHubRequestResponse(
       correlationId,
@@ -1607,21 +1582,31 @@ export default class HubService extends PubSubService {
       viewportCount: statusPayload.sceneview.viewports.length,
       imagingStudy: statusPayload['context.type'] === 'ImagingStudy',
       contextItems: statusPayload.context.length,
-      livesyncMeshes: packedForRepublish?.meshCount ?? 0,
     });
 
-    if (packedForRepublish && topic) {
-      void publishPackedSurfacesLivesync({
-        client: this._client,
-        topic,
-        packed: packedForRepublish,
-        logLabel: 'LiveSync STATUS republish',
-      }).catch(err => {
-        console.warn(
-          `${LOG_PREFIX} LiveSync STATUS republish failed`,
-          err instanceof Error ? err.message : err
-        );
-      });
+    if (
+      MESH_SOURCE === 'ohif' &&
+      segmentationService &&
+      hasAnySurfaceData(segmentationService)
+    ) {
+      void packSurfacesLivesyncFromService(segmentationService)
+        .then(packed => {
+          if (!(packed.meshCount > 0) || !topic) {
+            return;
+          }
+          return publishPackedSurfacesLivesync({
+            client: this._client,
+            topic,
+            packed,
+            logLabel: 'LiveSync STATUS republish',
+          });
+        })
+        .catch(err => {
+          console.warn(
+            `${LOG_PREFIX} STATUS LiveSync pack failed`,
+            err instanceof Error ? err.message : err
+          );
+        });
     }
   }
 

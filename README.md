@@ -19,25 +19,25 @@ JavaScript monorepo for **Slicer WebSub** browser apps and the shared hub client
 | `packages/webxr` | `@slicer-hub/webxr` |
 | `packages/ohif-extension` | `@slicer-hub/ohif-extension` |
 
+
+## Reporting
+
+The reporting application aims to support the European Electronic Health Record Exchange Format (EEHRxF)[https://www.xt-ehr.eu/fhir/models/1.0.0/en/overview-medicalimages.html] and IHE integrated reporting (IRA).  It saves the report as a composition to an openEHR CDR in a template that has a new  ImagingSelection archetype.  The apllication also demonstrates uploading a report to an XDS repository.
+
+![EU Imaging Report client](docs/images/reporting2.png)
+
+
 ## Worklist and Classroom
 
 [`packages/worklist`](packages/worklist) (`@slicer-hub/worklist`) is the browser worklist client for Slicer WebSub.
 
 The worklist application allows educators to create cohorts of [Imaging Data Commons](https://imaging.datacommons.cancer.gov/) (IDC) studies and save/load them as teaching files to use with conferencing.
 
-It does not aim to aggregate orders from different organizations but it replicates some of the IHE transactions that a commercial worklist application would use and replies with the current context when queried with status-request events.  It does not demonstrate prioritization of an entry based on an AI result.
+It does not aim to aggregate orders from different organizations but it replicates some of the IHE transactions that a commercial worklist application would use and replies with the current context when queried with status-request events.  It does yet not demonstrate prioritization of an entry based on an AI result.
 
-This application uses the IDC together with [WebSub integration](https://github.com/mbellehumeur/SlicerWebSub) and open-source viewers to provide a collaborative conferencing environment for education.
+This application uses [WebSub integration](https://github.com/mbellehumeur/SlicerWebSub) and open-source viewers to provide a collaborative conferencing environment for education.
 
 The classrom application allows to create web page activities based on IDC studies.  They are organized as **courses** that educators can extend by adding folders under the courses folder.
-
-The IDC is part of the NCI Cancer Research Data Commons. It hosts large, publicly available collections of cancer imaging data in the cloud so researchers, clinicians, and educators can explore real clinical-grade studies without setting up their own archive.  IDC invests in education and open tooling so students and teachers can learn medical imaging with authentic data, reproducible workflows, and freely available viewers—not only research pipelines.
-
-Viewing is powered by open-source platforms that share IDC’s commitment to accessible medical imaging:
-
-- [OHIF](https://ohif.org/) — a web-based medical image viewer built on open standards (including DICOMweb). It is widely used in research and education, and is designed so modes and extensions can grow with teaching and clinical workflows.
-- [Slim](https://github.com/ImagingDataCommons/slim) — an interoperable slide microscopy viewer from the Imaging Data Commons (National Cancer Institute), for teaching and research with whole-slide imaging.
-- [3D Slicer](https://www.slicer.org/) — a desktop platform for visualization, analysis, and research. [Slicer WebSub](https://github.com/mbellehumeur/SlicerWebSub) runs as a Slicer extension so Classroom, conferencing, and image display can share one open messaging stack with the same data and tools.
 
 For open anatomy education, see the [Open Anatomy Project](https://www.openanatomy.org/) at Brigham and Women’s Hospital. It distributes high-quality anatomy atlases and open-source software worldwide—democratizing medical knowledge for students, clinicians, researchers, and the public, wherever they live and in many languages. Atlases are viewed in the web-based Open Anatomy Browser; the group also created [3D Slicer](https://www.slicer.org/), which was used to build the atlases.
 

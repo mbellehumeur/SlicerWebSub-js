@@ -186,6 +186,7 @@ export type ServicesManagerLike = {
         SEGMENTATION_MODIFIED?: string;
         SEGMENTATION_DATA_MODIFIED?: string;
         SEGMENTATION_REMOVED?: string;
+        SEGMENTATION_LOADING_COMPLETE?: string;
       };
       subscribe?: (
         eventName: string,

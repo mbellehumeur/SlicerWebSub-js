@@ -547,14 +547,14 @@ function Kt(e) {
         const b = s2[d];
         if (!b || typeof b != "object" || b.data != null)
           continue;
-        const g = de(b);
-        if (g.payloadIds.length)
-          for (let m = 0; m < g.payloadIds.length; m++)
+        const m = de(b);
+        if (m.payloadIds.length)
+          for (let g = 0; g < m.payloadIds.length; g++)
             o.push({
               fileIndex: d,
-              chunkIndex: m,
-              payloadId: g.payloadIds[m],
-              expectedLength: typeof g.chunkByteLengths[m] == "number" ? g.chunkByteLengths[m] : null
+              chunkIndex: g,
+              payloadId: m.payloadIds[g],
+              expectedLength: typeof m.chunkByteLengths[g] == "number" ? m.chunkByteLengths[g] : null
             });
       }
       if (!o.length)
@@ -565,13 +565,13 @@ function Kt(e) {
         R
       ), l = /* @__PURE__ */ new Map();
       for (let d = 0; d < o.length; d++) {
-        const { fileIndex: b, chunkIndex: g } = o[d];
-        let m = l.get(b);
-        m || (m = [], l.set(b, m)), m[g] = u[d];
+        const { fileIndex: b, chunkIndex: m } = o[d];
+        let g = l.get(b);
+        g || (g = [], l.set(b, g)), g[m] = u[d];
       }
       const f = qe(n);
       for (const [d, b] of l) {
-        const g = f.event.context.files[d], m = typeof g.byteLength == "number" ? g.byteLength : null, y = at(b, m);
+        const m = f.event.context.files[d], g = typeof m.byteLength == "number" ? m.byteLength : null, y = at(b, g);
         if (!Ge(f, d, y))
           throw new Error("HubClient.fetchAllPayloads: attach failed");
       }
@@ -1488,13 +1488,13 @@ function un(e, t) {
   for (const b of [n, s2, ...o])
     !b || u.has(b) || (u.add(b), a.push(b));
   const l = bt(t), f = cn(n, t), h = an(n, t) ? "leading" : "following", d = a.map((b) => {
-    const g = !!n && (b === n || b.toLowerCase() === n.toLowerCase()), m = b === l || b.toLowerCase() === l.toLowerCase(), y = m && h === "following";
+    const m = !!n && (b === n || b.toLowerCase() === n.toLowerCase()), g = b === l || b.toLowerCase() === l.toLowerCase(), y = g && h === "following";
     let p = "";
-    return g ? p = h === "leading" ? "(You) \xB7 leading" : "(You)" : y ? p = "Following" : h === "leading" && (p = "Following you"), {
+    return m ? p = h === "leading" ? "(You) \xB7 leading" : "(You)" : y ? p = "Following" : h === "leading" && (p = "Following you"), {
       placeId: b,
-      label: g && i ? i : b,
-      isSelf: g,
-      isLeading: m,
+      label: m && i ? i : b,
+      isSelf: m,
+      isLeading: g,
       isFollowing: y,
       statusLabel: p
     };
@@ -4909,8 +4909,9 @@ var en4 = {
   colUnits: "Units",
   noReportSelected: "No report selected",
   noSnapshots: "No snapshots",
-  noSegmentations: "No segmentations from Image Display yet. Refresh to load the SEG catalog.",
-  noMeasurements: "No measurements yet. Use + on a segmentation to add one, or receive a TID1500 SR.",
+  noSegmentations: "No segmentations",
+  noMeasurements: "No measurements",
+  noAiResults: "No AI results",
   refreshFromImageDisplay: "Refresh from Image Display",
   notConnectedToHub: "Not connected",
   worklistNoOpenStudy: "Worklist responded with no open study"
@@ -4945,8 +4946,9 @@ var de4 = {
   colUnits: "Einheiten",
   noReportSelected: "Kein Bericht ausgew\xE4hlt",
   noSnapshots: "Keine Snapshots",
-  noSegmentations: "Noch keine Segmentierungen vom Image Display. Aktualisieren, um den SEG-Katalog zu laden.",
-  noMeasurements: "Noch keine Messungen. Mit + an einer Segmentierung eine hinzuf\xFCgen oder einen TID1500-SR empfangen.",
+  noSegmentations: "Keine Segmentierungen",
+  noMeasurements: "Keine Messungen",
+  noAiResults: "Keine KI-Ergebnisse",
   refreshFromImageDisplay: "Vom Image Display aktualisieren",
   notConnectedToHub: "Nicht verbunden",
   worklistNoOpenStudy: "Die Worklist meldete keine offene Studie"
@@ -4981,8 +4983,9 @@ var fr4 = {
   colUnits: "Unit\xE9s",
   noReportSelected: "Aucun rapport s\xE9lectionn\xE9",
   noSnapshots: "Aucun instantan\xE9",
-  noSegmentations: "Aucune segmentation depuis Image Display pour le moment. Actualisez pour charger le catalogue SEG.",
-  noMeasurements: "Aucune mesure pour le moment. Utilisez + sur une segmentation pour en ajouter une, ou recevez un SR TID1500.",
+  noSegmentations: "Aucune segmentation",
+  noMeasurements: "Aucune mesure",
+  noAiResults: "Aucun r\xE9sultat IA",
   refreshFromImageDisplay: "Actualiser depuis Image Display",
   notConnectedToHub: "Non connect\xE9",
   worklistNoOpenStudy: "La liste de travail a r\xE9pondu sans \xE9tude ouverte"
@@ -5017,8 +5020,9 @@ var es4 = {
   colUnits: "Unidades",
   noReportSelected: "Ning\xFAn informe seleccionado",
   noSnapshots: "No hay capturas",
-  noSegmentations: "A\xFAn no hay segmentaciones desde Image Display. Actualiza para cargar el cat\xE1logo SEG.",
-  noMeasurements: "A\xFAn no hay mediciones. Usa + en una segmentaci\xF3n para a\xF1adir una, o recibe un SR TID1500.",
+  noSegmentations: "No hay segmentaciones",
+  noMeasurements: "No hay mediciones",
+  noAiResults: "No hay resultados de IA",
   refreshFromImageDisplay: "Actualizar desde Image Display",
   notConnectedToHub: "Sin conexi\xF3n",
   worklistNoOpenStudy: "La lista de trabajo respondi\xF3 que no hay ning\xFAn estudio abierto"
@@ -5053,8 +5057,9 @@ var ca3 = {
   colUnits: "Unitats",
   noReportSelected: "Cap informe seleccionat",
   noSnapshots: "No hi ha captures",
-  noSegmentations: "Encara no hi ha segmentacions des d\u2019Image Display. Actualitzeu per carregar el cat\xE0leg SEG.",
-  noMeasurements: "Encara no hi ha mesures. Useu + en una segmentaci\xF3 per afegir-ne una, o rebeu un SR TID1500.",
+  noSegmentations: "No hi ha segmentacions",
+  noMeasurements: "No hi ha mesures",
+  noAiResults: "No hi ha resultats d\u2019IA",
   refreshFromImageDisplay: "Actualitzar des d\u2019Image Display",
   notConnectedToHub: "No connectat",
   worklistNoOpenStudy: "La llista de treball ha respost sense estudi obert"
@@ -5089,8 +5094,9 @@ var it3 = {
   colUnits: "Unit\xE0",
   noReportSelected: "Nessun referto selezionato",
   noSnapshots: "Nessuna istantanea",
-  noSegmentations: "Ancora nessuna segmentazione da Image Display. Aggiorna per caricare il catalogo SEG.",
-  noMeasurements: "Ancora nessuna misurazione. Usa + su una segmentazione per aggiungerne una, oppure ricevi un SR TID1500.",
+  noSegmentations: "Nessuna segmentazione",
+  noMeasurements: "Nessuna misurazione",
+  noAiResults: "Nessun risultato IA",
   refreshFromImageDisplay: "Aggiorna da Image Display",
   notConnectedToHub: "Non connesso",
   worklistNoOpenStudy: "La worklist ha risposto senza nessuno studio aperto"
@@ -5125,8 +5131,9 @@ var pt5 = {
   colUnits: "Unidades",
   noReportSelected: "Nenhum relat\xF3rio selecionado",
   noSnapshots: "Sem instant\xE2neos",
-  noSegmentations: "Ainda n\xE3o h\xE1 segmenta\xE7\xF5es do Image Display. Atualize para carregar o cat\xE1logo SEG.",
-  noMeasurements: "Ainda n\xE3o h\xE1 medi\xE7\xF5es. Use + numa segmenta\xE7\xE3o para adicionar uma, ou receba um SR TID1500.",
+  noSegmentations: "Sem segmenta\xE7\xF5es",
+  noMeasurements: "Sem medi\xE7\xF5es",
+  noAiResults: "Sem resultados de IA",
   refreshFromImageDisplay: "Atualizar a partir do Image Display",
   notConnectedToHub: "Sem liga\xE7\xE3o",
   worklistNoOpenStudy: "A worklist respondeu sem nenhum estudo aberto"
@@ -5161,8 +5168,9 @@ var ko3 = {
   colUnits: "\uB2E8\uC704",
   noReportSelected: "\uC120\uD0DD\uD55C \uBCF4\uACE0\uC11C \uC5C6\uC74C",
   noSnapshots: "\uC2A4\uB0C5\uC0F7 \uC5C6\uC74C",
-  noSegmentations: "\uC544\uC9C1 Image Display\uC5D0\uC11C \uAC00\uC838\uC628 \uC138\uADF8\uBA58\uD14C\uC774\uC158\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC0C8\uB85C\uACE0\uCE68\uD558\uC5EC SEG \uCE74\uD0C8\uB85C\uADF8\uB97C \uBD88\uB7EC\uC624\uC138\uC694.",
-  noMeasurements: "\uC544\uC9C1 \uCE21\uC815\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC138\uADF8\uBA58\uD14C\uC774\uC158\uC758 +\uB85C \uCD94\uAC00\uD558\uAC70\uB098 TID1500 SR\uC744 \uBC1B\uC73C\uC138\uC694.",
+  noSegmentations: "\uC138\uADF8\uBA58\uD14C\uC774\uC158 \uC5C6\uC74C",
+  noMeasurements: "\uCE21\uC815 \uC5C6\uC74C",
+  noAiResults: "AI \uACB0\uACFC \uC5C6\uC74C",
   refreshFromImageDisplay: "Image Display\uC5D0\uC11C \uC0C8\uB85C\uACE0\uCE68",
   notConnectedToHub: "\uC5F0\uACB0\uB418\uC9C0 \uC54A\uC74C",
   worklistNoOpenStudy: "\uC6CC\uD06C\uB9AC\uC2A4\uD2B8\uAC00 \uC5F4\uB9B0 \uAC80\uC0AC \uC5C6\uC774 \uC751\uB2F5\uD588\uC2B5\uB2C8\uB2E4"
@@ -5197,8 +5205,9 @@ var pl3 = {
   colUnits: "Jednostki",
   noReportSelected: "Nie wybrano raportu",
   noSnapshots: "Brak migawek",
-  noSegmentations: "Brak jeszcze segmentacji z Image Display. Od\u015Bwie\u017C, aby wczyta\u0107 katalog SEG.",
-  noMeasurements: "Brak jeszcze pomiar\xF3w. U\u017Cyj + przy segmentacji, aby doda\u0107, albo odbierz SR TID1500.",
+  noSegmentations: "Brak segmentacji",
+  noMeasurements: "Brak pomiar\xF3w",
+  noAiResults: "Brak wynik\xF3w AI",
   refreshFromImageDisplay: "Od\u015Bwie\u017C z Image Display",
   notConnectedToHub: "Brak po\u0142\u0105czenia",
   worklistNoOpenStudy: "Worklist odpowiedzia\u0142a bez otwartego badania"
@@ -5233,8 +5242,9 @@ var uk3 = {
   colUnits: "\u041E\u0434\u0438\u043D\u0438\u0446\u0456",
   noReportSelected: "\u0417\u0432\u0456\u0442 \u043D\u0435 \u0432\u0438\u0431\u0440\u0430\u043D\u043E",
   noSnapshots: "\u041D\u0435\u043C\u0430\u0454 \u0437\u043D\u0456\u043C\u043A\u0456\u0432",
-  noSegmentations: "\u0429\u0435 \u043D\u0435\u043C\u0430\u0454 \u0441\u0435\u0433\u043C\u0435\u043D\u0442\u0430\u0446\u0456\u0439 \u0437 Image Display. \u041E\u043D\u043E\u0432\u0456\u0442\u044C, \u0449\u043E\u0431 \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0438\u0442\u0438 \u043A\u0430\u0442\u0430\u043B\u043E\u0433 SEG.",
-  noMeasurements: "\u0429\u0435 \u043D\u0435\u043C\u0430\u0454 \u0432\u0438\u043C\u0456\u0440\u044E\u0432\u0430\u043D\u044C. \u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u0439\u0442\u0435 + \u043D\u0430 \u0441\u0435\u0433\u043C\u0435\u043D\u0442\u0430\u0446\u0456\u0457, \u0449\u043E\u0431 \u0434\u043E\u0434\u0430\u0442\u0438, \u0430\u0431\u043E \u043E\u0442\u0440\u0438\u043C\u0430\u0439\u0442\u0435 SR TID1500.",
+  noSegmentations: "\u041D\u0435\u043C\u0430\u0454 \u0441\u0435\u0433\u043C\u0435\u043D\u0442\u0430\u0446\u0456\u0439",
+  noMeasurements: "\u041D\u0435\u043C\u0430\u0454 \u0432\u0438\u043C\u0456\u0440\u044E\u0432\u0430\u043D\u044C",
+  noAiResults: "\u041D\u0435\u043C\u0430\u0454 \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442\u0456\u0432 \u0428\u0406",
   refreshFromImageDisplay: "\u041E\u043D\u043E\u0432\u0438\u0442\u0438 \u0437 Image Display",
   notConnectedToHub: "\u041D\u0435\u043C\u0430\u0454 \u0437\u2019\u0454\u0434\u043D\u0430\u043D\u043D\u044F",
   worklistNoOpenStudy: "\u0420\u043E\u0431\u043E\u0447\u0438\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u0432\u0456\u0434\u043F\u043E\u0432\u0456\u0432 \u0431\u0435\u0437 \u0432\u0456\u0434\u043A\u0440\u0438\u0442\u043E\u0433\u043E \u0434\u043E\u0441\u043B\u0456\u0434\u0436\u0435\u043D\u043D\u044F"
@@ -5269,8 +5279,9 @@ var cs4 = {
   colUnits: "Jednotky",
   noReportSelected: "Nen\xED vybr\xE1na \u017E\xE1dn\xE1 zpr\xE1va",
   noSnapshots: "\u017D\xE1dn\xE9 sn\xEDmky",
-  noSegmentations: "Zat\xEDm \u017E\xE1dn\xE9 segmentace z Image Display. Obnovte pro na\u010Dten\xED katalogu SEG.",
-  noMeasurements: "Zat\xEDm \u017E\xE1dn\xE1 m\u011B\u0159en\xED. Pou\u017Eijte + u segmentace pro p\u0159id\xE1n\xED, nebo p\u0159ijm\u011Bte SR TID1500.",
+  noSegmentations: "\u017D\xE1dn\xE9 segmentace",
+  noMeasurements: "\u017D\xE1dn\xE1 m\u011B\u0159en\xED",
+  noAiResults: "\u017D\xE1dn\xE9 v\xFDsledky AI",
   refreshFromImageDisplay: "Obnovit z Image Display",
   notConnectedToHub: "Nep\u0159ipojeno",
   worklistNoOpenStudy: "Worklist odpov\u011Bd\u011Bla bez otev\u0159en\xE9 studie"
@@ -5305,8 +5316,9 @@ var nl3 = {
   colUnits: "Eenheden",
   noReportSelected: "Geen rapport geselecteerd",
   noSnapshots: "Geen snapshots",
-  noSegmentations: "Nog geen segmentaties van Image Display. Vernieuw om de SEG-catalogus te laden.",
-  noMeasurements: "Nog geen metingen. Gebruik + op een segmentatie om er een toe te voegen, of ontvang een TID1500-SR.",
+  noSegmentations: "Geen segmentaties",
+  noMeasurements: "Geen metingen",
+  noAiResults: "Geen AI-resultaten",
   refreshFromImageDisplay: "Vernieuwen vanaf Image Display",
   notConnectedToHub: "Niet verbonden",
   worklistNoOpenStudy: "Worklist antwoordde zonder open studie"
@@ -5341,8 +5353,9 @@ var el3 = {
   colUnits: "\u039C\u03BF\u03BD\u03AC\u03B4\u03B5\u03C2",
   noReportSelected: "\u0394\u03B5\u03BD \u03B5\u03C0\u03B9\u03BB\u03AD\u03C7\u03B8\u03B7\u03BA\u03B5 \u03B1\u03BD\u03B1\u03C6\u03BF\u03C1\u03AC",
   noSnapshots: "\u03A7\u03C9\u03C1\u03AF\u03C2 \u03C3\u03C4\u03B9\u03B3\u03BC\u03B9\u03CC\u03C4\u03C5\u03C0\u03B1",
-  noSegmentations: "\u0394\u03B5\u03BD \u03C5\u03C0\u03AC\u03C1\u03C7\u03BF\u03C5\u03BD \u03B1\u03BA\u03CC\u03BC\u03B7 \u03C4\u03BC\u03B7\u03BC\u03B1\u03C4\u03BF\u03C0\u03BF\u03B9\u03AE\u03C3\u03B5\u03B9\u03C2 \u03B1\u03C0\u03CC \u03C4\u03BF Image Display. \u0391\u03BD\u03B1\u03BD\u03B5\u03CE\u03C3\u03C4\u03B5 \u03B3\u03B9\u03B1 \u03C6\u03CC\u03C1\u03C4\u03C9\u03C3\u03B7 \u03C4\u03BF\u03C5 \u03BA\u03B1\u03C4\u03B1\u03BB\u03CC\u03B3\u03BF\u03C5 SEG.",
-  noMeasurements: "\u0394\u03B5\u03BD \u03C5\u03C0\u03AC\u03C1\u03C7\u03BF\u03C5\u03BD \u03B1\u03BA\u03CC\u03BC\u03B7 \u03BC\u03B5\u03C4\u03C1\u03AE\u03C3\u03B5\u03B9\u03C2. \u03A7\u03C1\u03B7\u03C3\u03B9\u03BC\u03BF\u03C0\u03BF\u03B9\u03AE\u03C3\u03C4\u03B5 \u03C4\u03BF + \u03C3\u03B5 \u03BC\u03B9\u03B1 \u03C4\u03BC\u03B7\u03BC\u03B1\u03C4\u03BF\u03C0\u03BF\u03AF\u03B7\u03C3\u03B7 \u03B3\u03B9\u03B1 \u03C0\u03C1\u03BF\u03C3\u03B8\u03AE\u03BA\u03B7, \u03AE \u03BB\u03AC\u03B2\u03B5\u03C4\u03B5 SR TID1500.",
+  noSegmentations: "\u03A7\u03C9\u03C1\u03AF\u03C2 \u03C4\u03BC\u03B7\u03BC\u03B1\u03C4\u03BF\u03C0\u03BF\u03B9\u03AE\u03C3\u03B5\u03B9\u03C2",
+  noMeasurements: "\u0394\u03B5\u03BD \u03C5\u03C0\u03AC\u03C1\u03C7\u03BF\u03C5\u03BD \u03BC\u03B5\u03C4\u03C1\u03AE\u03C3\u03B5\u03B9\u03C2",
+  noAiResults: "\u0394\u03B5\u03BD \u03C5\u03C0\u03AC\u03C1\u03C7\u03BF\u03C5\u03BD \u03B1\u03C0\u03BF\u03C4\u03B5\u03BB\u03AD\u03C3\u03BC\u03B1\u03C4\u03B1 AI",
   refreshFromImageDisplay: "\u0391\u03BD\u03B1\u03BD\u03AD\u03C9\u03C3\u03B7 \u03B1\u03C0\u03CC Image Display",
   notConnectedToHub: "\u03A7\u03C9\u03C1\u03AF\u03C2 \u03C3\u03CD\u03BD\u03B4\u03B5\u03C3\u03B7",
   worklistNoOpenStudy: "\u0397 \u03BB\u03AF\u03C3\u03C4\u03B1 \u03B5\u03C1\u03B3\u03B1\u03C3\u03AF\u03B1\u03C2 \u03B1\u03C0\u03AC\u03BD\u03C4\u03B7\u03C3\u03B5 \u03C7\u03C9\u03C1\u03AF\u03C2 \u03B1\u03BD\u03BF\u03B9\u03C7\u03C4\u03AE \u03BC\u03B5\u03BB\u03AD\u03C4\u03B7"
@@ -5377,8 +5390,9 @@ var lv3 = {
   colUnits: "Vien\u012Bbas",
   noReportSelected: "Nav atlas\u012Bts zi\u0146ojums",
   noSnapshots: "Nav momentuz\u0146\u0113mumu",
-  noSegmentations: "V\u0113l nav segment\u0101ciju no Image Display. Atsvaidziniet, lai iel\u0101d\u0113tu SEG katalogu.",
-  noMeasurements: "V\u0113l nav m\u0113r\u012Bjumu. Izmantojiet + pie segment\u0101cijas, lai pievienotu, vai sa\u0146emiet TID1500 SR.",
+  noSegmentations: "Nav segment\u0101ciju",
+  noMeasurements: "Nav m\u0113r\u012Bjumu",
+  noAiResults: "Nav AI rezult\u0101tu",
   refreshFromImageDisplay: "Atsvaidzin\u0101t no Image Display",
   notConnectedToHub: "Nav savienojuma",
   worklistNoOpenStudy: "Darba saraksts atbild\u0113ja bez atv\u0113rta p\u0113t\u012Bjuma"
@@ -5413,8 +5427,9 @@ var hu3 = {
   colUnits: "Egys\xE9gek",
   noReportSelected: "Nincs kiv\xE1lasztott jelent\xE9s",
   noSnapshots: "Nincs pillanatk\xE9p",
-  noSegmentations: "M\xE9g nincs szegment\xE1ci\xF3 az Image Display-r\u0151l. Friss\xEDtsen a SEG-katal\xF3gus bet\xF6lt\xE9s\xE9hez.",
-  noMeasurements: "M\xE9g nincs m\xE9r\xE9s. Haszn\xE1lja a + jelet egy szegment\xE1ci\xF3n\xE1l a hozz\xE1ad\xE1shoz, vagy fogadjon TID1500 SR-t.",
+  noSegmentations: "Nincs szegment\xE1ci\xF3",
+  noMeasurements: "Nincs m\xE9r\xE9s",
+  noAiResults: "Nincs AI-eredm\xE9ny",
   refreshFromImageDisplay: "Friss\xEDt\xE9s az Image Display-r\u0151l",
   notConnectedToHub: "Nincs kapcsolat",
   worklistNoOpenStudy: "A munkalista nyitott vizsg\xE1lat n\xE9lk\xFCl v\xE1laszolt"
@@ -5449,8 +5464,9 @@ var lt4 = {
   colUnits: "Vienetai",
   noReportSelected: "Nepasirinkta ataskaita",
   noSnapshots: "N\u0117ra momentini\u0173 nuotrauk\u0173",
-  noSegmentations: "Dar n\u0117ra segmentacij\u0173 i\u0161 Image Display. Atnaujinkite, kad \u012Fkeltum\u0117te SEG katalog\u0105.",
-  noMeasurements: "Dar n\u0117ra matavim\u0173. Naudokite + prie segmentacijos, kad prid\u0117tum\u0117te, arba gaukite TID1500 SR.",
+  noSegmentations: "N\u0117ra segmentacij\u0173",
+  noMeasurements: "N\u0117ra matavim\u0173",
+  noAiResults: "N\u0117ra DI rezultat\u0173",
   refreshFromImageDisplay: "Atnaujinti i\u0161 Image Display",
   notConnectedToHub: "N\u0117ra ry\u0161io",
   worklistNoOpenStudy: "Darb\u0173 s\u0105ra\u0161as atsak\u0117 be atviro tyrimo"
@@ -5485,8 +5501,9 @@ var ro4 = {
   colUnits: "Unit\u0103\u021Bi",
   noReportSelected: "Niciun raport selectat",
   noSnapshots: "Nicio captur\u0103",
-  noSegmentations: "\xCEnc\u0103 nu exist\u0103 segment\u0103ri din Image Display. Re\xEEmprosp\u0103ta\u021Bi pentru a \xEEnc\u0103rca catalogul SEG.",
-  noMeasurements: "\xCEnc\u0103 nu exist\u0103 m\u0103sur\u0103tori. Folosi\u021Bi + pe o segmentare pentru a ad\u0103uga una, sau primi\u021Bi un SR TID1500.",
+  noSegmentations: "Nicio segmentare",
+  noMeasurements: "Nu exist\u0103 m\u0103sur\u0103tori",
+  noAiResults: "Niciun rezultat AI",
   refreshFromImageDisplay: "Re\xEEmprosp\u0103teaz\u0103 din Image Display",
   notConnectedToHub: "Neconectat",
   worklistNoOpenStudy: "Lista de lucru a r\u0103spuns f\u0103r\u0103 studiu deschis"
@@ -5521,8 +5538,9 @@ var noRp = {
   colUnits: "Enheter",
   noReportSelected: "Ingen rapport valgt",
   noSnapshots: "Ingen \xF8yeblikksbilder",
-  noSegmentations: "Ingen segmenteringer fra Image Display enn\xE5. Oppdater for \xE5 laste SEG-katalogen.",
-  noMeasurements: "Ingen m\xE5linger enn\xE5. Bruk + p\xE5 en segmentering for \xE5 legge til, eller motta en TID1500-SR.",
+  noSegmentations: "Ingen segmenteringer",
+  noMeasurements: "Ingen m\xE5linger",
+  noAiResults: "Ingen AI-resultater",
   refreshFromImageDisplay: "Oppdater fra Image Display",
   notConnectedToHub: "Ikke tilkoblet",
   worklistNoOpenStudy: "Worklisten svarte uten \xE5pen studie"
@@ -5557,8 +5575,9 @@ var ar4 = {
   colUnits: "\u0627\u0644\u0648\u062D\u062F\u0627\u062A",
   noReportSelected: "\u0644\u0645 \u064A\u062A\u0645 \u0627\u062E\u062A\u064A\u0627\u0631 \u062A\u0642\u0631\u064A\u0631",
   noSnapshots: "\u0644\u0627 \u0644\u0642\u0637\u0627\u062A",
-  noSegmentations: "\u0644\u0627 \u062A\u062C\u0632\u0626\u0627\u062A \u0645\u0646 Image Display \u0628\u0639\u062F. \u062D\u062F\u0651\u062B \u0644\u062A\u062D\u0645\u064A\u0644 \u0643\u062A\u0627\u0644\u0648\u062C SEG.",
-  noMeasurements: "\u0644\u0627 \u0642\u064A\u0627\u0633\u0627\u062A \u0628\u0639\u062F. \u0627\u0633\u062A\u062E\u062F\u0645 + \u0639\u0644\u0649 \u062A\u062C\u0632\u0626\u0629 \u0644\u0625\u0636\u0627\u0641\u0629 \u0642\u064A\u0627\u0633\u060C \u0623\u0648 \u0627\u0633\u062A\u0644\u0645 TID1500 SR.",
+  noSegmentations: "\u0644\u0627 \u062A\u062C\u0632\u0626\u0627\u062A",
+  noMeasurements: "\u0644\u0627 \u0642\u064A\u0627\u0633\u0627\u062A",
+  noAiResults: "\u0644\u0627 \u0646\u062A\u0627\u0626\u062C \u0644\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A",
   refreshFromImageDisplay: "\u062A\u062D\u062F\u064A\u062B \u0645\u0646 Image Display",
   notConnectedToHub: "\u063A\u064A\u0631 \u0645\u062A\u0635\u0644",
   worklistNoOpenStudy: "\u0627\u0633\u062A\u062C\u0627\u0628\u062A \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0639\u0645\u0644 \u0628\u062F\u0648\u0646 \u062F\u0631\u0627\u0633\u0629 \u0645\u0641\u062A\u0648\u062D\u0629"

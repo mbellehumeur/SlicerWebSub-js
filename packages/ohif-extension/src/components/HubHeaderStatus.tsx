@@ -144,19 +144,15 @@ function HandsHoverButton({
 
 function EvidenceCreatorsButton({
   wsState,
-  anyOnline,
   onClick,
 }: {
   wsState: string;
-  anyOnline: boolean;
   onClick: () => void;
 }) {
   const connected = wsState === 'connected';
   const connecting = wsState === 'connecting';
   const colorClass = connected
-    ? anyOnline
-      ? 'text-green-400'
-      : 'text-foreground'
+    ? 'text-white'
     : connecting
       ? 'text-yellow-400'
       : 'text-muted-foreground opacity-80';
@@ -164,16 +160,20 @@ function EvidenceCreatorsButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button
-          type="button"
-          className={`inline-flex items-center border-0 bg-transparent p-0 ${colorClass} ${
-            connecting ? 'animate-pulse' : ''
-          }`}
-          aria-label="Evidence Creators"
-          onClick={onClick}
-        >
-          <MagicWandIcon className="h-5 w-5" />
-        </button>
+        <span className="inline-flex">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={`hover:bg-muted ${colorClass} ${
+              connecting ? 'animate-pulse' : ''
+            }`}
+            aria-label="Evidence Creators"
+            onClick={onClick}
+          >
+            <MagicWandIcon className="h-5 w-5" />
+          </Button>
+        </span>
       </TooltipTrigger>
       <TooltipContent side="bottom">Evidence Creators</TooltipContent>
     </Tooltip>
@@ -426,10 +426,6 @@ function HubHeaderStatus() {
   }
 
   const wsConnected = status.wsState === 'connected';
-  const anyOnline =
-    status.totalSegmentatorAvailable ||
-    status.lungScreeningAvailable ||
-    status.neuroSegAvailable;
 
   const conferenceView = hubService.getConferenceView();
   const followHost = hubService.getConferenceFollowHost();
@@ -444,7 +440,6 @@ function HubHeaderStatus() {
         />
         <EvidenceCreatorsButton
           wsState={status.wsState}
-          anyOnline={anyOnline}
           onClick={() => setDialogOpen(true)}
         />
         <HandsHoverButton

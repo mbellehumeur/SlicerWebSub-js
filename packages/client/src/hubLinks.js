@@ -142,7 +142,8 @@ export function castReportingPopupPlacement(openerBounds = null) {
     ) || Math.floor(availW * 0.5)
   );
 
-  const width = Math.min(756, Math.max(600, Math.floor(availW * 0.444)));
+  const baseWidth = Math.min(756, Math.max(600, Math.floor(availW * 0.444)));
+  const width = Math.min(availW, Math.round(baseWidth * 1.2));
   const height = Math.min(784, Math.max(624, Math.floor(availH * 0.688)));
   // Sit to the right of opener; overlap 10% of opener width.
   const overlapX = Math.max(0, Math.floor(openerW * 0.1));

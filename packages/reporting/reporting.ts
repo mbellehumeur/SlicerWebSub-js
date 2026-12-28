@@ -389,6 +389,33 @@ function wireOpenehrPanel(state: AppState): void {
       console.error('[@slicer-hub/reporting] FHIR preview failed', err);
     }
   };
+  const runOpenehrPreview = (format: string) => {
+    if (format === 'eehrx') {
+      openLocalFhirJson(
+        'EHDS Imaging Report',
+        previewLocalEeHRxBundle,
+        'ehds'
+      );
+      return;
+    }
+    if (format === 'ihe-idr') {
+      openLocalFhirJson('IHE IRA', previewLocalIheIdrReport, 'ihe');
+    }
+  };
+  const closePreviewMenu = () => {
+    const menu = panel.querySelector(
+      '[data-openehr-preview-menu]'
+    ) as HTMLElement | null;
+    const toggle = panel.querySelector(
+      '[data-openehr-preview-toggle]'
+    ) as HTMLButtonElement | null;
+    if (menu) menu.hidden = true;
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  };
+  document.addEventListener('click', () => closePreviewMenu());
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') closePreviewMenu();
+  });
   panel.addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement | null;
     const removeAnomalyBtn = t?.closest(
@@ -400,25 +427,36 @@ function wireOpenehrPanel(state: AppState): void {
       remountRightPanel(state);
       return;
     }
-    if (state.reportFormat !== 'openehr') return;
-    const downloadChoice = t?.closest(
-      '[data-openehr-download-format]'
+    const previewToggle = t?.closest(
+      '[data-openehr-preview-toggle]'
+    ) as HTMLButtonElement | null;
+    if (previewToggle) {
+      ev.stopPropagation();
+      if (state.reportFormat !== 'openehr') return;
+      const menu = panel.querySelector(
+        '[data-openehr-preview-menu]'
+      ) as HTMLElement | null;
+      if (!menu) return;
+      const open = menu.hidden;
+      menu.hidden = !open;
+      previewToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      return;
+    }
+    const previewItem = t?.closest(
+      '[data-openehr-preview-format]'
     ) as HTMLElement | null;
-    if (downloadChoice?.dataset.openehrDownloadFormat) {
-      if (downloadChoice.dataset.openehrDownloadFormat === 'eehrx') {
-        openLocalFhirJson(
-          'EHDS Imaging Report',
-          previewLocalEeHRxBundle,
-          'ehds'
-        );
-      }
+    if (previewItem?.dataset.openehrPreviewFormat) {
+      ev.stopPropagation();
+      closePreviewMenu();
+      if (state.reportFormat !== 'openehr') return;
+      runOpenehrPreview(previewItem.dataset.openehrPreviewFormat);
       return;
     }
-    const viewChoice = t?.closest('[data-openehr-view]') as HTMLElement | null;
-    if (viewChoice?.dataset.openehrView === 'ihe-idr') {
-      openLocalFhirJson('IHE IRA', previewLocalIheIdrReport, 'ihe');
+    if (t?.closest('[data-openehr-preview-menu]')) {
+      ev.stopPropagation();
       return;
     }
+    if (state.reportFormat !== 'openehr') return;
     if (!t?.closest('[data-openehr-sync]')) return;
     if (state.reportFormat !== 'openehr') return;
     if (state.openehrSyncing) return;

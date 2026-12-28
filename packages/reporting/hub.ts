@@ -518,6 +518,7 @@ async function requestStatus(
     subscriberActor: REPORTING_ACTOR,
     topic: state.topic || undefined,
     targetActor,
+    timeoutSeconds: 10,
   });
   const { responses } = parseCollatedRequestResult(
     (result as { data?: unknown })?.data ?? result
@@ -801,8 +802,20 @@ function parseStatusResponses(responses: unknown[]): StatusParse {
         : null;
 
     const parsedCat = segCatalogFromContext(ctx);
-    if (parsedCat && !catalog) {
-      catalog = parsedCat;
+    if (parsedCat) {
+      const parsedCount = parsedCat.segmentations.reduce(
+        (acc, inst) => acc + (inst.segments?.length || 0),
+        0
+      );
+      const currentCount = catalog
+        ? catalog.segmentations.reduce(
+            (acc, inst) => acc + (inst.segments?.length || 0),
+            0
+          )
+        : 0;
+      if (!catalog || (parsedCount > 0 && currentCount === 0)) {
+        catalog = parsedCat;
+      }
       foundIdResponder = true;
     }
     const scene = sceneDocFromContext(ctx);

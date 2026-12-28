@@ -228,6 +228,26 @@ export function countSegmentVoxels(
   return counts;
 }
 
+/** Labelmap volume + voxel counts; missing/partial representations yield zeros. */
+function labelmapStatsForSegmentation(
+  segmentationService: NonNullable<BuildSegCatalogServices['segmentationService']>,
+  segmentationId: string
+): { voxVol: number; voxelCounts: Map<number, number> } {
+  const empty = { voxVol: 0, voxelCounts: new Map<number, number>() };
+  if (typeof segmentationService.getLabelmapVolume !== 'function') {
+    return empty;
+  }
+  try {
+    const labelmap = segmentationService.getLabelmapVolume(segmentationId);
+    return {
+      voxVol: voxelVolumeMm3FromSpacing(labelmap?.spacing),
+      voxelCounts: countSegmentVoxels(scalarDataFromVolume(labelmap)),
+    };
+  } catch {
+    return empty;
+  }
+}
+
 function resolveDisplaySet(
   segmentationId: string,
   displaySetService: BuildSegCatalogServices['displaySetService']
@@ -312,12 +332,10 @@ export function buildSegCatalogFromOhif(
     const segmentRows = listSegments(seg);
     if (!segmentRows.length) continue;
 
-    const labelmap =
-      typeof segmentationService.getLabelmapVolume === 'function'
-        ? segmentationService.getLabelmapVolume(segmentationId)
-        : null;
-    const voxVol = voxelVolumeMm3FromSpacing(labelmap?.spacing);
-    const voxelCounts = countSegmentVoxels(scalarDataFromVolume(labelmap));
+    const { voxVol, voxelCounts } = labelmapStatsForSegmentation(
+      segmentationService,
+      segmentationId
+    );
 
     const segments: SegCatalogSegment[] = [];
     for (const row of segmentRows) {

@@ -691,22 +691,33 @@ export function renderOpenehrTitleActions(
   container.innerHTML = `
     <div class="rp-openehr-actions">
       <div class="rp-openehr-download">
-        <button
-          type="button"
-          class="rp-viewer-btn rp-openehr-sync-btn"
-          data-openehr-download-format="eehrx"
-          title="Preview EHDS Imaging Report"
-        >
-          EEHRx
-        </button>
-        <button
-          type="button"
-          class="rp-viewer-btn rp-openehr-sync-btn"
-          data-openehr-view="ihe-idr"
-          title="Preview IHE IRA report"
-        >IHE IRA</button>
-        <button type="button" class="rp-viewer-btn rp-openehr-sync-btn" data-openehr-download-format="cda">CDA</button>
-        <button type="button" class="rp-viewer-btn rp-openehr-sync-btn" data-openehr-download-format="hl7v2">HL7v2</button>
+        <div class="rp-preview-label">
+          <span class="rp-viewer-label">Preview:</span>
+          <div class="rp-menu-wrap rp-preview-wrap">
+            <button
+              type="button"
+              class="rp-preview-select"
+              data-openehr-preview-toggle
+              aria-label="Preview"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              title="Preview report format"
+            >
+              EEHRx
+            </button>
+            <div
+              class="rp-menu rp-preview-menu"
+              data-openehr-preview-menu
+              role="menu"
+              hidden
+            >
+              <button type="button" class="rp-menu-item" role="menuitem" data-openehr-preview-format="eehrx">EEHRx</button>
+              <button type="button" class="rp-menu-item" role="menuitem" data-openehr-preview-format="ihe-idr">IHE IRA</button>
+              <button type="button" class="rp-menu-item" role="menuitem" data-openehr-preview-format="cda">CDA</button>
+              <button type="button" class="rp-menu-item" role="menuitem" data-openehr-preview-format="hl7v2">HL7v2</button>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="rp-openehr-actions-end">
         <button type="button" class="rp-viewer-btn rp-openehr-sync-btn" id="uploadXdsBtn">
