@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Verify Imaging report EU 2 web template + FLAT round-trip + AQL on demo EHRbase.
+# Verify Imaging report EU web template + FLAT round-trip + AQL on demo EHRbase.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OPENEHR_DIR="$(cd "$SCRIPT_DIR/../../openehr" && pwd)"
 HELPERS="$SCRIPT_DIR/_seed_helpers.py"
-TEMPLATE_ID="Imaging report EU 2"
+TEMPLATE_ID="Imaging report EU"
 
 if [[ -f "$SCRIPT_DIR/.env" ]]; then
   # shellcheck disable=SC1091

@@ -3,6 +3,8 @@
  * Wire format matches IRA STATUS / dicomsr-update context key ``segmentation``.
  */
 
+import { cache } from '@cornerstonejs/core';
+
 export type SegCatalogCoded = {
   scheme: string;
   value: string;
@@ -61,10 +63,21 @@ type SegmentationLike = {
   id?: string;
   label?: string;
   segments?: Record<string, SegmentLike> | SegmentLike[];
+  representationData?: Record<
+    string,
+    | {
+        volumeId?: string;
+        referencedVolumeId?: string;
+      }
+    | undefined
+  >;
 };
 
 type LabelmapVolumeLike = {
-  spacing?: number[];
+  spacing?: ArrayLike<number>;
+  imageData?: {
+    getSpacing?: () => ArrayLike<number>;
+  };
   scalarData?: ArrayLike<number>;
   getScalarData?: () => ArrayLike<number>;
   voxelManager?: {
@@ -87,6 +100,7 @@ type SegDisplaySetLike = {
 export type BuildSegCatalogServices = {
   segmentationService?: {
     getSegmentations?: () => SegmentationLike[];
+    getSegmentation?: (segmentationId: string) => SegmentationLike | undefined;
     getSegmentColor?: (
       viewportId: string,
       segmentationId: string,
@@ -192,6 +206,49 @@ export function voxelVolumeMm3FromSpacing(
   return Number.isFinite(product) ? product : 0;
 }
 
+function spacingFromVolume(
+  volume: LabelmapVolumeLike | null | undefined
+): ArrayLike<number> | undefined {
+  if (volume?.spacing && volume.spacing.length >= 3) {
+    return volume.spacing;
+  }
+  if (typeof volume?.imageData?.getSpacing === 'function') {
+    try {
+      const spacing = volume.imageData.getSpacing();
+      if (spacing && spacing.length >= 3) return spacing;
+    } catch {
+      /* ignore */
+    }
+  }
+  return undefined;
+}
+
+function referencedVolumeSpacing(
+  segmentationService: NonNullable<BuildSegCatalogServices['segmentationService']>,
+  segmentationId: string
+): ArrayLike<number> | undefined {
+  if (typeof segmentationService.getSegmentation !== 'function') {
+    return undefined;
+  }
+  try {
+    const segmentation = segmentationService.getSegmentation(segmentationId);
+    const reps = segmentation?.representationData;
+    if (!reps || typeof reps !== 'object') return undefined;
+    for (const data of Object.values(reps)) {
+      const volumeId = String(
+        data?.referencedVolumeId || data?.volumeId || ''
+      ).trim();
+      if (!volumeId) continue;
+      const volume = cache.getVolume(volumeId) as LabelmapVolumeLike | undefined;
+      const spacing = spacingFromVolume(volume);
+      if (spacing) return spacing;
+    }
+  } catch {
+    /* ignore */
+  }
+  return undefined;
+}
+
 function scalarDataFromVolume(
   volume: LabelmapVolumeLike | null | undefined
 ): ArrayLike<number> | null {
@@ -239,8 +296,14 @@ function labelmapStatsForSegmentation(
   }
   try {
     const labelmap = segmentationService.getLabelmapVolume(segmentationId);
+    let voxVol = voxelVolumeMm3FromSpacing(spacingFromVolume(labelmap));
+    if (!(voxVol > 0)) {
+      voxVol = voxelVolumeMm3FromSpacing(
+        referencedVolumeSpacing(segmentationService, segmentationId)
+      );
+    }
     return {
-      voxVol: voxelVolumeMm3FromSpacing(labelmap?.spacing),
+      voxVol,
       voxelCounts: countSegmentVoxels(scalarDataFromVolume(labelmap)),
     };
   } catch {
@@ -362,11 +425,11 @@ export function buildSegCatalogFromOhif(
       const fromStats = volumeToMm3(namedVolume?.value, namedVolume?.unit);
       const voxelCount = voxelCounts.get(number) || 0;
       const volumeMm3 =
-        fromStats != null
+        fromStats != null && fromStats > 0
           ? fromStats
           : voxelCount > 0 && voxVol > 0
             ? voxelCount * voxVol
-            : 0;
+            : fromStats ?? 0;
 
       segments.push({
         number,

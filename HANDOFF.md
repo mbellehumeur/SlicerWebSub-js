@@ -19,7 +19,7 @@ Context for continuing this work in a new Claude session (e.g. Cursor). Put this
 6. **Mapping engine:** FHIRconnect v1.0.0 YAML mappings. `fhirconnect-ts` (TypeScript, Deno/browser, R4 only, very new, bot-authored repo `erik-sundvalls-bots/fhirconnect-ts`) for prototyping; compare with **openFHIR** (Java, more field use) for production. Check `SevKohler/FHIRconnect-mapping-lib` (has EEHRxF mappings) before writing new ones. EU-IG extensions need FHIRconnect *extension* mappings.
 7. **Facade responsibilities:** stable resource IDs (composition UID + path), openEHR versions → `meta.versionId` / `_history`, search → AQL, narrative rendering, Patient via MPI/PDQm, ImagingStudy enrichment from PACS (QIDO-RS), `$document`, DocumentReference (MHD-style). Read-only CapabilityStatement. EHDS access layer = EU Health Data API (MHD, PDQm, IPA, SMART Backend Services).
 
-## Template: `Imaging_report_EU2.oet` (template id "Imaging report EU 2")
+## Template: `Imaging_report_EU.oet` (template id "Imaging report EU")
 Root `openEHR-EHR-COMPOSITION.report-result.v1` (Report ID at0002, Status at0005). Sections are `SECTION.adhoc.v1` renamed:
 
 | Section | Content |
@@ -92,10 +92,10 @@ Search other CKMs (e.g. HiGHmed/NUM) before writing local archetypes.
 
 ## Next steps
 1. Convert `.oet` → **OPT 1.4** in Archetype Designer (import CKM archetypes **and the local imaging_selection and report_reference archetypes**; import the .oet or rebuild it from the table above), export OPT.  
-   Done: `packages/reporting/openehr/templates/Imaging_report_EU2.opt` (source `Imaging_report_EU2.oet`; regenerate with `python packages/reporting/openehr/templates/_build_opt_eu.py`). Previous OPT `Imaging_report_EU.opt` stays for existing compositions. Local ADLs live in `packages/reporting/openehr/archetypes/`.
+   Done: `packages/reporting/openehr/templates/Imaging_report_EU.opt` (source `Imaging_report_EU.oet`; regenerate with `python packages/reporting/openehr/templates/_build_opt_eu.py`). Local ADLs live in `packages/reporting/openehr/archetypes/`.
 2. Upload to EHRbase: `POST {EHRBASE}/ehrbase/rest/openehr/v1/definition/template/adl1.4` (Content-Type `application/xml`). A new `template_id` can be posted beside existing templates. Same-id OPT iteration still needs a wipe.  
-   Demo Fly enables Admin wipe + overwrite; `packages/reporting/deploy/ehrbase/reset-db.sh -y` deletes all EHRs/templates then runs `seed-templates.sh` (includes Imaging report EU and Imaging report EU 2). Compositions are not seeded by reset.
-3. **openEHR reporting app:** default template `Imaging report EU 2`; local drafts from the open study; sectioned editor; Sync creates/updates FLAT compositions. FLAT path fixture: `packages/reporting/openehr/eu-flat-example.json`. Sync writes `key_image` screenshots, `lesion_anomaly` clusters, and one `imaging_selection` per study+series (measurements, SEG SOP/segment, optional scene provenance). Diagnosis and recommendation write only to the Impression and Recommendation sections. Report references stay unfilled until prior-report data exists.  
+   Demo Fly enables Admin wipe + overwrite; `packages/reporting/deploy/ehrbase/reset-db.sh -y` deletes all EHRs/templates then runs `seed-templates.sh` (includes Imaging report EU). Compositions are not seeded by reset.
+3. **openEHR reporting app:** default template `Imaging report EU`; local drafts from the open study; sectioned editor; Sync creates/updates FLAT compositions. FLAT path fixture: `packages/reporting/openehr/eu-flat-example.json`. Sync writes `key_image` screenshots, `lesion_anomaly` clusters, and one `imaging_selection` per study+series (measurements, SEG SOP/segment, optional scene provenance). Diagnosis and recommendation write only to the Impression and Recommendation sections. Report references stay unfilled until prior-report data exists.  
    Done (with compact form + **Download FHIR Bundle** after Sync). Scene provenance writes `scene_uri` / scene-file URI; EHRbase FLAT rejects inline scene JSON in `DV_MULTIMEDIA` content. Gender (and other EVALUATION) writes include `last_updated`.
 4. Fetch web template / AQL checks as needed while locking FLAT paths.  
    Done: `packages/reporting/deploy/ehrbase/verify-eu-flat.sh` (WT + FLAT example refresh + create including key image / lesion / selection + AQL + path asserts).

@@ -23,12 +23,6 @@ TEMPLATES = (
         "oet": HERE / "Imaging_report_EU.oet",
         "out": HERE / "Imaging_report_EU.opt",
         "template_id": "Imaging report EU",
-        "constrain_exam_duplicates": False,
-    },
-    {
-        "oet": HERE / "Imaging_report_EU2.oet",
-        "out": HERE / "Imaging_report_EU2.opt",
-        "template_id": "Imaging report EU 2",
         "constrain_exam_duplicates": True,
     },
 )

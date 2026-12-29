@@ -46,7 +46,6 @@ import {
   setStatusListener,
   setStudyListener,
   toggleAllSegmentVisibility,
-  toggleLabelsVisibility,
   toggleSegmentVisibility,
   type AppState,
 } from './hub';
@@ -602,10 +601,6 @@ function wireReportDisplay(state: AppState, reportDisplay: HTMLElement): void {
     }
     if (t?.closest('#rpSegAllVisBtn')) {
       void toggleAllSegmentVisibility(state);
-      return;
-    }
-    if (t?.closest('#rpLabelsVisSwitch')) {
-      void toggleLabelsVisibility(state);
       return;
     }
     const removeBtn = t?.closest(

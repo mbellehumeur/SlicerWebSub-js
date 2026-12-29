@@ -4903,6 +4903,7 @@ var en4 = {
   colLabel: "Label",
   colSnomed: "SNOMED",
   colVoxels: "Voxels",
+  colVolume: "Volume",
   colSegment: "Segment",
   colQuantity: "Quantity",
   colValue: "Value",
@@ -4940,6 +4941,7 @@ var de4 = {
   colLabel: "Bezeichnung",
   colSnomed: "SNOMED",
   colVoxels: "Voxel",
+  colVolume: "Volumen",
   colSegment: "Segment",
   colQuantity: "Gr\xF6\xDFe",
   colValue: "Wert",
@@ -4977,6 +4979,7 @@ var fr4 = {
   colLabel: "Libell\xE9",
   colSnomed: "SNOMED",
   colVoxels: "Voxels",
+  colVolume: "Volume",
   colSegment: "Segment",
   colQuantity: "Quantit\xE9",
   colValue: "Valeur",
@@ -5014,6 +5017,7 @@ var es4 = {
   colLabel: "Etiqueta",
   colSnomed: "SNOMED",
   colVoxels: "V\xF3xeles",
+  colVolume: "Volumen",
   colSegment: "Segmento",
   colQuantity: "Cantidad",
   colValue: "Valor",
@@ -5051,6 +5055,7 @@ var ca3 = {
   colLabel: "Etiqueta",
   colSnomed: "SNOMED",
   colVoxels: "V\xF2xels",
+  colVolume: "Volum",
   colSegment: "Segment",
   colQuantity: "Quantitat",
   colValue: "Valor",
@@ -5088,6 +5093,7 @@ var it3 = {
   colLabel: "Etichetta",
   colSnomed: "SNOMED",
   colVoxels: "Voxel",
+  colVolume: "Volume",
   colSegment: "Segmento",
   colQuantity: "Quantit\xE0",
   colValue: "Valore",
@@ -5125,6 +5131,7 @@ var pt5 = {
   colLabel: "Etiqueta",
   colSnomed: "SNOMED",
   colVoxels: "Voxels",
+  colVolume: "Volume",
   colSegment: "Segmento",
   colQuantity: "Quantidade",
   colValue: "Valor",
@@ -5162,6 +5169,7 @@ var ko3 = {
   colLabel: "\uB808\uC774\uBE14",
   colSnomed: "SNOMED",
   colVoxels: "\uBCF5\uC140",
+  colVolume: "\uBD80\uD53C",
   colSegment: "\uC138\uADF8\uBA3C\uD2B8",
   colQuantity: "\uC218\uB7C9",
   colValue: "\uAC12",
@@ -5199,6 +5207,7 @@ var pl3 = {
   colLabel: "Etykieta",
   colSnomed: "SNOMED",
   colVoxels: "Woksele",
+  colVolume: "Obj\u0119to\u015B\u0107",
   colSegment: "Segment",
   colQuantity: "Wielko\u015B\u0107",
   colValue: "Warto\u015B\u0107",
@@ -5236,6 +5245,7 @@ var uk3 = {
   colLabel: "\u041C\u0456\u0442\u043A\u0430",
   colSnomed: "SNOMED",
   colVoxels: "\u0412\u043E\u043A\u0441\u0435\u043B\u0456",
+  colVolume: "\u041E\u0431\u2019\u0454\u043C",
   colSegment: "\u0421\u0435\u0433\u043C\u0435\u043D\u0442",
   colQuantity: "\u0412\u0435\u043B\u0438\u0447\u0438\u043D\u0430",
   colValue: "\u0417\u043D\u0430\u0447\u0435\u043D\u043D\u044F",
@@ -5273,6 +5283,7 @@ var cs4 = {
   colLabel: "\u0160t\xEDtek",
   colSnomed: "SNOMED",
   colVoxels: "Voxely",
+  colVolume: "Objem",
   colSegment: "Segment",
   colQuantity: "Veli\u010Dina",
   colValue: "Hodnota",
@@ -5310,6 +5321,7 @@ var nl3 = {
   colLabel: "Label",
   colSnomed: "SNOMED",
   colVoxels: "Voxels",
+  colVolume: "Volume",
   colSegment: "Segment",
   colQuantity: "Grootheid",
   colValue: "Waarde",
@@ -5347,6 +5359,7 @@ var el3 = {
   colLabel: "\u0395\u03C4\u03B9\u03BA\u03AD\u03C4\u03B1",
   colSnomed: "SNOMED",
   colVoxels: "Voxel",
+  colVolume: "\u038C\u03B3\u03BA\u03BF\u03C2",
   colSegment: "\u03A4\u03BC\u03AE\u03BC\u03B1",
   colQuantity: "\u03A0\u03BF\u03C3\u03CC\u03C4\u03B7\u03C4\u03B1",
   colValue: "\u03A4\u03B9\u03BC\u03AE",
@@ -5384,6 +5397,7 @@ var lv3 = {
   colLabel: "Eti\u0137ete",
   colSnomed: "SNOMED",
   colVoxels: "Vokse\u013Ci",
+  colVolume: "Tilpums",
   colSegment: "Segments",
   colQuantity: "Lielums",
   colValue: "V\u0113rt\u012Bba",
@@ -5421,6 +5435,7 @@ var hu3 = {
   colLabel: "C\xEDmke",
   colSnomed: "SNOMED",
   colVoxels: "Voxelek",
+  colVolume: "T\xE9rfogat",
   colSegment: "Szegmens",
   colQuantity: "Mennyis\xE9g",
   colValue: "\xC9rt\xE9k",
@@ -5458,6 +5473,7 @@ var lt4 = {
   colLabel: "Etiket\u0117",
   colSnomed: "SNOMED",
   colVoxels: "Vokseliai",
+  colVolume: "T\u016Bris",
   colSegment: "Segmentas",
   colQuantity: "Dydis",
   colValue: "Reik\u0161m\u0117",
@@ -5495,6 +5511,7 @@ var ro4 = {
   colLabel: "Etichet\u0103",
   colSnomed: "SNOMED",
   colVoxels: "Voxel",
+  colVolume: "Volum",
   colSegment: "Segment",
   colQuantity: "Cantitate",
   colValue: "Valoare",
@@ -5532,6 +5549,7 @@ var noRp = {
   colLabel: "Etikett",
   colSnomed: "SNOMED",
   colVoxels: "Voksler",
+  colVolume: "Volum",
   colSegment: "Segment",
   colQuantity: "St\xF8rrelse",
   colValue: "Verdi",
@@ -5569,6 +5587,7 @@ var ar4 = {
   colLabel: "\u0627\u0644\u062A\u0633\u0645\u064A\u0629",
   colSnomed: "SNOMED",
   colVoxels: "\u0641\u0648\u0643\u0633\u0644\u0627\u062A",
+  colVolume: "\u0627\u0644\u062D\u062C\u0645",
   colSegment: "\u0645\u0642\u0637\u0639",
   colQuantity: "\u0627\u0644\u0643\u0645\u064A\u0629",
   colValue: "\u0627\u0644\u0642\u064A\u0645\u0629",
@@ -10432,6 +10451,11 @@ function volumeDisplay(value, units) {
   }
   return { text: formatVolumeFromMm3(value), units: "cc" };
 }
+function segmentVolumeText(volumeMm3) {
+  const n = Number(volumeMm3);
+  if (!Number.isFinite(n)) return "\u2014";
+  return `${formatVolumeFromMm3(n)} cc`;
+}
 function measurementVolumeDisplay(m) {
   const u = String(m.units || "").trim().toLowerCase();
   const isVolumeQty = /^volume$/i.test(String(m.quantity || ""));
@@ -10902,7 +10926,7 @@ function segmentationsTableHtml(catalog, selectedSegNumber, selectedSegSop, segm
         `<td class="rp-mono" title="${escapeHtml(snomed.title)}">${escapeHtml(
           snomed.text
         )}</td>`,
-        `<td class="rp-num">${escapeHtml(seg.voxelCount)}</td>`,
+        `<td class="rp-num">${escapeHtml(segmentVolumeText(seg.volumeMm3))}</td>`,
         `<td class="rp-vis-cell">
             <button
               type="button"
@@ -10975,7 +10999,7 @@ function segmentationsTableHtml(catalog, selectedSegNumber, selectedSegSop, segm
             >${labelsVisible ? LABEL_CARD_ON_ICON : LABEL_CARD_OFF_ICON}</button>
           </th>`,
     `<th>${escapeHtml(rp.colSnomed)}</th>`,
-    `<th class="rp-num">${escapeHtml(rp.colVoxels)}</th>`,
+    `<th class="rp-num">${escapeHtml(rp.colVolume)}</th>`,
     `<th class="rp-vis-col">
             <button
               type="button"

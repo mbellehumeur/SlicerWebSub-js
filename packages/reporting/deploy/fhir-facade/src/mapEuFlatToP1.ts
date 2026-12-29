@@ -22,7 +22,7 @@ export type P1Resources = {
   bundle: Record<string, unknown>;
 };
 
-/** Map Imaging report EU / EU 2 FLAT → P1 FHIR R4 resources (EU Imaging Report shaped). */
+/** Map Imaging report EU FLAT → P1 FHIR R4 resources (EU Imaging Report shaped). */
 export function mapEuFlatToP1(
   flat: FlatMap,
   compositionUid: string,

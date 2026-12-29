@@ -1,6 +1,6 @@
 /**
  * Fetch/map openEHR FLAT compositions and Sync AppState → EHRbase.
- * Default Hub template: Imaging report EU 2 (see openehr-eu.ts).
+ * Default Hub template: Imaging report EU (see openehr-eu.ts).
  */
 import seedDemo from './deploy/ehrbase/seed-demo.example.json';
 import type { AppState, ReportSnapshot } from './hub';

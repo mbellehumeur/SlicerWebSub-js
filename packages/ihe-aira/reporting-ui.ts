@@ -71,6 +71,13 @@ function volumeDisplay(
   return { text: formatVolumeFromMm3(value), units: 'cc' };
 }
 
+/** Segment catalog volume as cc; missing/non-finite → em dash. */
+function segmentVolumeText(volumeMm3: unknown): string {
+  const n = Number(volumeMm3);
+  if (!Number.isFinite(n)) return '—';
+  return `${formatVolumeFromMm3(n)} cc`;
+}
+
 function measurementVolumeDisplay(m: {
   quantity: string;
   value: number | string;
@@ -656,7 +663,7 @@ function segmentationsTableHtml(
         `<td class="rp-mono" title="${escapeHtml(snomed.title)}">${escapeHtml(
           snomed.text
         )}</td>`,
-        `<td class="rp-num">${escapeHtml(seg.voxelCount)}</td>`,
+        `<td class="rp-num">${escapeHtml(segmentVolumeText(seg.volumeMm3))}</td>`,
         `<td class="rp-vis-cell">
             <button
               type="button"
@@ -730,7 +737,7 @@ function segmentationsTableHtml(
             >${labelsVisible ? LABEL_CARD_ON_ICON : LABEL_CARD_OFF_ICON}</button>
           </th>`,
     `<th>${escapeHtml(rp.colSnomed)}</th>`,
-    `<th class="rp-num">${escapeHtml(rp.colVoxels)}</th>`,
+    `<th class="rp-num">${escapeHtml(rp.colVolume)}</th>`,
     `<th class="rp-vis-col">
             <button
               type="button"

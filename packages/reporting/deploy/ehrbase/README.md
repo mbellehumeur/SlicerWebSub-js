@@ -42,7 +42,7 @@ Use this when iterating on a same-`template_id` OPT (including `Imaging_report_E
 
 ## Seed templates
 
-Uploads production `../../openehr/templates/*.opt` (skips `_*.opt` scratch files): Observation JM + COMPOSITION v1 + rich v2 + rich anomaly + **Imaging report EU** + **Imaging report EU 2**.
+Uploads production `../../openehr/templates/*.opt` (skips `_*.opt` scratch files): Observation JM + COMPOSITION v1 + rich v2 + rich anomaly + **Imaging report EU**.
 
 ```bash
 chmod +x seed-templates.sh seed-composition.sh
@@ -65,7 +65,7 @@ Not part of `reset-db.sh`. Creates EHR subject `idc` / `EAY131-8931826` + rich F
 
 The openEHR reporting app boots an in-memory draft from the open study and only writes compositions on Sync.
 
-## Verify Imaging report EU 2 FLAT
+## Verify Imaging report EU FLAT
 
 ```bash
 chmod +x verify-eu-flat.sh

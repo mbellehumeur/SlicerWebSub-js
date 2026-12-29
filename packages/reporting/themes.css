@@ -2102,24 +2102,12 @@ button {
   white-space: nowrap;
 }
 
-.rp-table th.rp-label-col .rp-eye-btn {
-  margin-left: 4px;
-  vertical-align: middle;
-}
-
 .rp-label-cell {
   white-space: nowrap;
 }
 
 .rp-label-cell .rp-seg-label {
-  margin-right: 4px;
   vertical-align: middle;
-}
-
-.rp-label-cell .rp-eye-btn {
-  display: inline-flex;
-  vertical-align: middle;
-  color: var(--rp-fg);
 }
 
 .rp-vis-cell .rp-opacity-chip {

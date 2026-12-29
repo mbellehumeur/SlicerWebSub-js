@@ -122,8 +122,6 @@ export type AppState = {
   segmentVisible: Record<number, boolean>;
   /** Optimistic per-segment opacity 0..1. */
   segmentOpacity: Record<number, number>;
-  /** Optimistic 3D segment label cards visibility. */
-  labelsVisible: boolean;
   /** Global segmentation opacity 0..1 (SlicerLive-style chip). */
   segOpacity: number;
   /** Viewport PNG snapshots captured via PNGFULLSIZE from ID/IRA. */
@@ -253,7 +251,6 @@ export function createInitialState(): AppState {
     sceneDoc: null,
     segmentVisible: {},
     segmentOpacity: {},
-    labelsVisible: true,
     segOpacity: 1,
     snapshots: [],
     conference: null,
@@ -856,13 +853,11 @@ function adoptSceneVisibility(state: AppState, sceneDoc: SceneDoc | null): void 
       }
     }
     state.segmentVisible = next;
-    state.labelsVisible = true;
     state.segOpacity = 1;
     state.segmentOpacity = {};
     return;
   }
   const vis = visibilityFromSceneDoc(sceneDoc);
-  state.labelsVisible = vis.labelsVisible;
   state.segOpacity = vis.opacity;
   const next: Record<number, boolean> = { ...vis.segmentVisible };
   const nextOp: Record<number, number> = { ...vis.segmentOpacity };
@@ -912,9 +907,8 @@ export async function publishSceneUpdate(
   opts: {
     segmentVisible?: Record<number, boolean>;
     segmentOpacity?: Record<number, number>;
-    labelsVisible?: boolean;
     opacity?: number;
-    /** When true, only publish opacity (no segments / labelsVisible rewrite). */
+    /** When true, only publish opacity (no segments rewrite). */
     opacityOnly?: boolean;
   } = {}
 ): Promise<boolean> {
@@ -934,9 +928,6 @@ export async function publishSceneUpdate(
       next[n] = Math.max(0, Math.min(1, o));
     }
     state.segmentOpacity = next;
-  }
-  if (typeof opts.labelsVisible === 'boolean') {
-    state.labelsVisible = opts.labelsVisible;
   }
   if (typeof opts.opacity === 'number' && Number.isFinite(opts.opacity)) {
     state.segOpacity = Math.max(0, Math.min(1, opts.opacity));
@@ -958,7 +949,6 @@ export async function publishSceneUpdate(
     : buildSegmentPatchOps({
         segId,
         segments: catalogSegmentsAsSceneEntries(state),
-        labelsVisible: state.labelsVisible,
         opacity: state.segOpacity,
       });
   if (!ops.length) return false;
@@ -1042,14 +1032,6 @@ export async function toggleAllSegmentVisibility(state: AppState): Promise<void>
     }
   }
   await publishSceneUpdate(state, { segmentVisible });
-  notifyStudy(state);
-}
-
-/** Toggle segment label overlays only. */
-export async function toggleLabelsVisibility(state: AppState): Promise<void> {
-  await publishSceneUpdate(state, {
-    labelsVisible: state.labelsVisible === false,
-  });
   notifyStudy(state);
 }
 
@@ -1925,7 +1907,6 @@ function clearOpenStudyLocal(state: AppState): void {
   state.sceneDoc = null;
   state.segmentVisible = {};
   state.segmentOpacity = {};
-  state.labelsVisible = true;
   state.segOpacity = 1;
   state.snapshots = [];
 }

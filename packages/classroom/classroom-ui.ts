@@ -36,6 +36,23 @@ function escapeHtml(value: unknown): string {
     .replace(/"/g, '&quot;');
 }
 
+/** Format a volume stored in mm³ as cubic centimeters (cc = cm³). */
+function formatVolumeFromMm3(value: number | string): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return String(value);
+  const cc = value / 1000;
+  if (Math.abs(cc) >= 100) return cc.toFixed(1);
+  if (Math.abs(cc) >= 1) return cc.toFixed(2);
+  if (Math.abs(cc) >= 0.01) return cc.toFixed(3);
+  return cc.toPrecision(3);
+}
+
+/** Segment catalog volume as cc; missing/non-finite → em dash. */
+function segmentVolumeText(volumeMm3: unknown): string {
+  const n = Number(volumeMm3);
+  if (!Number.isFinite(n)) return '—';
+  return `${formatVolumeFromMm3(n)} cc`;
+}
+
 
 
 function truncUid(uid: string, keep = 12): string {
@@ -575,7 +592,7 @@ function segmentationsTableHtml(
         (!selectedSegSop || !sop || selectedSegSop === sop)
           ? ' rp-row-selected'
           : '';
-      // Identity-first: Num | Label | Snomed | STL | Voxels | opacity | eye
+      // Identity-first: Num | Label | Snomed | STL | Volume | opacity | eye
       // (separate cells so Controls-first reverse reorders each control)
       const body = orderedCells(order, [
         `<td><span class="rp-swatch" style="background:${swatch}"></span>${escapeHtml(
@@ -600,7 +617,7 @@ function segmentationsTableHtml(
               aria-label="Save segment ${escapeHtml(displayLabel || num)} as STL"
             >${STL_ICON}</button>
           </td>`,
-        `<td class="rp-num">${escapeHtml(seg.voxelCount)}</td>`,
+        `<td class="rp-num">${escapeHtml(segmentVolumeText(seg.volumeMm3))}</td>`,
         `<td class="rp-opacity-cell">
             <div
               class="rp-opacity-chip"
@@ -653,7 +670,7 @@ function segmentationsTableHtml(
           </th>`,
     `<th>${escapeHtml(rp.colSnomed)}</th>`,
     `<th class="rp-vis-col" aria-label="3D print"></th>`,
-    `<th class="rp-num">${escapeHtml(rp.colVoxels)}</th>`,
+    `<th class="rp-num">${escapeHtml(rp.colVolume)}</th>`,
     `<th class="rp-opacity-col">
             <div
               id="rpSegOpacityChip"

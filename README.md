@@ -1,8 +1,6 @@
 # SlicerWebSub-js
 
-<p align="center">
-  <img src="docs/images/banner.jpg" alt="Slicer WebSub Banner" width="100%">
-</p>
+![Slicer WebSub Banner](docs/images/banner.jpg)
 
 JavaScript monorepo for **Slicer WebSub** browser apps and the shared hub client library.
 
@@ -19,13 +17,13 @@ JavaScript monorepo for **Slicer WebSub** browser apps and the shared hub client
 | `packages/webxr` | `@slicer-hub/webxr` |
 | `packages/ohif-extension` | `@slicer-hub/ohif-extension` |
 
-
 ## Reporting
 
-The reporting application aims to support the European Electronic Health Record Exchange Format (EEHRxF)[https://www.xt-ehr.eu/fhir/models/1.0.0/en/overview-medicalimages.html] and IHE integrated reporting (IRA).  It saves the report as a composition to an openEHR CDR in a template that has a new  ImagingSelection archetype.  The apllication also demonstrates uploading a report to an XDS repository.
+The reporting application aims to support the European Electronic Health Record Exchange Format (EEHRxF)[https://www.xt-ehr.eu/fhir/models/1.0.0/en/overview-medicalimages.html] and IHE integrated reporting (IRA).  It saves the report as a composition to an openEHR CDR in a template that has a new  ImagingSelection archetype.  The application also demonstrates uploading a report to an XDS.b repository.
+
+
 
 ![EU Imaging Report client](docs/images/reporting2.png)
-
 
 ## Worklist and Classroom
 

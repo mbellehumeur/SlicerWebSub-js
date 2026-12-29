@@ -1,5 +1,5 @@
 /**
- * Browser mapper: Imaging report EU / EU 2 FLAT → local EEHRx Bundle
+ * Browser mapper: Imaging report EU FLAT → local EEHRx Bundle
  * and IHE IDR DiagnosticReport. Used for Preview; imaging-fhir stays later.
  */
 

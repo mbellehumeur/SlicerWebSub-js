@@ -39,7 +39,7 @@ app.get('/metadata', (c) =>
       {
         mode: 'server',
         documentation:
-          'Read-only P1 HL7 EU Imaging Report facade over openEHR (Imaging report EU 2).',
+          'Read-only P1 HL7 EU Imaging Report facade over openEHR (Imaging report EU).',
         resource: [
           {
             type: 'DiagnosticReport',

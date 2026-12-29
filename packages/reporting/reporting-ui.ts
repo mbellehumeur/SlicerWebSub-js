@@ -65,6 +65,13 @@ function volumeDisplay(
   return { text: formatVolumeFromMm3(value), units: 'cc' };
 }
 
+/** Segment catalog volume as cc; missing/non-finite → em dash. */
+function segmentVolumeText(volumeMm3: unknown): string {
+  const n = Number(volumeMm3);
+  if (!Number.isFinite(n)) return '—';
+  return `${formatVolumeFromMm3(n)} cc`;
+}
+
 function measurementVolumeDisplay(m: {
   quantity: string;
   value: number | string;
@@ -324,18 +331,6 @@ const EYE_OFF_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none
   <path d="M6.7 6.8C4.1 8.3 2.5 11 2.5 11S6 18 12 18c1.5 0 2.9-.3 4.1-.8M17.2 14.5c1.7-1.2 2.9-2.8 3.3-3.5 0 0-3.5-7-10-7-1 0-1.9.1-2.8.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
 </svg>`;
 
-/** Tag / name-card motif for 3D segment label cards (not mesh visibility). */
-const LABEL_CARD_ON_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-  <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H14l7 7-7 7H5.5A2.5 2.5 0 0 1 3 16.5v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-  <circle cx="8" cy="12" r="1.4" fill="currentColor"/>
-</svg>`;
-
-const LABEL_CARD_OFF_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-  <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H14l7 7-7 7H5.5A2.5 2.5 0 0 1 3 16.5v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-  <circle cx="8" cy="12" r="1.4" fill="currentColor"/>
-  <path d="M3 3l18 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-</svg>`;
-
 const PLUS_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
   <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
 </svg>`;
@@ -481,7 +476,6 @@ function segmentationsTableHtml(
   segmentVisible: Record<number, boolean>,
   segmentOpacity: Record<number, number>,
   allVisible: boolean,
-  labelsVisible: boolean,
   segOpacity: number
 ): string {
   const rows: string[] = [];
@@ -518,6 +512,7 @@ function segmentationsTableHtml(
               seg.label || ''
             )}">${escapeHtml(displayLabel)}</span>
           </td>`,
+        `<td class="rp-num">${escapeHtml(segmentVolumeText(seg.volumeMm3))}</td>`,
         `<td class="rp-vis-cell">
             <button
               type="button"
@@ -570,17 +565,8 @@ function segmentationsTableHtml(
   }
   const head = orderedCells(order, [
     `<th>${escapeHtml(rp.colNum)}</th>`,
-    `<th class="rp-label-col">
-            ${escapeHtml(rp.colLabel)}
-            <button
-              type="button"
-              id="rpLabelsVisSwitch"
-              class="rp-eye-btn"
-              aria-pressed="${labelsVisible ? 'true' : 'false'}"
-              title="${labelsVisible ? 'Hide 3D segment label cards' : 'Show 3D segment label cards'}"
-              aria-label="${labelsVisible ? 'Hide 3D segment label cards' : 'Show 3D segment label cards'}"
-            >${labelsVisible ? LABEL_CARD_ON_ICON : LABEL_CARD_OFF_ICON}</button>
-          </th>`,
+    `<th class="rp-label-col">${escapeHtml(rp.colLabel)}</th>`,
+    `<th class="rp-num">${escapeHtml(rp.colVolume)}</th>`,
     `<th class="rp-vis-col">
             <button
               type="button"
@@ -1100,7 +1086,6 @@ export function renderReportDisplay(container: HTMLElement, state: AppState): vo
         state.segmentVisible,
         state.segmentOpacity,
         allOn,
-        state.labelsVisible !== false,
         state.segOpacity
       )}
     </div>

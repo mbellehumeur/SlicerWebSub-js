@@ -17,7 +17,7 @@ description
 			use = <"Use within OBSERVATION.imaging_exam_result (Extension slot) or other imaging archetypes to record key images, finding evidence and measured regions for an interactive multimedia report.
 
 The images themselves are not stored: they are referenced by DICOM UIDs and retrieved from the image archive, for example via DICOMweb.">
-			keywords = <"DICOM", "ImagingSelection", "key image", "region of interest", "segmentation", "structured report", "measurement", "IMR", "IDR", "IRA", "FHIRcast", "multimedia report", "MRSON", "3D scene",'WebSub">
+			keywords = <"DICOM", "ImagingSelection", "key image", "region of interest", "segmentation", "structured report", "measurement", "IMR", "IDR", "IRA", "FHIRcast", "multimedia report", "MRSON", "3D scene", "WebSub">
 			misuse = <"Not to be used to store image pixel data. Use CLUSTER.media_file for embedded images or screenshots. Not to be used to describe a whole imaging study: use the study details in OBSERVATION.imaging_exam_result.">
 			copyright = <"">
 		>

@@ -12,8 +12,7 @@ import type {
 } from './openehr';
 import type { ReportMeasurement } from './seg-catalog';
 
-export const EU_TEMPLATE_ID = 'Imaging report EU 2';
-export const EU_TEMPLATE_ID_V1 = 'Imaging report EU';
+export const EU_TEMPLATE_ID = 'Imaging report EU';
 
 const FAKE_DICOMWEB_ROOT = 'https://imaging-openehr.fly.dev/fake-dicomweb';
 
@@ -880,7 +879,6 @@ export function isEuTemplateId(templateId: string | undefined | null): boolean {
   return (
     !t ||
     t === EU_TEMPLATE_ID ||
-    t === EU_TEMPLATE_ID_V1 ||
     /imaging report eu/i.test(t)
   );
 }

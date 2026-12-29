@@ -230,7 +230,8 @@ export type ServicesManagerLike = {
         segmentIndex: number
       ) => number[] | undefined | null;
       getLabelmapVolume?: (segmentationId: string) => {
-        spacing?: number[];
+        spacing?: ArrayLike<number>;
+        imageData?: { getSpacing?: () => ArrayLike<number> };
         scalarData?: ArrayLike<number>;
         getScalarData?: () => ArrayLike<number>;
         voxelManager?: { getScalarData?: () => ArrayLike<number> };

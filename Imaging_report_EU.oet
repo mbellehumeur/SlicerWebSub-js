@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <template xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="openEHR/v1/Template">
-  <id>7c1e2f6a-3b9d-4e51-9a8e-5d2f0c4b7e11</id>
+  <id>8d2f3a7b-4c0e-4f62-a19f-6e3a1d5c8b22</id>
   <name>Imaging report EU</name>
   <description>
     <original_author>
@@ -9,7 +9,7 @@
     <lifecycle_state>Initial</lifecycle_state>
     <details>
       <purpose>Radiology / imaging report stored and edited in openEHR and exposed read-only as an HL7 Europe Imaging Report (DiagnosticReport + Composition + document Bundle), with IHE IDR as a secondary profile.</purpose>
-      <use>One composition per imaging study report. Section names mirror the HL7 EU Imaging Report Composition sections. Order, procedure, comparison, findings and impression text live in the single OBSERVATION.imaging_exam_result.v1 and are split into EU sections by the FHIRconnect mappings. Accession number = Receiver order identifier (protocol at0027/at0031). Study Instance UID = at0092. PDF = Report representation (at0045). Key images = CLUSTER.media_file in the Extension slot (at0046).</use>
+      <use>One composition per imaging study report. Section names mirror the HL7 EU Imaging Report Composition sections. Order, procedure, comparison, findings and overall impression live in OBSERVATION.imaging_exam_result.v1. Coded imaging diagnosis is Impression EVALUATION.problem_diagnosis.v1 only. Recommendation and follow-up live in the Recommendation section (EVALUATION.recommendation.v2 and INSTRUCTION.service_request.v1). Examination imaging diagnosis (at0020) and recommendation (at0059) are constrained to 0 occurrences. Accession number = Receiver order identifier (protocol at0027/at0031). Study Instance UID = at0092. Rendered report (HTML required by IHE IMR, PDF optional) = Report representation (at0045, one media_file per format). Key images = CLUSTER.media_file in the Extension slot (at0046). DICOM image references, regions and measurements (IHE IMR ImagingSelection) = local CLUSTER.imaging_selection.v0 in the Extension slot (at0046); findings and impression text link to a selection with a markdown link to #anchor. Structured lesion / anomaly findings = CLUSTER.imaging_exam_anomaly.v0 (draft) in the Extension slot (at0046), because it matches no published slot pattern. associatedStudy: ImagingStudy = Comparison study details (at0093); DiagnosticReport = local CLUSTER.report_reference.v0 in the Extension slot (at0046).</use>
       <misuse>Not for storing full DICOM studies. Images are referenced by UID / DICOMweb URI (Study end point at0098, Image details at0106); only key images or screenshots are embedded.</misuse>
     </details>
     <other_details>
@@ -33,13 +33,22 @@
         <!-- Data -->
         <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.anatomical_location.v1" concept_name="Anatomical location" path="/data[at0001]/events[at0002]/data[at0003]/items[at0006]" />
         <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.imaging_exam.v1" concept_name="Imaging examination of a body structure" path="/data[at0001]/events[at0002]/data[at0003]/items[at0044]" />
-        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.media_file.v1" concept_name="Media file" name="Report PDF" path="/data[at0001]/events[at0002]/data[at0003]/items[at0045]" />
+        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.media_file.v1" concept_name="Media file" name="Rendered report" path="/data[at0001]/events[at0002]/data[at0003]/items[at0045]" />
         <!-- Protocol -->
         <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.organisation.v1" concept_name="Organisation" name="Imaging service" path="/protocol[at0025]/items[at0026]" />
         <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.imaging_series.v0" concept_name="Imaging series" path="/protocol[at0025]/items[at0065]" />
         <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.organisation.v1" concept_name="Organisation" name="Requester" path="/protocol[at0025]/items[at0027]/items[at0030]" />
         <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.organisation.v1" concept_name="Organisation" name="Distribution list" path="/protocol[at0025]/items[at0083]" />
         <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.media_file.v1" concept_name="Media file" name="Key image" path="/protocol[at0025]/items[at0046]" />
+        <!-- IHE IMR: DICOM image references (ImagingSelection), regions and measurements; local archetype -->
+        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.imaging_selection.v0" concept_name="Imaging selection" path="/protocol[at0025]/items[at0046]">
+          <!-- Source scene file, e.g. an MRSON scene (application/json) -->
+          <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.media_file.v1" concept_name="Media file" name="Scene file" path="/items[at0067]/items[at0068]" />
+        </Items>
+        <!-- Structured lesion / anomaly findings: imaging_exam_anomaly.v0 matches no published slot pattern (CKM naming lesion/abnormality/anomaly), so it is placed in the Extension slot for now -->
+        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.imaging_exam_anomaly.v0" concept_name="Imaging examination of an anomaly" name="Lesion / anomaly" path="/protocol[at0025]/items[at0046]" />
+        <!-- IHE IRA / IMR associatedStudy -> DiagnosticReport (prior or related reports); local archetype -->
+        <Items xsi:type="CLUSTER" archetype_id="openEHR-EHR-CLUSTER.report_reference.v0" concept_name="Report reference" path="/protocol[at0025]/items[at0046]" />
       </Items>
       <Items xsi:type="ACTION" archetype_id="openEHR-EHR-ACTION.medication.v1" concept_name="Medication management" name="Contrast administration" path="/items" />
     </Content>
